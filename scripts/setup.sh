@@ -23,8 +23,8 @@ ensure_envs false
 echo "--- Sincronizando dependências do Backend (uv) ---"
 (cd "$ROOT_DIR/api" && uv sync --locked)
 
-echo "--- Instalando dependências do Frontend (npm) ---"
-(cd "$ROOT_DIR/app" && npm install)
+echo "--- Instalando dependências do Frontend (pnpm) ---"
+(cd "$ROOT_DIR/app" && pnpm install --frozen-lockfile)
 
 ensure_db
 

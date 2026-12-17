@@ -16,7 +16,7 @@ Sistema fullstack de gestão escolar e secretaria acadêmica. Centraliza o contr
 
 ## Arquitetura e Tecnologias
 
-A aplicação é executada localmente com **mise** gerenciando as versões de runtimes/ferramentas (Python, `uv`, Node.js e Biome) e **Docker Compose** exclusivamente para o banco de dados **PostgreSQL**:
+A aplicação é executada localmente com **mise** gerenciando as versões de runtimes/ferramentas (Python, `uv`, Node.js, `pnpm` e Biome) e **Docker Compose** exclusivamente para o banco de dados **PostgreSQL**:
 
 | Componente | Diretório | Tecnologias Principais | Responsabilidade |
 | :--- | :--- | :--- | :--- |
@@ -39,7 +39,7 @@ School-Secretary/
 ├── docs/               # Documentos de escopo e requisitos do projeto
 ├── scripts/            # Scripts auxiliares de automação
 ├── compose.yaml        # Orquestração do container PostgreSQL
-├── mise.toml           # Versões de Python, uv, Node.js e Biome
+├── mise.toml           # Versões de Python, uv, Node.js, pnpm e Biome
 └── controller.sh       # CLI para gerenciar o ciclo de vida do banco e testes
 ```
 

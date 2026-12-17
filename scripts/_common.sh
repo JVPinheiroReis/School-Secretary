@@ -172,8 +172,8 @@ ensure_api_deps() {
 
 ensure_app_deps() {
     if [ ! -d "$ROOT_DIR/app/node_modules" ]; then
-        echo "--- Instalando dependências do Frontend (npm) ---"
-        (cd "$ROOT_DIR/app" && npm install)
+        echo "--- Instalando dependências do Frontend (pnpm) ---"
+        (cd "$ROOT_DIR/app" && pnpm install --frozen-lockfile)
     fi
 }
 

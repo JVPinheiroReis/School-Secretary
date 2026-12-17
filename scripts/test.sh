@@ -17,7 +17,7 @@ fi
 
 if [ "$WITH_COVERAGE" = "true" ]; then
     echo "--- Testing APP (with coverage) ---"
-    (cd "$ROOT_DIR/app" && npm run test:coverage)
+    (cd "$ROOT_DIR/app" && pnpm run test:coverage)
 
     echo "--- Testing API (with coverage) ---"
     (
@@ -28,7 +28,7 @@ if [ "$WITH_COVERAGE" = "true" ]; then
     )
 else
     echo "--- Testing APP ---"
-    (cd "$ROOT_DIR/app" && npm run test)
+    (cd "$ROOT_DIR/app" && pnpm run test)
 
     echo "--- Testing API ---"
     (

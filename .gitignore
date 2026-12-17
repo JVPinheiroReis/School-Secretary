@@ -152,6 +152,7 @@ build
 
 # debug
 npm-debug.log*
+pnpm-debug.log*
 
 # typescript
 *.tsbuildinfo

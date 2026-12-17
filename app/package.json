@@ -13,8 +13,8 @@
         "lint:write": "biome lint --write ./src",
         "check": "biome check ./src",
         "check:write": "biome check --write ./src",
-        "test": "npm run typecheck && npm run check:write && vitest run",
-        "test:coverage": "npm run typecheck && npm run check:write && vitest run --coverage"
+        "test": "pnpm run typecheck && pnpm run check:write && vitest run",
+        "test:coverage": "pnpm run typecheck && pnpm run check:write && vitest run --coverage"
     },
     "dependencies": {
         "@hookform/resolvers": "^7.0.22",

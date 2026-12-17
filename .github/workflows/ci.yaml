@@ -51,7 +51,7 @@ jobs:
             - name: Checkout repository
               uses: actions/checkout@v7
 
-            - name: Setup mise (Node & Biome)
+            - name: Setup mise (Node, pnpm & Biome)
               uses: jdx/mise-action@v5
 
             - name: Generate default .env files
@@ -59,21 +59,21 @@ jobs:
 
             - name: Install Node dependencies
               working-directory: app
-              run: npm ci
+              run: pnpm install --frozen-lockfile
 
             - name: Typecheck & Biome lint/format check
               working-directory: app
               run: |
-                  npm run typecheck
-                  npm run check
+                  pnpm run typecheck
+                  pnpm run check
 
             - name: Run Vitest suite with coverage
               working-directory: app
-              run: npx vitest run --coverage
+              run: pnpm exec vitest run --coverage
 
             - name: Verify Next.js production build
               working-directory: app
-              run: npm run build
+              run: pnpm run build
 
     scripts:
         name: Shell Scripts Syntax

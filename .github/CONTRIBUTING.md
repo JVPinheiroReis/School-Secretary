@@ -44,12 +44,12 @@ Crie uma branch a partir de `master` utilizando prefixos semânticos:
 - Siga a **PEP 8** e as convenções do Django / Django REST Framework.
 
 #### Frontend (`app/`)
-- Dependências gerenciadas com **`npm`** em [`app/package.json`](../app/package.json).
+- Dependências gerenciadas com **`pnpm`** em [`app/package.json`](../app/package.json).
 - Formatação e lint são feitos com **Biome** e checagem de tipos com **TypeScript**:
   ```bash
   cd app/
-  npm run typecheck
-  npm run check:write
+  pnpm run typecheck
+  pnpm run check:write
   ```
 
 ### Sincronização entre Backend e Frontend
@@ -77,7 +77,7 @@ Para mais detalhes sobre como criar e rodar testes unitários localmente, consul
 Antes de submeter seu PR contra a branch `master`, certifique-se de que:
 
 - [ ] Todos os testes do backend e frontend passam sem erros (`./controller.sh test`).
-- [ ] O código do frontend passa na verificação do TypeScript e Biome (`npm run test` em `app/`).
+- [ ] O código do frontend passa na verificação do TypeScript e Biome (`pnpm run test` em `app/`).
 - [ ] A aplicação sobe normalmente com `./controller.sh start`.
-- [ ] Novas dependências foram registradas corretamente em `api/pyproject.toml` (`uv.lock`) ou `app/package.json` (`package-lock.json`).
+- [ ] Novas dependências foram registradas corretamente em `api/pyproject.toml` (`uv.lock`) ou `app/package.json` (`pnpm-lock.yaml`).
 - [ ] A documentação ([`README.md`](../README.md), [`api/README.md`](../api/README.md) ou [`app/README.md`](../app/README.md)) foi atualizada caso haja mudanças em rotas, variáveis de ambiente ou arquitetura.

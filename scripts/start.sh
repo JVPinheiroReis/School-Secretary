@@ -56,7 +56,7 @@ echo ""
 (cd "$ROOT_DIR/api" && uv run python manage.py runserver 8000 2>&1 | sed -u 's/^/[api] /') &
 API_PID=$!
 
-(cd "$ROOT_DIR/app" && npm run dev 2>&1 | sed -u 's/^/[app] /') &
+(cd "$ROOT_DIR/app" && pnpm run dev 2>&1 | sed -u 's/^/[app] /') &
 APP_PID=$!
 
 wait "$API_PID" "$APP_PID"

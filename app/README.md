@@ -28,7 +28,7 @@ app/src/
 
 ## 2. Páginas da Aplicação
 
-Em execução local (`npm run dev`), o frontend responde em `http://localhost:3000/` e se comunica diretamente com o backend em `http://localhost:8000/`.
+Em execução local (`pnpm run dev`), o frontend responde em `http://localhost:3000/` e se comunica diretamente com o backend em `http://localhost:8000/`.
 
 | Rota | Arquivo Principal | Acesso | Descrição |
 | :--- | :--- | :--- | :--- |
@@ -80,11 +80,11 @@ Execute a partir do diretório `app/`:
 
 | Comando | Descrição |
 | :--- | :--- |
-| `npm run dev` | Inicia o servidor de desenvolvimento do Next.js na porta `3000`. |
-| `npm run build` | Compila a aplicação para produção. |
-| `npm run start` | Inicia o servidor Next.js em modo de produção (após `build`). |
-| `npm run test` | Executa checagem de tipos (`tsc`), correção automática de formatação/lint (`biome check --write`) e testes unitários (`vitest`). |
-| `npm run test:coverage` | Executa toda a suíte de validação com relatório de cobertura de código (`@vitest/coverage-v8`). |
-| `npm run typecheck` | Valida a tipagem TypeScript sem emitir arquivos (`tsc --noEmit`). |
-| `npm run check` | Verifica formatação e regras de lint em `src/` com **Biome**. |
-| `npm run check:write` | Corrige automaticamente formatação e lint em `src/` com **Biome**. |
+| `pnpm run dev` | Inicia o servidor de desenvolvimento do Next.js na porta `3000`. |
+| `pnpm run build` | Compila a aplicação para produção. |
+| `pnpm run start` | Inicia o servidor Next.js em modo de produção (após `build`). |
+| `pnpm run test` | Executa checagem de tipos (`tsc`), correção automática de formatação/lint (`biome check --write`) e testes unitários (`vitest`). |
+| `pnpm run test:coverage` | Executa toda a suíte de validação com relatório de cobertura de código (`@vitest/coverage-v8`). |
+| `pnpm run typecheck` | Valida a tipagem TypeScript sem emitir arquivos (`tsc --noEmit`). |
+| `pnpm run check` | Verifica formatação e regras de lint em `src/` com **Biome**. |
+| `pnpm run check:write` | Corrige automaticamente formatação e lint em `src/` com **Biome**. |

@@ -13,4 +13,4 @@ ensure_app_deps
 
 echo "--- Iniciando Frontend (:3000) ---"
 cd "$ROOT_DIR/app"
-exec npm run dev
+exec pnpm run dev

@@ -6,7 +6,7 @@ Instruções para configurar e executar o **School Secretary** utilizando [**mis
 
 ## 1. Pré-requisitos
 
-- [**mise**](https://mise.jdx.dev/) (instala automaticamente Python `3.14`, `uv`, Node.js `24` e Biome nas versões definidas em [`mise.toml`](./mise.toml))
+- [**mise**](https://mise.jdx.dev/) (instala automaticamente Python `3.14`, `uv`, Node.js `24`, `pnpm` e Biome nas versões definidas em [`mise.toml`](./mise.toml))
 - **Docker** e **Docker Compose** (apenas para o container do PostgreSQL)
 - **Bash** (Linux/macOS ou Git Bash/WSL no Windows)
 
@@ -21,9 +21,9 @@ Execute o comando de setup automatizado na raiz do projeto:
 ```
 
 Ele executa automaticamente:
-1. Instalação dos runtimes (`python`, `uv`, `node`, `biome`) via `mise install`.
+1. Instalação dos runtimes (`python`, `uv`, `node`, `pnpm`, `biome`) via `mise install`.
 2. Geração dos arquivos `.env` faltantes em `api/`, `app/` e `db/` a partir dos `.env.example` (sem sobrescrever arquivos já customizados).
-3. Instalação das dependências do Backend (`uv sync --locked`) e do Frontend (`npm install`).
+3. Instalação das dependências do Backend (`uv sync --locked`) e do Frontend (`pnpm install --frozen-lockfile`).
 4. Inicialização do container PostgreSQL (somente se ainda não estiver rodando) e aplicação das migrações do Django.
 
 Para criar uma conta de superusuário (administrador):

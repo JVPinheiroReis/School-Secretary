@@ -18,7 +18,7 @@ Para executar todos os testes (Frontend e Backend) de uma vez, sem precisar do D
 ```
 
 O script [`scripts/test.sh`](./scripts/test.sh) realiza automaticamente:
-1. Carregamento do ambiente gerenciado pelo `mise` (`node`, `npm`, `python`, `uv`, `biome`).
+1. Carregamento do ambiente gerenciado pelo `mise` (`node`, `pnpm`, `python`, `uv`, `biome`).
 2. Execução da checagem de tipos, linter e testes unitários do Frontend (`app/`).
 3. Sincronização das dependências (`uv sync --locked`) e execução dos testes automatizados do Backend (`api/`) com **SQLite em memória** ([`test_settings.py`](./api/School-Secretary/test_settings.py)).
 
@@ -52,15 +52,15 @@ Utiliza **TypeScript** (`tsc`), **Biome** (formatação e lint) e **Vitest** + *
 cd app/
 
 # Executa typecheck + biome check --write + vitest run
-npm run test
+pnpm run test
 
 # Executa toda a suíte gerando relatório de cobertura (V8)
-npm run test:coverage
+pnpm run test:coverage
 
 # Comandos individuais de qualidade de código:
-npm run typecheck     # Verifica tipagem TypeScript (tsc --noEmit)
-npm run check         # Analisa formatação e lint com Biome
-npm run check:write   # Corrige problemas de formatação e lint automaticamente
+pnpm run typecheck     # Verifica tipagem TypeScript (tsc --noEmit)
+pnpm run check         # Analisa formatação e lint com Biome
+pnpm run check:write   # Corrige problemas de formatação e lint automaticamente
 ```
 
 ---
