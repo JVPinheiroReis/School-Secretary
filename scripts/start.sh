@@ -19,6 +19,7 @@ ensure_app_deps
 
 echo "--- Aplicando migrações pendentes ---"
 (cd "$ROOT_DIR/api" && uv run python manage.py makemigrations && uv run python manage.py migrate)
+ensure_dev_root
 
 API_PID=""
 APP_PID=""
@@ -40,11 +41,15 @@ cleanup() {
 
 trap cleanup INT TERM EXIT
 
+DEV_ROOT_EMAIL="$(get_env_value "$ROOT_DIR/api/.env" "DEV_ROOT_EMAIL" "root@colegioexemplo.edu.br")"
+DEV_ROOT_PASSWORD="$(get_env_value "$ROOT_DIR/api/.env" "DEV_ROOT_PASSWORD" "root123")"
+
 echo ""
 echo "=== Iniciando School Secretary ==="
-echo "  Frontend : http://localhost:3000"
+echo "  Frontend : http://localhost:${APP_PORT}"
 echo "  Backend  : http://localhost:8000"
 echo "  Admin    : http://localhost:8000/admin/"
+echo "  Root dev : ${DEV_ROOT_EMAIL} / ${DEV_ROOT_PASSWORD}"
 echo "  (Pressione Ctrl+C para encerrar API e Frontend; use './controller.sh db stop' para parar o banco)"
 echo ""
 

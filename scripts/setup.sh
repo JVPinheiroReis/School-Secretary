@@ -30,6 +30,7 @@ ensure_db
 
 echo "--- Aplicando migrações do Django ---"
 (cd "$ROOT_DIR/api" && uv run python manage.py makemigrations && uv run python manage.py migrate)
+ensure_dev_root
 
 echo ""
 echo "Setup concluído! Execute './controller.sh start' para iniciar a aplicação."

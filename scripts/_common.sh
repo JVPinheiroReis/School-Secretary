@@ -176,3 +176,19 @@ ensure_app_deps() {
         (cd "$ROOT_DIR/app" && npm install)
     fi
 }
+
+get_env_value() {
+    local file="$1"
+    local key="$2"
+    local fallback="$3"
+    local value=""
+    if [ -f "$file" ]; then
+        value=$(grep -E "^${key}=" "$file" | tail -n 1 | cut -d '=' -f 2- | tr -d '"\r')
+    fi
+    echo "${value:-$fallback}"
+}
+
+ensure_dev_root() {
+    echo "--- Garantindo usuário root padrão de desenvolvimento ---"
+    (cd "$ROOT_DIR/api" && uv run python manage.py ensure_dev_root)
+}

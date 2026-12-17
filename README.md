@@ -59,7 +59,12 @@ School-Secretary/
    ./controller.sh start
    ```
 
-3. **(Opcional) Crie um superusuário (administrador):**
+3. **Acesso inicial local (usuário `root` padrão):**
+   Ao executar `./controller.sh setup`, `./controller.sh start` ou `./controller.sh api` com `DEBUG=True`, um superusuário padrão é criado automaticamente (de forma idempotente) caso ainda não exista:
+   - **E-mail:** `root@colegioexemplo.edu.br` (configurável via `DEV_ROOT_EMAIL` em `api/.env`)
+   - **Senha:** `root123` (configurável via `DEV_ROOT_PASSWORD` em `api/.env`)
+
+   Caso prefira criar outros superusuários manualmente:
    ```bash
    ./controller.sh createsuperuser
    ```
