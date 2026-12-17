@@ -6,7 +6,6 @@ import { FullScreenError } from '@/components/FullScreenError'
 import { FullScreenLoading } from '@/components/FullScreenLoading'
 import SelectObject from '@/components/SelectObject'
 import { PageHeader } from '@/components/school/PageHeader'
-import { Badge } from '@/components/ui/badge'
 import {
     Card,
     CardContent,
@@ -131,13 +130,13 @@ export default function LessonsPage() {
                                             >
                                                 {lesson?.subject_details
                                                     ?.short_name ? (
-                                                    <Badge variant="institutional">
+                                                    <span className="font-medium text-foreground">
                                                         {
                                                             lesson
                                                                 .subject_details
                                                                 .short_name
                                                         }
-                                                    </Badge>
+                                                    </span>
                                                 ) : (
                                                     <span className="text-muted-foreground">
                                                         —
