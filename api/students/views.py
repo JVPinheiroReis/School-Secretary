@@ -400,6 +400,12 @@ class WarningViewSet(viewsets.ModelViewSet):
             super().get_queryset(), self.request.user, allow_professor=True
         )
 
+    def perform_create(self, serializer):
+        if serializer.validated_data.get("issued_by") is None:
+            serializer.save(issued_by=self.request.user)
+        else:
+            serializer.save()
+
 
 class SuspensionViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -428,6 +434,12 @@ class SuspensionViewSet(viewsets.ModelViewSet):
         return _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
         )
+
+    def perform_create(self, serializer):
+        if serializer.validated_data.get("issued_by") is None:
+            serializer.save(issued_by=self.request.user)
+        else:
+            serializer.save()
 
 
 class TuitionViewSet(viewsets.ModelViewSet):

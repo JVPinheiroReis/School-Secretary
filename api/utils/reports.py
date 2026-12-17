@@ -151,16 +151,30 @@ def generate_group_performance_report(group):
         else 0
     )
 
-    # Students with high absence rate in a single annotated query
+    # Per-student attendance and average grade without Cartesian joins
     annotated_students = students.annotate(
         total_days=Count("presence"),
         absences=Count("presence", filter=Q(presence__presence=False)),
-    ).filter(total_days__gt=0)
+    ).order_by("full_name")
+
+    student_avg_map = {
+        row["student_id"]: row["avg_grade"]
+        for row in Grade.objects.filter(student__group=group)
+        .values("student_id")
+        .annotate(avg_grade=Avg("value"))
+    }
 
     high_absence_students = []
+    students_performance = []
     for student in annotated_students:
-        absence_rate = (student.absences / student.total_days) * 100
-        if absence_rate > 25:
+        total_days = student.total_days or 0
+        absences = student.absences or 0
+        avg_grade = student_avg_map.get(student.id)
+        absence_rate = (absences / total_days) * 100 if total_days > 0 else 0
+        attendance_rate = (
+            ((total_days - absences) / total_days) * 100 if total_days > 0 else None
+        )
+        if total_days > 0 and absence_rate > 25:
             high_absence_students.append(
                 {
                     "student_id": student.id,
@@ -168,6 +182,22 @@ def generate_group_performance_report(group):
                     "absence_rate": round(absence_rate, 2),
                 }
             )
+        students_performance.append(
+            {
+                "student_id": student.id,
+                "student_name": student.full_name,
+                "registration_number": student.registration_number,
+                "average_grade": round(avg_grade, 2)
+                if avg_grade is not None
+                else None,
+                "total_days": total_days,
+                "absences": absences,
+                "attendance_rate": round(attendance_rate, 2)
+                if attendance_rate is not None
+                else None,
+                "absence_rate": round(absence_rate, 2),
+            }
+        )
 
     warnings_count = Warning.objects.filter(student__group=group).count()
     suspensions_count = Suspension.objects.filter(student__group=group).count()
@@ -176,6 +206,7 @@ def generate_group_performance_report(group):
         "group": group.full_name,
         "total_students": total_students,
         "subjects_performance": subjects_performance,
+        "students_performance": students_performance,
         "attendance": {
             "overall_absence_rate": round(group_absence_rate, 2),
             "students_with_high_absences": high_absence_students,
@@ -258,7 +289,7 @@ def identify_students_needing_notification():
                     "student_name": student.full_name,
                     "guardians": [g.full_name for g in student.guardians.all()],
                     "reason": "HIGH_ABSENCE_RATE",
-                    "details": f"Taxa de faltas: {round(absence_rate, 2)}%",
+                    "details": f"Absence rate: {round(absence_rate, 2)}%",
                     "priority": "HIGH",
                 }
             )
@@ -294,7 +325,7 @@ def identify_students_needing_notification():
                 "student_name": tuition.student.full_name,
                 "guardians": [g.full_name for g in tuition.student.guardians.all()],
                 "reason": "OVERDUE_PAYMENT",
-                "details": f"Mensalidade de {tuition.reference_month.strftime('%m/%Y')} vencida",
+                "details": f"Tuition for {tuition.reference_month.strftime('%m/%Y')} is overdue",
                 "priority": "HIGH",
             }
         )

@@ -18,7 +18,7 @@ from school.models import (
     Subject,
     WeeklyLessonPlan,
 )
-from students.models import Contract, Grade, Guardian, Presence, Student
+from students.models import Contract, Grade, Guardian, Presence, Student, Warning
 from users.models import User
 
 DEMO_PASSWORD = "dev123"
@@ -51,11 +51,28 @@ class Command(BaseCommand):
         users = self._seed_users()
         professor = self._seed_professor(users["professor"], subjects[0])
         student = self._seed_student(users["student"], groups[0])
+        student2 = self._seed_extra_student(
+            users["student2"],
+            groups[0],
+            registration_number="202602",
+            phone_number="(11) 97654-3211",
+            cpf="64382979099",
+            birthday=date(2010, 4, 15),
+        )
+        student3 = self._seed_extra_student(
+            users["student3"],
+            groups[0],
+            registration_number="202603",
+            phone_number="(11) 97654-3212",
+            cpf="68588002043",
+            birthday=date(2010, 11, 3),
+        )
         guardian = self._seed_guardian(users["guardian"], student)
         Contract.objects.get_or_create(guardian=guardian, student=student)
 
         lessons = self._seed_lessons(groups, professor, subjects)
         self._seed_grades_and_presence(student, subjects)
+        self._seed_extra_student_academics(student2, student3, subjects, users["staff"])
         self._seed_events_and_agenda(subjects)
         self._seed_rooms_and_resources()
         self._seed_notifications(users)
@@ -133,6 +150,16 @@ class Command(BaseCommand):
                 "Mariana Costa Ferreira",
                 User.Role.STUDENT,
             ),
+            "student2": (
+                "lucas.oliveira@colegioexemplo.edu.br",
+                "Lucas Henrique Oliveira",
+                User.Role.STUDENT,
+            ),
+            "student3": (
+                "beatriz.souza@colegioexemplo.edu.br",
+                "Beatriz Mendes Souza",
+                User.Role.STUDENT,
+            ),
             "guardian": (
                 "responsavel@colegioexemplo.edu.br",
                 "Fernanda Costa Ferreira",
@@ -175,6 +202,23 @@ class Command(BaseCommand):
                 "phone_number": "(11) 97654-3210",
                 "cpf": "52998224725",
                 "birthday": date(2010, 8, 22),
+                "address": "01310200",
+                "group": group,
+            },
+        )
+        return obj
+
+    def _seed_extra_student(
+        self, user, group, registration_number, phone_number, cpf, birthday
+    ):
+        obj, _ = Student.objects.get_or_create(
+            user=user,
+            defaults={
+                "full_name": user.name,
+                "registration_number": registration_number,
+                "phone_number": phone_number,
+                "cpf": cpf,
+                "birthday": birthday,
                 "address": "01310200",
                 "group": group,
             },
@@ -233,6 +277,59 @@ class Command(BaseCommand):
                 student=student,
                 date=today - timedelta(days=offset),
                 defaults={"presence": offset != 4},
+            )
+
+    def _seed_extra_student_academics(self, student2, student3, subjects, staff_user):
+        current_year = timezone.localdate().year
+        today = timezone.localdate()
+
+        # Student 2: needs attention (low grades + >25% absences + 1 warning)
+        low_scores = [5.0, 5.5, 4.8, 5.8]
+        for subj_idx, subject in enumerate(subjects[:4]):
+            for bim_idx, bimester in enumerate(["1B", "2B", "3B", "4B"]):
+                score = min(10.0, max(3.5, low_scores[bim_idx] - subj_idx * 0.2))
+                Grade.objects.get_or_create(
+                    student=student2,
+                    subject=subject,
+                    year=current_year,
+                    bimester=bimester,
+                    defaults={"value": round(score, 1)},
+                )
+
+        for offset in range(1, 6):
+            Presence.objects.get_or_create(
+                student=student2,
+                date=today - timedelta(days=offset),
+                defaults={"presence": offset not in (2, 4)},
+            )
+
+        Warning.objects.get_or_create(
+            student=student2,
+            date=today - timedelta(days=3),
+            defaults={
+                "reason": "Atrasos recorrentes no início do primeiro horário letivo.",
+                "issued_by": staff_user,
+            },
+        )
+
+        # Student 3: steady performance and 100% presence
+        mid_scores = [7.4, 7.8, 7.2, 7.6]
+        for subj_idx, subject in enumerate(subjects[:4]):
+            for bim_idx, bimester in enumerate(["1B", "2B", "3B", "4B"]):
+                score = min(10.0, max(6.0, mid_scores[bim_idx] + subj_idx * 0.1))
+                Grade.objects.get_or_create(
+                    student=student3,
+                    subject=subject,
+                    year=current_year,
+                    bimester=bimester,
+                    defaults={"value": round(score, 1)},
+                )
+
+        for offset in range(1, 6):
+            Presence.objects.get_or_create(
+                student=student3,
+                date=today - timedelta(days=offset),
+                defaults={"presence": True},
             )
 
     def _seed_events_and_agenda(self, subjects):

@@ -21,7 +21,7 @@ from .models import (
 class StudentCompactSerializer(serializers.ModelSerializer):
     class Meta:
         model = Student
-        fields = ["id", "full_name", "cpf", "phone_number"]
+        fields = ["id", "full_name", "registration_number", "cpf", "phone_number"]
 
 
 class GuardianCompactSerializer(serializers.ModelSerializer):

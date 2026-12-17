@@ -170,3 +170,68 @@ class StudentsViewsTest(APITestCase):
             f"/students/tuitions/financial-report/?student_id={self.student1.id}"
         )
         self.assertEqual(fin_report.status_code, status.HTTP_200_OK)
+
+    def test_warnings_and_suspensions_rbac_and_issued_by(self):
+        today = timezone.now().date()
+        warning_payload = {
+            "student": self.student1.id,
+            "reason": "Repeated tardiness",
+            "date": today.isoformat(),
+        }
+        suspension_payload = {
+            "student": self.student1.id,
+            "reason": "Serious disciplinary violation",
+            "start_date": today.isoformat(),
+            "end_date": (today + timedelta(days=2)).isoformat(),
+        }
+
+        # Professor cannot create warnings or suspensions (staff only)
+        self.client.force_authenticate(user=self.prof_user)
+        self.assertEqual(
+            self.client.post(
+                "/students/warnings/", warning_payload, format="json"
+            ).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/students/suspensions/", suspension_payload, format="json"
+            ).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # Staff can create and issued_by defaults to request.user
+        self.client.force_authenticate(user=self.staff)
+        w_res = self.client.post("/students/warnings/", warning_payload, format="json")
+        self.assertEqual(w_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(w_res.data["issued_by"], self.staff.id)
+        self.assertEqual(w_res.data["issued_by_name"], self.staff.name)
+
+        s_res = self.client.post(
+            "/students/suspensions/", suspension_payload, format="json"
+        )
+        self.assertEqual(s_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(s_res.data["issued_by"], self.staff.id)
+        self.assertEqual(s_res.data["issued_by_name"], self.staff.name)
+
+        # Student sees only own warnings; other student sees none
+        self.client.force_authenticate(user=self.user_s1)
+        self.assertEqual(len(self.client.get("/students/warnings/").data), 1)
+        self.client.force_authenticate(user=self.user_s2)
+        self.assertEqual(len(self.client.get("/students/warnings/").data), 0)
+
+    def test_group_performance_report_includes_students_performance(self):
+        today = timezone.now().date()
+        Presence.objects.create(student=self.student1, date=today, presence=True)
+        Presence.objects.create(student=self.student2, date=today, presence=False)
+
+        self.client.force_authenticate(user=self.prof_user)
+        res = self.client.get(f"/school/groups/{self.group.id}/performance-report/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn("students_performance", res.data)
+        self.assertEqual(len(res.data["students_performance"]), 2)
+        by_id = {row["student_id"]: row for row in res.data["students_performance"]}
+        self.assertEqual(by_id[self.student1.id]["average_grade"], 8.5)
+        self.assertEqual(by_id[self.student1.id]["attendance_rate"], 100.0)
+        self.assertEqual(by_id[self.student2.id]["average_grade"], 4.0)
+        self.assertEqual(by_id[self.student2.id]["attendance_rate"], 0.0)
