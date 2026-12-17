@@ -6,6 +6,10 @@ SCRIPT_DIR="$(dirname "$(realpath "$0")")"
 
 cd "$SCRIPT_DIR/.."
 
+if command -v mise >/dev/null 2>&1; then
+    eval "$(mise env -s bash)"
+fi
+
 cleanup() {
     echo "--- Stopping and Removing Test Database Container ---"
     docker compose -f compose.test.yaml down -v

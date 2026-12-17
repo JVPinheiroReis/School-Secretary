@@ -1,5 +1,6 @@
 [tools]
 biome = "2.6.11"
 node = "24.24.0"
+npm = "latest"
 python = "3.14.11"
 uv = "latest"

@@ -24,6 +24,10 @@ fi
 SCRIPT_DIR="$(dirname "$(realpath "$0")")/scripts"
 SCRIPT_PATH="$SCRIPT_DIR/$SCRIPT_NAME.sh"
 
+if command -v mise >/dev/null 2>&1; then
+    eval "$(mise env -s bash)"
+fi
+
 if [ ! -f "$SCRIPT_PATH" ]; then
     echo "'$SCRIPT_NAME.sh' not found in 'scripts/'."
     exit 1
