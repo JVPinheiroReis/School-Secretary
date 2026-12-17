@@ -94,7 +94,6 @@ describe('useEvent', () => {
 
         result.current.refetch()
 
-        await waitFor(() => expect(result.current.loading).toBe(false))
-        expect(result.current.data).toEqual(mockEvents2)
+        await waitFor(() => expect(result.current.data).toEqual(mockEvents2))
     })
 })

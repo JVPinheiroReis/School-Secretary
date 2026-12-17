@@ -10,14 +10,18 @@ interface UseFetchDataOptions<T> {
     normalizePayload?: (raw: unknown) => T
 }
 
+const defaultIsEmpty = <T>(payload: T | null | undefined) =>
+    !payload || (Array.isArray(payload) && payload.length === 0)
+
+const defaultNormalizePayload = <T>(raw: unknown): T => raw as T
+
 export function useFetchData<T>({
     url,
     initialData,
     errorMessage,
     generateMockData,
-    isEmpty = (payload) =>
-        !payload || (Array.isArray(payload) && payload.length === 0),
-    normalizePayload = (raw) => raw as T,
+    isEmpty = defaultIsEmpty,
+    normalizePayload = defaultNormalizePayload,
 }: UseFetchDataOptions<T>) {
     const [data, setData] = useState<T>(initialData)
     const [loading, setLoading] = useState(true)
@@ -47,7 +51,14 @@ export function useFetchData<T>({
         } finally {
             setLoading(false)
         }
-    }, [url, initialData, errorMessage, generateMockData, isEmpty, normalizePayload])
+    }, [
+        url,
+        initialData,
+        errorMessage,
+        generateMockData,
+        isEmpty,
+        normalizePayload,
+    ])
 
     useEffect(() => {
         void fetchData()
@@ -55,4 +66,3 @@ export function useFetchData<T>({
 
     return { data, setData, loading, error, setError, refetch: fetchData }
 }
-

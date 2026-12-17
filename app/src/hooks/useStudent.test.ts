@@ -94,7 +94,6 @@ describe('useStudent', () => {
 
         result.current.refetch()
 
-        await waitFor(() => expect(result.current.loading).toBe(false))
-        expect(result.current.data).toEqual(mockStudent2)
+        await waitFor(() => expect(result.current.data).toEqual(mockStudent2))
     })
 })

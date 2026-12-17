@@ -64,23 +64,21 @@ export function StudentInfoCard({
                 profile.guardians_details.length > 0 && (
                     <UserDetailSection title="Responsáveis">
                         <div className="space-y-2">
-                            {profile.guardians_details.map(
-                                (guardian, index) => (
-                                    <div
-                                        key={`guardian-${index}-${guardian.full_name}`}
-                                        className="p-2 border rounded"
-                                    >
-                                        <div>
-                                            <strong>Nome:</strong>{' '}
-                                            {guardian.full_name}
-                                        </div>
-                                        <div>
-                                            <strong>Telefone:</strong>{' '}
-                                            {guardian.phone_number}
-                                        </div>
+                            {profile.guardians_details.map((guardian) => (
+                                <div
+                                    key={`${guardian.full_name}-${guardian.phone_number}`}
+                                    className="p-2 border rounded"
+                                >
+                                    <div>
+                                        <strong>Nome:</strong>{' '}
+                                        {guardian.full_name}
                                     </div>
-                                ),
-                            )}
+                                    <div>
+                                        <strong>Telefone:</strong>{' '}
+                                        {guardian.phone_number}
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </UserDetailSection>
                 )}

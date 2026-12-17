@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { ROUTES } from '@/config'
@@ -140,7 +140,9 @@ describe('AppSidebar', () => {
 
         expect(logout).toHaveBeenCalledTimes(1)
 
-        expect(mockPush).toHaveBeenCalledTimes(1)
-        expect(mockPush).toHaveBeenCalledWith('/')
+        await waitFor(() => {
+            expect(mockPush).toHaveBeenCalledTimes(1)
+            expect(mockPush).toHaveBeenCalledWith('/')
+        })
     })
 })

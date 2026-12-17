@@ -94,7 +94,6 @@ describe('useGroups', () => {
 
         result.current.refetchGroups()
 
-        await waitFor(() => expect(result.current.loading).toBe(false))
-        expect(result.current.groups).toEqual(mockGroups2)
+        await waitFor(() => expect(result.current.groups).toEqual(mockGroups2))
     })
 })

@@ -98,7 +98,6 @@ describe('useAgenda', () => {
 
         result.current.refetch()
 
-        await waitFor(() => expect(result.current.loading).toBe(false))
-        expect(result.current.data).toEqual(mockAgenda2)
+        await waitFor(() => expect(result.current.data).toEqual(mockAgenda2))
     })
 })

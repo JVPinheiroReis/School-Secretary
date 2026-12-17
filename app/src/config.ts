@@ -108,4 +108,4 @@ const ROUTES = createRoutes(API_BASE)
 const ROUTES_INTERNAL = createRoutes(API_INTERNAL_BASE)
 const NAVIGATION = createNavigation()
 
-export { ROUTES, ROUTES_INTERNAL, NAVIGATION }
+export { NAVIGATION, ROUTES, ROUTES_INTERNAL }
