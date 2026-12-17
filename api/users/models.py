@@ -34,19 +34,19 @@ class UserManager(BaseUserManager):
 
 class User(AbstractBaseUser, PermissionsMixin):
     class Role(models.TextChoices):
-        STUDENT = "STUDENT", "Estudante"
-        GUARDIAN = "GUARDIAN", "Responsável"
+        STUDENT = "STUDENT", "Student"
+        GUARDIAN = "GUARDIAN", "Guardian"
         PROFESSOR = "PROFESSOR", "Professor"
-        STAFF = "STAFF", "Equipe"
-        SUPERUSER = "SUPERUSER", "Superusuário"
+        STAFF = "STAFF", "Staff"
+        SUPERUSER = "SUPERUSER", "Superuser"
 
     email = models.EmailField(verbose_name="Email", unique=True)
-    name = models.CharField(verbose_name="Nome", max_length=255)
+    name = models.CharField(verbose_name="Name", max_length=255)
     role = models.CharField(
-        verbose_name="Cargo", max_length=50, choices=Role.choices, default=Role.STUDENT
+        verbose_name="Role", max_length=50, choices=Role.choices, default=Role.STUDENT
     )
-    is_staff = models.BooleanField(verbose_name="Membro da equipe", default=False)
-    is_active = models.BooleanField(verbose_name="Ativo", default=True)
+    is_staff = models.BooleanField(verbose_name="Staff member", default=False)
+    is_active = models.BooleanField(verbose_name="Active", default=True)
 
     objects = UserManager()
 
@@ -79,5 +79,5 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.email
 
     class Meta:
-        verbose_name = "Usuário"
-        verbose_name_plural = "Usuários"
+        verbose_name = "User"
+        verbose_name_plural = "Users"

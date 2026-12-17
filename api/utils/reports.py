@@ -276,7 +276,7 @@ def identify_students_needing_notification():
                 "student_name": student.full_name,
                 "guardians": [g.full_name for g in student.guardians.all()],
                 "reason": "LOW_GRADES",
-                "details": f"Média geral: {round(student.avg_grade, 2)}",
+                "details": f"Average grade: {round(student.avg_grade, 2)}",
                 "priority": "MEDIUM",
             }
         )

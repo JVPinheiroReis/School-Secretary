@@ -76,15 +76,15 @@ class ValidatorsTest(SimpleTestCase):
 class DateUtilsTest(SimpleTestCase):
     def test_get_day_name(self):
         expected = {
-            0: "domingo",
-            1: "segunda-feira",
-            2: "terça-feira",
-            3: "quarta-feira",
-            4: "quinta-feira",
-            5: "sexta-feira",
-            6: "sábado",
-            7: "Índice inválido",
-            -1: "Índice inválido",
+            0: "sunday",
+            1: "monday",
+            2: "tuesday",
+            3: "wednesday",
+            4: "thursday",
+            5: "friday",
+            6: "saturday",
+            7: "Invalid index",
+            -1: "Invalid index",
         }
         for idx, name in expected.items():
             with self.subTest(idx=idx):

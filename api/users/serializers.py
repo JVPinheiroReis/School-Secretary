@@ -18,7 +18,7 @@ class UserSerializer(serializers.ModelSerializer):
             user = request.user
             if not (user.is_staff or user.is_superuser) and value != self.instance.role:
                 raise serializers.ValidationError(
-                    "Apenas administradores podem alterar o cargo do usuário."
+                    "Only administrators can change a user's role."
                 )
         return value
 

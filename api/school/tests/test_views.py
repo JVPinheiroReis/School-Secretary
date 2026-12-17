@@ -106,7 +106,7 @@ class SchoolViewsTest(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIsInstance(res.data, list)
         self.assertEqual(len(res.data), 7)
-        self.assertEqual(res.data[1]["day"], "segunda-feira")
+        self.assertEqual(res.data[1]["day"], "monday")
         self.assertEqual(res.data[1]["lessons"][0]["id"], self.lesson.id)
 
     def test_agenda_pendents_and_professor_write_rbac(self):
