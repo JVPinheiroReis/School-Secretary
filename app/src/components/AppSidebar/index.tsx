@@ -1,10 +1,13 @@
 'use client'
 
 import {
+    BarChart3,
     BookOpen,
     Calendar,
+    ClipboardEdit,
     ClipboardList,
     Clock,
+    GraduationCap,
     Home,
     Inbox,
     Info,
@@ -97,6 +100,11 @@ const data = {
                     icon: Clock,
                     blockedRoles: [UserRole.STAFF],
                 },
+                {
+                    title: 'Histórico Escolar',
+                    url: NAVIGATION.ACADEMIC_RECORD,
+                    icon: GraduationCap,
+                },
             ],
         },
         {
@@ -104,6 +112,16 @@ const data = {
             url: '#',
             blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
             items: [
+                {
+                    title: 'Diário de Classe',
+                    url: NAVIGATION.DIARY,
+                    icon: ClipboardEdit,
+                },
+                {
+                    title: 'Desempenho e Alertas',
+                    url: NAVIGATION.PERFORMANCE,
+                    icon: BarChart3,
+                },
                 {
                     title: 'Planejamento Semanal',
                     url: NAVIGATION.WEEK_PLANNING,

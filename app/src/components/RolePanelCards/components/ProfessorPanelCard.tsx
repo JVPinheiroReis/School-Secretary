@@ -7,15 +7,12 @@ import type { ProfessorProps } from '@/types/professor'
 import { RolePanelCardLayout } from './RolePanelCardLayout'
 
 const professorActions: DashboardLink[] = [
-    { title: 'Eventos', url: NAVIGATION.EVENTS },
+    { title: 'Diário de Classe', url: NAVIGATION.DIARY },
+    { title: 'Desempenho e Alertas', url: NAVIGATION.PERFORMANCE },
+    { title: 'Histórico Escolar', url: NAVIGATION.ACADEMIC_RECORD },
+    { title: 'Planejamento Semanal', url: NAVIGATION.WEEK_PLANNING },
     { title: 'Horários', url: NAVIGATION.LESSONS },
-    {
-        title: 'Planejamento Semanal',
-        url: NAVIGATION.WEEK_PLANNING,
-    },
-    { title: 'Notificações', url: NAVIGATION.INBOX },
     { title: 'Atividades', url: NAVIGATION.AGENDA },
-    { title: 'Meu Perfil', url: NAVIGATION.PROFILE },
 ]
 
 export function ProfessorPanelCard() {

@@ -1,8 +1,17 @@
+import type {
+    AbsenceReportItem,
+    GroupPerformanceReport,
+    StudentAcademicReport,
+    StudentAttentionItem,
+} from '@/types/academicReport'
 import type { AgendaItemProps } from '@/types/agendaItem'
 import type { EventProps } from '@/types/event'
+import type { GradeProps } from '@/types/grade'
 import type { DailyLessonsViewProps, GroupProps } from '@/types/group'
 import type { LessonProps } from '@/types/lesson'
 import type { NotificationProps } from '@/types/notification'
+import type { SuspensionProps, WarningProps } from '@/types/occurrence'
+import type { PresenceProps } from '@/types/presence'
 import type { ProfessorProps } from '@/types/professor'
 import {
     type ResourceLoanProps,
@@ -11,7 +20,7 @@ import {
     ResourceType,
 } from '@/types/resources'
 import type { StudentProps } from '@/types/student'
-import type { SubjectCompactProps } from '@/types/subject'
+import type { SubjectCompactProps, SubjectProps } from '@/types/subject'
 import { type UserProps, UserRole } from '@/types/user'
 import type { WeeklyLessonPlanProps } from '@/types/weeklyLessonPlan'
 
@@ -371,4 +380,322 @@ export function getMockWeeklyLessonPlans(): WeeklyLessonPlanProps[] {
         created_at: '2026-12-11T10:00:00Z',
         updated_at: '2026-12-11T10:00:00Z',
     }))
+}
+
+export const MOCK_SUBJECTS: SubjectProps[] = DEMO_SUBJECTS.map((s) => ({
+    ...s,
+    created_at: '2026-01-10T08:00:00Z',
+}))
+
+export const MOCK_STUDENTS: StudentProps[] = [
+    MOCK_STUDENT,
+    {
+        ...MOCK_STUDENT,
+        id: 2,
+        user: 4,
+        full_name: 'Lucas Henrique Oliveira',
+        registration_number: '202602',
+        email: 'lucas.oliveira@colegioexemplo.edu.br',
+        cpf: '64382979099',
+        grades_details: [
+            { subject: 'Matemática', grades: [5.0, 5.5, 4.8, 5.8] },
+            { subject: 'Língua Portuguesa', grades: [5.2, 5.4, 5.0, 5.6] },
+            { subject: 'Física', grades: [4.6, 5.0, 4.5, 5.2] },
+            { subject: 'História', grades: [5.5, 5.8, 5.2, 5.9] },
+        ],
+        presence_details: [
+            { id: 4, date: '2026-12-12', presence: true },
+            { id: 5, date: '2026-12-13', presence: false },
+            { id: 6, date: '2026-12-14', presence: true },
+            { id: 7, date: '2026-12-15', presence: false },
+            { id: 8, date: '2026-12-16', presence: true },
+        ],
+    },
+    {
+        ...MOCK_STUDENT,
+        id: 3,
+        user: 5,
+        full_name: 'Beatriz Mendes Souza',
+        registration_number: '202603',
+        email: 'beatriz.souza@colegioexemplo.edu.br',
+        cpf: '68588002043',
+        grades_details: [
+            { subject: 'Matemática', grades: [7.4, 7.8, 7.2, 7.6] },
+            { subject: 'Língua Portuguesa', grades: [7.6, 8.0, 7.5, 7.9] },
+            { subject: 'Física', grades: [7.2, 7.5, 7.4, 7.8] },
+            { subject: 'História', grades: [7.8, 8.1, 7.6, 8.0] },
+        ],
+        presence_details: [
+            { id: 9, date: '2026-12-14', presence: true },
+            { id: 10, date: '2026-12-15', presence: true },
+            { id: 11, date: '2026-12-16', presence: true },
+        ],
+    },
+]
+
+export const MOCK_GRADES: GradeProps[] = [
+    {
+        id: 1,
+        student: 1,
+        student_details: {
+            id: 1,
+            full_name: 'Mariana Costa Ferreira',
+            registration_number: '202601',
+        },
+        subject: 1,
+        subject_details: DEMO_SUBJECTS[0],
+        year: 2026,
+        bimester: '4B',
+        value: 9.2,
+        created_at: '2026-12-10T10:00:00Z',
+    },
+    {
+        id: 2,
+        student: 2,
+        student_details: {
+            id: 2,
+            full_name: 'Lucas Henrique Oliveira',
+            registration_number: '202602',
+        },
+        subject: 1,
+        subject_details: DEMO_SUBJECTS[0],
+        year: 2026,
+        bimester: '4B',
+        value: 5.8,
+        created_at: '2026-12-10T10:00:00Z',
+    },
+    {
+        id: 3,
+        student: 3,
+        student_details: {
+            id: 3,
+            full_name: 'Beatriz Mendes Souza',
+            registration_number: '202603',
+        },
+        subject: 1,
+        subject_details: DEMO_SUBJECTS[0],
+        year: 2026,
+        bimester: '4B',
+        value: 7.6,
+        created_at: '2026-12-10T10:00:00Z',
+    },
+]
+
+export const MOCK_PRESENCES: PresenceProps[] = [
+    {
+        id: 1,
+        student: 1,
+        student_details: {
+            id: 1,
+            full_name: 'Mariana Costa Ferreira',
+            registration_number: '202601',
+        },
+        date: '2026-12-16',
+        presence: true,
+        created_at: '2026-12-16T08:00:00Z',
+    },
+    {
+        id: 2,
+        student: 2,
+        student_details: {
+            id: 2,
+            full_name: 'Lucas Henrique Oliveira',
+            registration_number: '202602',
+        },
+        date: '2026-12-16',
+        presence: false,
+        created_at: '2026-12-16T08:00:00Z',
+    },
+    {
+        id: 3,
+        student: 3,
+        student_details: {
+            id: 3,
+            full_name: 'Beatriz Mendes Souza',
+            registration_number: '202603',
+        },
+        date: '2026-12-16',
+        presence: true,
+        created_at: '2026-12-16T08:00:00Z',
+    },
+]
+
+export const MOCK_WARNINGS: WarningProps[] = [
+    {
+        id: 1,
+        student: 2,
+        student_details: {
+            id: 2,
+            full_name: 'Lucas Henrique Oliveira',
+            registration_number: '202602',
+        },
+        reason: 'Atrasos recorrentes no início do primeiro horário letivo.',
+        date: '2026-12-14',
+        issued_by: 1,
+        issued_by_name: 'Ana Paula Secretaria',
+        created_at: '2026-12-14T09:15:00Z',
+    },
+]
+
+export const MOCK_SUSPENSIONS: SuspensionProps[] = []
+
+export const MOCK_GROUP_PERFORMANCE: GroupPerformanceReport = {
+    group: '9º Ano A — Ensino Fundamental',
+    total_students: 3,
+    subjects_performance: [
+        { subject: 'Matemática', average_grade: 7.3, students_evaluated: 3 },
+        {
+            subject: 'Língua Portuguesa',
+            average_grade: 7.5,
+            students_evaluated: 3,
+        },
+        { subject: 'Física', average_grade: 6.7, students_evaluated: 3 },
+        { subject: 'História', average_grade: 7.4, students_evaluated: 3 },
+    ],
+    students_performance: [
+        {
+            student_id: 1,
+            student_name: 'Mariana Costa Ferreira',
+            registration_number: '202601',
+            average_grade: 8.5,
+            total_days: 5,
+            absences: 0,
+            attendance_rate: 100,
+            absence_rate: 0,
+        },
+        {
+            student_id: 2,
+            student_name: 'Lucas Henrique Oliveira',
+            registration_number: '202602',
+            average_grade: 5.2,
+            total_days: 5,
+            absences: 2,
+            attendance_rate: 60,
+            absence_rate: 40,
+        },
+        {
+            student_id: 3,
+            student_name: 'Beatriz Mendes Souza',
+            registration_number: '202603',
+            average_grade: 7.6,
+            total_days: 5,
+            absences: 0,
+            attendance_rate: 100,
+            absence_rate: 0,
+        },
+    ],
+    attendance: {
+        overall_absence_rate: 13.33,
+        students_with_high_absences: [
+            {
+                student_id: 2,
+                student_name: 'Lucas Henrique Oliveira',
+                absence_rate: 40,
+            },
+        ],
+        total_absences: 2,
+    },
+    discipline: {
+        total_warnings: 1,
+        total_suspensions: 0,
+    },
+}
+
+export const MOCK_STUDENTS_ATTENTION: StudentAttentionItem[] = [
+    {
+        student_id: 2,
+        student_name: 'Lucas Henrique Oliveira',
+        guardians: ['Responsável de Lucas'],
+        reason: 'HIGH_ABSENCE_RATE',
+        details: 'Absence rate: 40.0%',
+        priority: 'HIGH',
+    },
+    {
+        student_id: 2,
+        student_name: 'Lucas Henrique Oliveira',
+        guardians: ['Responsável de Lucas'],
+        reason: 'LOW_GRADES',
+        details: 'Average grade: 5.2',
+        priority: 'MEDIUM',
+    },
+]
+
+export const MOCK_ABSENCE_REPORT: AbsenceReportItem[] = [
+    {
+        student_id: 2,
+        student_name: 'Lucas Henrique Oliveira',
+        total_days: 5,
+        absences: 2,
+        absence_rate: 40,
+        needs_notification: true,
+    },
+    {
+        student_id: 1,
+        student_name: 'Mariana Costa Ferreira',
+        total_days: 5,
+        absences: 0,
+        absence_rate: 0,
+        needs_notification: false,
+    },
+]
+
+export function getMockStudentAcademicReport(
+    studentId: number,
+): StudentAcademicReport {
+    const student =
+        MOCK_STUDENTS.find((s) => s.id === studentId) ?? MOCK_STUDENT
+    const gradesMap: StudentAcademicReport['grades'] = {}
+    for (const row of student.grades_details ?? []) {
+        const valid = row.grades.filter(
+            (g): g is number => typeof g === 'number',
+        )
+        gradesMap[row.subject] = {
+            grades: {
+                '1B': row.grades[0] ?? null,
+                '2B': row.grades[1] ?? null,
+                '3B': row.grades[2] ?? null,
+                '4B': row.grades[3] ?? null,
+            },
+            average:
+                valid.length > 0
+                    ? Number(
+                          (
+                              valid.reduce((a, b) => a + b, 0) / valid.length
+                          ).toFixed(2),
+                      )
+                    : null,
+        }
+    }
+    const presences = student.presence_details ?? []
+    const totalDays = presences.length
+    const absences = presences.filter((p) => !p.presence).length
+    const absenceRate =
+        totalDays > 0 ? Number(((absences / totalDays) * 100).toFixed(2)) : 0
+    const studentWarnings = MOCK_WARNINGS.filter(
+        (w) => w.student === student.id,
+    )
+    return {
+        student_id: student.id,
+        student_name: student.full_name,
+        registration_number: student.registration_number,
+        group: student.group_details?.full_name ?? null,
+        grades: gradesMap,
+        attendance: {
+            total_days: totalDays,
+            presences: totalDays - absences,
+            absences,
+            absence_rate: absenceRate,
+            needs_attention: absenceRate > 25,
+        },
+        discipline: {
+            warnings_count: studentWarnings.length,
+            suspensions_count: 0,
+            recent_warnings: studentWarnings.map((w) => ({
+                date: w.date,
+                reason: w.reason,
+                issued_by: w.issued_by_name ?? null,
+            })),
+            recent_suspensions: [],
+        },
+    }
 }

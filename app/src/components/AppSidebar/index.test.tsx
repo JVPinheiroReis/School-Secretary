@@ -60,6 +60,15 @@ describe('AppSidebar', () => {
             screen.getByRole('link', { name: /Eventos/i }),
         ).toBeInTheDocument()
         expect(screen.getByRole('link', { name: /Aulas/i })).toBeInTheDocument()
+        expect(
+            screen.getByRole('link', { name: /Histórico Escolar/i }),
+        ).toBeInTheDocument()
+        expect(
+            screen.getByRole('link', { name: /Diário de Classe/i }),
+        ).toBeInTheDocument()
+        expect(
+            screen.getByRole('link', { name: /Desempenho e Alertas/i }),
+        ).toBeInTheDocument()
         expect(screen.getByRole('link', { name: /Sobre/i })).toBeInTheDocument()
         expect(
             screen.getByRole('link', { name: /Painel administrativo/i }),
@@ -118,7 +127,16 @@ describe('AppSidebar', () => {
             screen.getByRole('link', { name: /Notificações/i }),
         ).toBeInTheDocument()
         expect(screen.getByRole('link', { name: /Aulas/i })).toBeInTheDocument()
+        expect(
+            screen.getByRole('link', { name: /Histórico Escolar/i }),
+        ).toBeInTheDocument()
 
+        expect(
+            screen.queryByRole('link', { name: /Diário de Classe/i }),
+        ).not.toBeInTheDocument()
+        expect(
+            screen.queryByRole('link', { name: /Desempenho e Alertas/i }),
+        ).not.toBeInTheDocument()
         expect(
             screen.queryByRole('link', { name: /Painel administrativo/i }),
         ).not.toBeInTheDocument()

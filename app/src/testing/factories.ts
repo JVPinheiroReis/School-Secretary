@@ -1,4 +1,10 @@
 import { faker } from '@faker-js/faker'
+import type {
+    AbsenceReportItem,
+    GroupPerformanceReport,
+    StudentAcademicReport,
+    StudentAttentionItem,
+} from '@/types/academicReport'
 import type { AgendaItemProps } from '@/types/agendaItem'
 import type { BookProps } from '@/types/book'
 import type { ButtonGridItemProps } from '@/types/buttonGrid'
@@ -11,6 +17,7 @@ import type { GuardianCompactProps, GuardianProps } from '@/types/guardian'
 import type { ItineraryCompactProps, ItineraryProps } from '@/types/itinerary'
 import type { LessonProps } from '@/types/lesson'
 import type { NotificationProps } from '@/types/notification'
+import type { SuspensionProps, WarningProps } from '@/types/occurrence'
 import type { PresenceCompactProps, PresenceProps } from '@/types/presence'
 import type { ProfessorCompactProps, ProfessorProps } from '@/types/professor'
 import {
@@ -538,4 +545,151 @@ export const FakeUser: UserProps = {
         email: 'student@example.com',
         address: '123 Test Street',
     },
+}
+
+export function createFakeWarning(
+    overrides?: Partial<WarningProps>,
+): WarningProps {
+    return {
+        id: faker.number.int(),
+        student: faker.number.int(),
+        student_details: createFakeStudentCompact(),
+        reason: faker.lorem.sentence(),
+        date: '2026-12-14',
+        issued_by: 1,
+        issued_by_name: faker.person.fullName(),
+        created_at: faker.date.past().toISOString(),
+        ...overrides,
+    }
+}
+
+export function createFakeSuspension(
+    overrides?: Partial<SuspensionProps>,
+): SuspensionProps {
+    return {
+        id: faker.number.int(),
+        student: faker.number.int(),
+        student_details: createFakeStudentCompact(),
+        reason: faker.lorem.sentence(),
+        start_date: '2026-12-14',
+        end_date: '2026-12-16',
+        issued_by: 1,
+        issued_by_name: faker.person.fullName(),
+        created_at: faker.date.past().toISOString(),
+        ...overrides,
+    }
+}
+
+export function createFakeGroupPerformanceReport(
+    overrides?: Partial<GroupPerformanceReport>,
+): GroupPerformanceReport {
+    return {
+        group: '9º Ano A',
+        total_students: 2,
+        subjects_performance: [
+            {
+                subject: 'Matemática',
+                average_grade: 7.5,
+                students_evaluated: 2,
+            },
+            { subject: 'História', average_grade: 8.1, students_evaluated: 2 },
+        ],
+        students_performance: [
+            {
+                student_id: 1,
+                student_name: 'Mariana Costa',
+                registration_number: '202601',
+                average_grade: 8.5,
+                total_days: 10,
+                absences: 0,
+                attendance_rate: 100,
+                absence_rate: 0,
+            },
+            {
+                student_id: 2,
+                student_name: 'Lucas Oliveira',
+                registration_number: '202602',
+                average_grade: 5.5,
+                total_days: 10,
+                absences: 3,
+                attendance_rate: 70,
+                absence_rate: 30,
+            },
+        ],
+        attendance: {
+            overall_absence_rate: 15,
+            students_with_high_absences: [
+                {
+                    student_id: 2,
+                    student_name: 'Lucas Oliveira',
+                    absence_rate: 30,
+                },
+            ],
+            total_absences: 3,
+        },
+        discipline: {
+            total_warnings: 1,
+            total_suspensions: 0,
+        },
+        ...overrides,
+    }
+}
+
+export function createFakeStudentAcademicReport(
+    overrides?: Partial<StudentAcademicReport>,
+): StudentAcademicReport {
+    return {
+        student_id: 1,
+        student_name: 'Mariana Costa',
+        registration_number: '202601',
+        group: '9º Ano A',
+        grades: {
+            Matemática: {
+                grades: { '1B': 8.0, '2B': 8.5, '3B': 9.0, '4B': 8.5 },
+                average: 8.5,
+            },
+        },
+        attendance: {
+            total_days: 10,
+            presences: 9,
+            absences: 1,
+            absence_rate: 10,
+            needs_attention: false,
+        },
+        discipline: {
+            warnings_count: 0,
+            suspensions_count: 0,
+            recent_warnings: [],
+            recent_suspensions: [],
+        },
+        ...overrides,
+    }
+}
+
+export function createFakeStudentAttentionItem(
+    overrides?: Partial<StudentAttentionItem>,
+): StudentAttentionItem {
+    return {
+        student_id: 2,
+        student_name: 'Lucas Oliveira',
+        guardians: ['Responsável'],
+        reason: 'HIGH_ABSENCE_RATE',
+        details: 'Absence rate: 30.0%',
+        priority: 'HIGH',
+        ...overrides,
+    }
+}
+
+export function createFakeAbsenceReportItem(
+    overrides?: Partial<AbsenceReportItem>,
+): AbsenceReportItem {
+    return {
+        student_id: 2,
+        student_name: 'Lucas Oliveira',
+        total_days: 10,
+        absences: 3,
+        absence_rate: 30,
+        needs_notification: true,
+        ...overrides,
+    }
 }

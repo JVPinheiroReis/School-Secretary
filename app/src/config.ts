@@ -27,6 +27,7 @@ function createRoutes(base: string) {
 
         // SCHOOL app subpaths
         GROUPS: `${schoolUrl}groups/`,
+        GROUP_PERFORMANCE_REPORT: `${schoolUrl}groups/{id}/performance-report/`,
         ITINERARIES: `${schoolUrl}itineraries/`,
         LESSONS: `${schoolUrl}lessons/`,
         PROFESSORS: `${schoolUrl}professors/`,
@@ -48,12 +49,16 @@ function createRoutes(base: string) {
         GUARDIANS: `${studentsUrl}guardians/`,
         CONTRACTS: `${studentsUrl}contracts/`,
         PRESENCES: `${studentsUrl}presences/`,
+        PRESENCES_ABSENCE_REPORT: `${studentsUrl}presences/absence-report/`,
         WARNINGS: `${studentsUrl}warnings/`,
         SUSPENSIONS: `${studentsUrl}suspensions/`,
         TUITIONS: `${studentsUrl}tuitions/`,
         ENROLLMENTS: `${studentsUrl}enrollments/`,
+        STUDENTS_NEEDING_ATTENTION: `${studentsUrl}students-needing-attention/`,
 
-        // Student-specific PDF download routes
+        // Student-specific report & PDF download routes
+        STUDENT_ACADEMIC_REPORT: `${studentsUrl}{id}/academic-report/`,
+        STUDENT_DOWNLOAD_ACADEMIC_REPORT: `${studentsUrl}{id}/download-academic-report/`,
         MY_GRADES: `${studentsUrl}{id}/download-grades/`,
         MY_PRESENCE: `${studentsUrl}{id}/download-presence/`,
 
@@ -79,6 +84,9 @@ const createNavigation = () => {
         AUTH_REFRESH: `/auth/refresh`,
         AUTH_LOGOUT: `/auth/logout`,
         PROFILE: `/profile`,
+        DIARY: `/diary`,
+        PERFORMANCE: `/performance`,
+        ACADEMIC_RECORD: `/academic-record`,
         WEEK_PLANNING: `/week-planning`,
         RESOURCES: `/resources`,
         AGENDA: `/agenda`,

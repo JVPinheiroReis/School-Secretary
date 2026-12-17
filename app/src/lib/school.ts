@@ -83,6 +83,28 @@ export const ROUTE_CATALOG: Record<string, RouteMeta> = {
         href: NAVIGATION.LESSONS,
         blockedRoles: [UserRole.STAFF],
     },
+    [NAVIGATION.ACADEMIC_RECORD]: {
+        title: 'Histórico Acadêmico',
+        section: 'Acadêmico',
+        description:
+            'Boletim consolidado, frequência, advertências, suspensões e PDFs oficiais',
+        href: NAVIGATION.ACADEMIC_RECORD,
+    },
+    [NAVIGATION.DIARY]: {
+        title: 'Diário de Classe',
+        section: 'Docência',
+        description: 'Lançamento de notas bimestrais e registro de chamada',
+        href: NAVIGATION.DIARY,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
+    },
+    [NAVIGATION.PERFORMANCE]: {
+        title: 'Desempenho e Alertas',
+        section: 'Docência',
+        description:
+            'Indicadores por turma, impacto da frequência nas notas e alertas pedagógicos',
+        href: NAVIGATION.PERFORMANCE,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
+    },
     [NAVIGATION.WEEK_PLANNING]: {
         title: 'Planejamento Semanal',
         section: 'Docência',

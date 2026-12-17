@@ -21,6 +21,9 @@ describe('proxy', () => {
         '/events',
         '/lessons',
         '/groups',
+        '/diary',
+        '/performance',
+        '/academic-record',
         '/week-planning',
         '/resources',
     ])(

@@ -1,10 +1,13 @@
 'use client'
 
 import {
+    BarChart3,
     BookOpen,
     Calendar,
+    ClipboardEdit,
     ClipboardList,
     Clock,
+    GraduationCap,
     Home,
     Inbox,
     Info,
@@ -90,6 +93,30 @@ const PALETTE_ITEMS: PaletteEntry[] = [
         icon: Clock,
         group: 'Acadêmico',
         blockedRoles: [UserRole.STAFF],
+    },
+    {
+        title: 'Histórico Acadêmico',
+        description: 'Boletim, frequência, ocorrências e PDFs oficiais',
+        href: NAVIGATION.ACADEMIC_RECORD,
+        icon: GraduationCap,
+        group: 'Acadêmico',
+    },
+    {
+        title: 'Diário de Classe',
+        description: 'Lançamento de notas bimestrais e chamada diária',
+        href: NAVIGATION.DIARY,
+        icon: ClipboardEdit,
+        group: 'Acadêmico',
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
+    },
+    {
+        title: 'Desempenho e Alertas',
+        description:
+            'Gráficos por turma, correlação e alerta de faltas (> 25%)',
+        href: NAVIGATION.PERFORMANCE,
+        icon: BarChart3,
+        group: 'Acadêmico',
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
     },
     {
         title: 'Planejamento Semanal',
