@@ -28,7 +28,7 @@ app/src/
 
 ## 2. Páginas da Aplicação
 
-Quando executado via Docker Compose (com Nginx), o frontend responde em `http://localhost:8080/`. Em execução isolada (`npm run dev`), responde em `http://localhost:3000/`.
+Em execução local (`npm run dev`), o frontend responde em `http://localhost:3000/` e se comunica diretamente com o backend em `http://localhost:8000/`.
 
 | Rota | Arquivo Principal | Acesso | Descrição |
 | :--- | :--- | :--- | :--- |
@@ -51,18 +51,18 @@ O frontend possui rotas internas de servidor para intermediar a autenticação c
 
 | Rota | Método | Descrição |
 | :--- | :--- | :--- |
-| `/auth/login` | `POST` | Envia credenciais para a API Django (`/api/users/token/`) e salva os tokens JWT nos cookies. |
+| `/auth/login` | `POST` | Envia credenciais para a API Django (`/users/token/`) e salva os tokens JWT nos cookies. |
 | `/auth/refresh` | `POST` | Atualiza o token de acesso expirado utilizando o `refresh` token armazenado em cookie. |
 | `/auth/logout` | `POST` | Limpa os cookies de autenticação e encerra a sessão do usuário. |
-| `/healthcheck` | `GET` | Retorna `200 OK` para monitoramento de saúde do container Docker. |
+| `/healthcheck` | `GET` | Retorna `200 OK` para verificação de disponibilidade da aplicação. |
 
 ---
 
 ## 4. Comunicação com a API e Convenções
 
 1. **Configuração Centralizada de Rotas ([`src/config.ts`](./src/config.ts))**:
-   - `ROUTES`: URLs públicas da API (usadas em chamadas originadas no navegador, via `/api/...`).
-   - `ROUTES_INTERNAL`: URLs privadas da rede interna do Docker (`http://api:8000/api/...`, usadas em chamadas Server-Side/Route Handlers).
+   - `ROUTES`: URLs públicas da API configuradas via `NEXT_PUBLIC_PUBLIC_API_HOST` (padrão local: `http://localhost:8000/`).
+   - `ROUTES_INTERNAL`: URLs usadas nas chamadas Server-Side/Route Handlers via `NEXT_PUBLIC_PRIVATE_API_HOST` (padrão local: `http://localhost:8000/`).
    - `NAVIGATION`: Constantes com os caminhos das páginas do frontend e atalhos para o Django Admin.
 
 2. **Cliente HTTP Autenticado ([`src/services/api.ts`](./src/services/api.ts))**:

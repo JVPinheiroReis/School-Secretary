@@ -4,11 +4,8 @@ set -e
 
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
 
-cd $SCRIPT_DIR/..
+cd "$SCRIPT_DIR/../api"
 
-CMD="docker exec -it school-secretary-api"
-EXECUTION="uv run python manage.py createsuperuser"
-
-$CMD $EXECUTION
+uv run python manage.py createsuperuser
 
 echo "User created"

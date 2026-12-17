@@ -16,14 +16,13 @@ Sistema fullstack de gestão escolar e secretaria acadêmica. Centraliza o contr
 
 ## Arquitetura e Tecnologias
 
-A aplicação é dividida em quatro serviços orquestrados via **Docker Compose**:
+A aplicação é executada localmente com **mise** gerenciando as versões de runtimes/ferramentas (Python, `uv`, Node.js e Biome) e **Docker Compose** exclusivamente para o banco de dados **PostgreSQL**:
 
-| Serviço | Diretório | Tecnologias Principais | Responsabilidade |
+| Componente | Diretório | Tecnologias Principais | Responsabilidade |
 | :--- | :--- | :--- | :--- |
-| **Proxy** | `proxy/` | Nginx | Ponto de entrada (`:8080`). Roteia `/api/` para o backend e `/` para o frontend. |
-| **Frontend** | `app/` | Next.js 16, React 19, TypeScript, Tailwind CSS 4 | Interface do usuário, gerenciamento de sessão via cookies e rotas de autenticação. |
-| **Backend** | `api/` | Django 6, DRF, SimpleJWT, Gunicorn, xhtml2pdf, `uv` | API RESTful, regras de negócio, autenticação JWT, permissões (RBAC) e geração de PDFs. |
-| **Database** | `db/` | PostgreSQL | Persistência relacional dos dados do sistema. |
+| **Frontend** | `app/` | Next.js 16, React 19, TypeScript, Tailwind CSS 4 | Interface web (`http://localhost:3000`), sessão via cookies e rotas de autenticação. |
+| **Backend** | `api/` | Django 6, DRF, SimpleJWT, xhtml2pdf, `uv` | API RESTful (`http://localhost:8000`), regras de negócio, autenticação JWT, RBAC e geração de PDFs. |
+| **Database** | `db/` | PostgreSQL 18 (Docker Compose) | Persistência relacional dos dados do sistema (`localhost:5432`). |
 
 ### Estrutura de Diretórios
 
@@ -36,53 +35,70 @@ School-Secretary/
 │   ├── users/          # App de autenticação e gerenciamento de usuários
 │   └── utils/          # Utilitários (geração de PDFs, relatórios, validações)
 ├── app/                # Frontend (Next.js App Router)
-├── db/                 # Configuração e imagem do PostgreSQL
+├── db/                 # Configuração e Dockerfile do PostgreSQL
 ├── docs/               # Documentos de escopo e requisitos do projeto
-├── proxy/              # Configuração do proxy reverso (Nginx)
 ├── scripts/            # Scripts auxiliares de automação
-├── compose.yaml        # Orquestração dos containers de produção/desenvolvimento
-├── compose.test.yaml   # Orquestração isolada para execução de testes
-└── controller.sh       # CLI para gerenciar o ciclo de vida do projeto
+├── compose.yaml        # Orquestração do container PostgreSQL
+├── compose.test.yaml   # Container PostgreSQL isolado para testes
+├── mise.toml           # Versões de Python, uv, Node.js e Biome
+└── controller.sh       # CLI para gerenciar o ciclo de vida do banco e testes
 ```
 
 ---
 
 ## Como Executar
 
-### Via Docker (Recomendado)
+**Pré-requisitos:** [**mise**](https://mise.jdx.dev/) e **Docker** (com Docker Compose) instalados.
 
-**Pré-requisitos:** Docker e Docker Compose instalados.
+1. **Instale as ferramentas nas versões do projeto:**
+   ```bash
+   mise install
+   ```
 
-1. **Gere os arquivos `.env` padrão** para todos os serviços:
+2. **Gere os arquivos `.env` padrão** (`api/`, `app/` e `db/`):
    ```bash
    ./controller.sh genenvs
    ```
 
-2. **Inicie os containers:**
+3. **Inicie o banco de dados PostgreSQL via Docker:**
    ```bash
    ./controller.sh start
    ```
 
-3. **Crie um superusuário (administrador):**
+4. **Inicie o Backend (`api/`)** (sincroniza dependências, aplica migrações e sobe o Django na porta `8000`):
+   ```bash
+   cd api/
+   ./scripts/dev.sh
+   ```
+
+5. **Em outro terminal, inicie o Frontend (`app/`)** (instala dependências e sobe o Next.js na porta `3000`):
+   ```bash
+   cd app/
+   ./scripts/dev.sh
+   ```
+
+6. **Crie um superusuário (administrador):**
    ```bash
    ./controller.sh createsuperuser
    ```
 
-A aplicação estará disponível em **`http://localhost:8080`**.
+- **Frontend**: `http://localhost:3000`
+- **Backend / API**: `http://localhost:8000`
+- **Django Admin**: `http://localhost:8000/admin/`
 
 #### Outros comandos úteis do `controller.sh`
-- `./controller.sh stop` — Encerra os containers em execução.
-- `./controller.sh restart` — Reinicia todos os serviços.
-- `./controller.sh test` — Executa a suíte completa de testes (backend e frontend) em containers isolados.
+- `./controller.sh stop` — Encerra o container do PostgreSQL.
+- `./controller.sh restart` — Reinicia o container do PostgreSQL.
+- `./controller.sh test` — Sobe um PostgreSQL isolado de testes e executa as suítes do frontend e backend localmente.
 
-> Para instruções de execução manual (sem Docker), consulte o [Guia de Instalação](./INSTALLATION.md).
+> Para mais detalhes de configuração e variáveis de ambiente, consulte o [Guia de Instalação](./INSTALLATION.md).
 
 ---
 
 ## Autenticação e Controle de Acesso (RBAC)
 
 ### Fluxo de Autenticação
-1. O usuário realiza login no frontend (`/auth/login`), que solicita um par de tokens JWT (`access` e `refresh`) ao endpoint `POST /api/users/token/`.
+1. O usuário realiza login no frontend (`/auth/login`), que solicita um par de tokens JWT (`access` e `refresh`) ao endpoint `POST /users/token/`.
 2. Os tokens são armazenados em cookies gerenciados pelas rotas internas do Next.js (`/auth/login`, `/auth/refresh`, `/auth/logout`).
 3. O `middleware.ts` do Next.js protege as rotas privadas no cliente, enquanto uma instância centralizada do Axios (`app/src/services/api.ts`) injeta automaticamente o cabeçalho `Authorization: Bearer <token>` e renova tokens expirados.
 

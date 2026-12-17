@@ -6,9 +6,9 @@ Este documento descreve como executar a suíte de testes, as verificações est�
 
 ## 1. Executando os Testes
 
-### Via Docker (Recomendado)
+### Suíte Completa (`controller.sh test`)
 
-Para executar todos os testes (Frontend e Backend) em containers temporários e isolados (definidos em [`compose.test.yaml`](./compose.test.yaml)):
+Para executar todos os testes (Frontend e Backend) com um banco PostgreSQL temporário e isolado (definido em [`compose.test.yaml`](./compose.test.yaml)):
 
 ```bash
 ./controller.sh test
@@ -18,11 +18,11 @@ Para executar todos os testes (Frontend e Backend) em containers temporários e 
 ```
 
 O script [`scripts/test.sh`](./scripts/test.sh) realiza automaticamente:
-1. Limpeza de volumes e containers de teste anteriores.
-2. Build e inicialização dos serviços de teste aguardando os *healthchecks*.
-3. Execução da checagem de tipos, linter e testes unitários do Frontend (`app`).
-4. Execução dos testes automatizados do Backend (`api`).
-5. Remoção automática dos containers e volumes ao finalizar.
+1. Limpeza de volumes e container de banco de teste anterior.
+2. Inicialização do container PostgreSQL de testes (porta `5433`) aguardando o *healthcheck*.
+3. Execução da checagem de tipos, linter e testes unitários do Frontend (`app/`).
+4. Sincronização das dependências (`uv sync --locked`) e execução dos testes automatizados do Backend (`api/`) conectados ao PostgreSQL de testes.
+5. Remoção automática do container e volumes ao finalizar.
 
 ---
 
@@ -83,10 +83,8 @@ Os arquivos de teste ficam **colocalizados** junto ao componente, página, conte
 
 ## 3. Logs e Monitoramento de Exceções
 
-O Backend conta com um middleware de captura de exceções ([`api/school/middleware.py`](./api/school/middleware.py)) e configuração de logger em [`api/users/logger.py`](./api/users/logger.py).
-
-Para acompanhar os logs da API em tempo real quando estiver rodando com Docker:
+O Backend conta com um middleware de captura de exceções ([`api/school/middleware.py`](./api/school/middleware.py)) e configuração de logger em [`api/users/logger.py`](./api/users/logger.py), exibindo os logs diretamente no terminal onde o servidor Django está rodando. Para acompanhar os logs do banco PostgreSQL:
 
 ```bash
-docker compose logs -f api
+docker compose logs -f db
 ```

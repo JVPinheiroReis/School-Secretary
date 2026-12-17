@@ -6,8 +6,8 @@ API RESTful desenvolvida com **Django 6** e **Django REST Framework (DRF)**, res
 
 ## 1. Visão Geral e Acesso
 
-- **URL Base (via Proxy Docker)**: `http://localhost:8080/api/`
-- **Painel Django Admin**: `http://localhost:8080/api/admin/`
+- **URL Base (Local)**: `http://localhost:8000/`
+- **Painel Django Admin**: `http://localhost:8000/admin/`
 - **Autenticação**: Tokens JWT via cabeçalho HTTP:
   ```http
   Authorization: Bearer <access_token>
@@ -25,7 +25,9 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 
 ## 2. Endpoints por Módulo
 
-### Autenticação e Usuários (`/api/users/`)
+> **Nota:** Os caminhos abaixo usam o prefixo `/api/` apenas como convenção de documentação; em execução local (`SCRIPT_NAME=/`), os endpoints respondem diretamente na raiz `http://localhost:8000/` (ex.: `http://localhost:8000/users/token/`).
+
+### Autenticação e Usuários (`/users/`)
 
 | Endpoint | Método(s) | Permissão | Descrição |
 | :--- | :--- | :--- | :--- |
