@@ -1,6 +1,6 @@
 # Documentação da API (Backend)
 
-API RESTful desenvolvida com **Django 5** e **Django REST Framework (DRF)**, responsável pelas regras de negócio, controle de acesso baseado em papéis (RBAC), autenticação JWT e geração de relatórios em PDF.
+API RESTful desenvolvida com **Django 6** e **Django REST Framework (DRF)**, responsável pelas regras de negócio, controle de acesso baseado em papéis (RBAC), autenticação JWT e geração de relatórios em PDF.
 
 ---
 

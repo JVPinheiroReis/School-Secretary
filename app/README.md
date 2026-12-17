@@ -1,6 +1,6 @@
 # Documentação do Frontend (`app/`)
 
-Interface web construída com **Next.js 15 (App Router)**, **React 18**, **TypeScript**, **Tailwind CSS 4** e componentes **Radix UI**.
+Interface web construída com **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS 4** e componentes **Radix UI**.
 
 ---
 

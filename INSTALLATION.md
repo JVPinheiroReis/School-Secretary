@@ -62,8 +62,8 @@ Caso deseje rodar o Backend e o Frontend fora do Docker para desenvolvimento dir
 
 ### Pré-requisitos
 
-- **Python 3.13+** e gerenciador de pacotes [**uv**](https://docs.astral.sh/uv/)
-- **Node.js 20+** e **npm**
+- **Python 3.14+** e gerenciador de pacotes [**uv**](https://docs.astral.sh/uv/)
+- **Node.js 24+** e **npm**
 - **PostgreSQL** em execução local (ou ajuste o `.env` da API para apontar para a instância desejada)
 
 ### Configurando o Backend (`api/`)

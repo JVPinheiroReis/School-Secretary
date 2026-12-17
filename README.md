@@ -21,8 +21,8 @@ A aplicação é dividida em quatro serviços orquestrados via **Docker Compose*
 | Serviço | Diretório | Tecnologias Principais | Responsabilidade |
 | :--- | :--- | :--- | :--- |
 | **Proxy** | `proxy/` | Nginx | Ponto de entrada (`:8080`). Roteia `/api/` para o backend e `/` para o frontend. |
-| **Frontend** | `app/` | Next.js 15, React 18, TypeScript, Tailwind CSS 4 | Interface do usuário, gerenciamento de sessão via cookies e rotas de autenticação. |
-| **Backend** | `api/` | Django 5, DRF, SimpleJWT, Gunicorn, xhtml2pdf, `uv` | API RESTful, regras de negócio, autenticação JWT, permissões (RBAC) e geração de PDFs. |
+| **Frontend** | `app/` | Next.js 16, React 19, TypeScript, Tailwind CSS 4 | Interface do usuário, gerenciamento de sessão via cookies e rotas de autenticação. |
+| **Backend** | `api/` | Django 6, DRF, SimpleJWT, Gunicorn, xhtml2pdf, `uv` | API RESTful, regras de negócio, autenticação JWT, permissões (RBAC) e geração de PDFs. |
 | **Database** | `db/` | PostgreSQL | Persistência relacional dos dados do sistema. |
 
 ### Estrutura de Diretórios
