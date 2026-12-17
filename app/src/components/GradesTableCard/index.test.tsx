@@ -10,11 +10,11 @@ const mockData: StudentSubjectGradesProps[] = [
     },
     {
         subject: 'Science',
-        grades: [9, 8, 7, 6],
+        grades: [6, 5, 6, 5],
     },
     {
         subject: 'History',
-        grades: [8, 7, 6, 5],
+        grades: [4, 4, 3, 4],
     },
 ]
 
@@ -23,11 +23,13 @@ describe('GradesTableCard', () => {
         render(<GradesTableCard data={mockData} />)
         expect(screen.getByText('Boletim Escolar')).toBeInTheDocument()
         expect(
-            screen.getByText('Notas por matéria e média anual'),
+            screen.getByText(
+                'Notas bimestrais por disciplina e média anual consolidada',
+            ),
         ).toBeInTheDocument()
     })
 
-    it('deve renderizar os cabeçalhos da tabela', () => {
+    it('deve renderizar os cabeçalhos da tabela incluindo situação', () => {
         render(<GradesTableCard data={mockData} />)
         expect(screen.getByText('Matéria')).toBeInTheDocument()
         expect(screen.getByText('1º Bim')).toBeInTheDocument()
@@ -35,15 +37,19 @@ describe('GradesTableCard', () => {
         expect(screen.getByText('3º Bim')).toBeInTheDocument()
         expect(screen.getByText('4º Bim')).toBeInTheDocument()
         expect(screen.getByText('Média')).toBeInTheDocument()
+        expect(screen.getByText('Situação')).toBeInTheDocument()
     })
 
-    it('deve renderizar os dados da tabela corretamente', () => {
+    it('deve renderizar os dados e badges semânticos de situação corretamente', () => {
         render(<GradesTableCard data={mockData} />)
 
-        // Check subjects
         mockData.forEach((subject) => {
             expect(screen.getByText(subject.subject)).toBeInTheDocument()
         })
+
+        expect(screen.getByText('Aprovado')).toBeInTheDocument()
+        expect(screen.getByText('Recuperação')).toBeInTheDocument()
+        expect(screen.getByText('Atenção')).toBeInTheDocument()
     })
 
     it('deve lidar com notas ausentes', () => {

@@ -1,5 +1,6 @@
 import { User } from 'lucide-react'
 import Image from 'next/image'
+import { cn } from '@/lib/utils'
 
 interface UserImageProps {
     photoUrl?: string
@@ -9,17 +10,19 @@ interface UserImageProps {
 
 export function UserImage({ photoUrl, fullName, className }: UserImageProps) {
     return (
-        <div className={`flex justify-center items-center ${className}`}>
+        <div className={cn('flex items-center justify-center', className)}>
             {photoUrl ? (
                 <Image
                     src={photoUrl}
-                    alt={fullName || 'User photo'}
-                    width={320}
-                    height={320}
-                    className="h-80 object-cover border-1 border-[var(--primary)] shadow-md"
+                    alt={fullName || 'Foto do usuário'}
+                    width={160}
+                    height={160}
+                    className="size-36 rounded-lg border border-border object-cover shadow-xs"
                 />
             ) : (
-                <User className="h-80 w-80 rounded-full border-4 border-[var(--primary)] shadow-md p-4" />
+                <div className="flex size-36 items-center justify-center rounded-lg border border-border bg-muted/60 text-primary/70">
+                    <User className="size-16" strokeWidth={1.5} />
+                </div>
             )}
         </div>
     )

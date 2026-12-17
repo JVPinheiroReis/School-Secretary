@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 
 interface UserDetailSectionProps {
     title: string
@@ -12,8 +13,10 @@ export function UserDetailSection({
     className = '',
 }: UserDetailSectionProps) {
     return (
-        <div className={`mt-4 pt-4 border-t ${className}`}>
-            <h3 className="text-lg font-semibold mb-2">{title}</h3>
+        <div className={cn('mt-5 border-t border-border/80 pt-4', className)}>
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {title}
+            </h3>
             {children}
         </div>
     )

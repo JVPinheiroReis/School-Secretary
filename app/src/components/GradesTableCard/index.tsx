@@ -1,5 +1,6 @@
 'use client'
 
+import { Badge } from '@/components/ui/badge'
 import {
     Card,
     CardContent,
@@ -17,68 +18,103 @@ import {
 } from '@/components/ui/table'
 import type { StudentSubjectGradesProps } from '@/types/student'
 
+function getAverageStatus(avg: number, hasGrades: boolean) {
+    if (!hasGrades) {
+        return { label: 'Sem notas', variant: 'neutral' as const }
+    }
+    if (avg >= 7) {
+        return { label: 'Aprovado', variant: 'approved' as const }
+    }
+    if (avg >= 5) {
+        return { label: 'Recuperação', variant: 'recovery' as const }
+    }
+    return { label: 'Atenção', variant: 'failed' as const }
+}
+
 export function GradesTableCard({
     data,
+    embedded = false,
 }: {
     data: StudentSubjectGradesProps[]
+    embedded?: boolean
 }) {
     const bimesters = ['1º Bim', '2º Bim', '3º Bim', '4º Bim']
 
+    const tableContent = (
+        <Table bordered className="min-w-full">
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Matéria</TableHead>
+                    {bimesters.map((bim) => (
+                        <TableHead key={bim} className="text-center">
+                            {bim}
+                        </TableHead>
+                    ))}
+                    <TableHead className="text-center">Média</TableHead>
+                    <TableHead className="text-right">Situação</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {data.map((item) => {
+                    const validGrades = item.grades.filter(
+                        (note): note is number => typeof note === 'number',
+                    )
+                    const average =
+                        validGrades.reduce((acc, n) => acc + n, 0) /
+                        (validGrades.length || 1)
+                    const status = getAverageStatus(
+                        average,
+                        validGrades.length > 0,
+                    )
+                    return (
+                        <TableRow key={item.subject}>
+                            <TableCell className="font-medium text-foreground">
+                                {item.subject}
+                            </TableCell>
+                            {(['1b', '2b', '3b', '4b'] as const).map(
+                                (bimester, idx) => {
+                                    const note = item.grades[idx]
+                                    return (
+                                        <TableCell
+                                            key={`${item.subject}-${bimester}`}
+                                            className="text-center tabular-nums"
+                                        >
+                                            {typeof note === 'number'
+                                                ? note.toFixed(1)
+                                                : '-'}
+                                        </TableCell>
+                                    )
+                                },
+                            )}
+                            <TableCell className="text-center font-semibold tabular-nums">
+                                {average.toFixed(1)}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                <Badge variant={status.variant}>
+                                    {status.label}
+                                </Badge>
+                            </TableCell>
+                        </TableRow>
+                    )
+                })}
+            </TableBody>
+        </Table>
+    )
+
+    if (embedded) {
+        return tableContent
+    }
+
     return (
-        <Card className="w-full">
+        <Card variant="institutional" className="w-full">
             <CardHeader>
                 <CardTitle>Boletim Escolar</CardTitle>
                 <CardDescription>
-                    Notas por matéria e média anual
+                    Notas bimestrais por disciplina e média anual consolidada
                 </CardDescription>
             </CardHeader>
             <CardContent className="overflow-x-auto">
-                <Table className="min-w-full">
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Matéria</TableHead>
-                            {bimesters.map((bim) => (
-                                <TableHead key={bim} className="text-center">
-                                    {bim}
-                                </TableHead>
-                            ))}
-                            <TableHead className="text-center">Média</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {data.map((item) => {
-                            const validGrades = item.grades.filter(
-                                (note) => typeof note === 'number',
-                            )
-                            const average =
-                                validGrades.reduce((acc, n) => acc + n, 0) /
-                                (validGrades.length || 1)
-                            return (
-                                <TableRow key={item.subject}>
-                                    <TableCell>{item.subject}</TableCell>
-                                    {(['1b', '2b', '3b', '4b'] as const).map(
-                                        (bimester, idx) => {
-                                            const note = item.grades[idx]
-                                            return (
-                                                <TableCell
-                                                    key={`${item.subject}-${bimester}`}
-                                                    className="text-center"
-                                                >
-                                                    {typeof note === 'number'
-                                                        ? note.toFixed(1)
-                                                        : '-'}
-                                                </TableCell>
-                                            )
-                                        },
-                                    )}
-                                    <TableCell className="text-center">
-                                        {average.toFixed(1)}
-                                    </TableCell>
-                                </TableRow>
-                            )
-                        })}
-                    </TableBody>
-                </Table>
+                {tableContent}
             </CardContent>
         </Card>
     )

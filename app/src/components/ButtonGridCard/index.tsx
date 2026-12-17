@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
     Card,
@@ -8,6 +9,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import type { DashboardLink } from '@/types/dashboardLink'
 
 interface ButtonGridCardProps {
@@ -26,23 +28,28 @@ export function ButtonGridCard({
     className,
 }: ButtonGridCardProps) {
     return (
-        <Card className={`w-full ${className}`}>
+        <Card variant="institutional" className={cn('w-full', className)}>
             <CardHeader>
-                <CardTitle>{header}</CardTitle>
+                <CardTitle className="text-base">{header}</CardTitle>
                 {description && (
                     <CardDescription>{description}</CardDescription>
                 )}
             </CardHeader>
             <CardContent>
-                <ul className="grid grid-cols-2 gap-2">
+                <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {data.map((item) => (
-                        <li key={item.url}>
+                        <li key={`${item.title}-${item.url}`}>
                             <Button
+                                type="button"
                                 variant="outline"
-                                className="w-full text-blue-500 hover:bg-blue-100"
+                                className="group h-auto w-full justify-between px-3.5 py-2.5 text-left font-medium text-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
                                 onClick={() => handleClick(item)}
                             >
-                                {item.title}
+                                <span className="truncate">{item.title}</span>
+                                <ArrowUpRight
+                                    className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                                    strokeWidth={1.75}
+                                />
                             </Button>
                         </li>
                     ))}
