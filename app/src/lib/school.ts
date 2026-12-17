@@ -120,11 +120,19 @@ export const ROUTE_CATALOG: Record<string, RouteMeta> = {
         blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
     },
     [NAVIGATION.RESOURCES]: {
-        title: 'Recursos da Escola',
+        title: 'Recursos e Acervo',
         section: 'Institucional',
-        description: 'Acervo, equipamentos e disponibilidade de recursos',
+        description: 'Patrimônio, empréstimos e acervo de livros da escola',
         href: NAVIGATION.RESOURCES,
         blockedRoles: [UserRole.GUARDIAN],
+    },
+    [NAVIGATION.ROOMS]: {
+        title: 'Salas e Laboratórios',
+        section: 'Institucional',
+        description:
+            'Catálogo de espaços físicos e reservas com detecção de conflitos',
+        href: NAVIGATION.ROOMS,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
     },
     [NAVIGATION.ABOUT]: {
         title: 'Sobre a Instituição',

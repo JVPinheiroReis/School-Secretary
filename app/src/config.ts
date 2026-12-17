@@ -106,6 +106,7 @@ const createNavigation = () => {
         ACADEMIC_RECORD: `/academic-record`,
         WEEK_PLANNING: `/week-planning`,
         RESOURCES: `/resources`,
+        ROOMS: `/rooms`,
         AGENDA: `/agenda`,
         EVENTS: `/events`,
         INBOX: `/inbox`,

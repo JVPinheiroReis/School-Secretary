@@ -52,3 +52,15 @@ class ResourceLoanViewSet(viewsets.ModelViewSet):
         if getattr(user, "role", None) == "GUARDIAN":
             return queryset.filter(student__guardians__user=user).distinct()
         return queryset.none()
+
+    def perform_create(self, serializer):
+        loan = serializer.save()
+        if loan.resource and not loan.actual_return_date:
+            loan.resource.status = "IN_USE"
+            loan.resource.save(update_fields=["status"])
+
+    def perform_update(self, serializer):
+        loan = serializer.save()
+        if loan.resource:
+            loan.resource.status = "AVAILABLE" if loan.actual_return_date else "IN_USE"
+            loan.resource.save(update_fields=["status"])

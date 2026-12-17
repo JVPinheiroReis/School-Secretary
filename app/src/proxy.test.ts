@@ -27,6 +27,7 @@ describe('proxy', () => {
         '/academic-record',
         '/week-planning',
         '/resources',
+        '/rooms',
     ])(
         'redirects unauthenticated requests to %s to login with "from" param',
         (path) => {
