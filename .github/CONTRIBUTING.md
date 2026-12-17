@@ -8,23 +8,23 @@ Ao participar deste projeto, você concorda em seguir nosso [Código de Conduta]
 
 ## 1. Como Contribuir
 
-- **Reportar Bugs**: Abra uma [Issue](https://github.com/WebCorvus/School-Secretary/issues) utilizando o template de **Bug Report**, detalhando os passos para reproduzir o problema e o comportamento esperado.
-- **Sugerir Melhorias**: Abra uma [Issue](https://github.com/WebCorvus/School-Secretary/issues) com o template de **Feature Request**, descrevendo a funcionalidade proposta e seu objetivo.
+- **Reportar Bugs**: Abra uma [Issue](https://github.com/JVPinheiroReis/School-Secretary/issues) utilizando o template de **Bug Report**, detalhando os passos para reproduzir o problema e o comportamento esperado.
+- **Sugerir Melhorias**: Abra uma [Issue](https://github.com/JVPinheiroReis/School-Secretary/issues) com o template de **Feature Request**, descrevendo a funcionalidade proposta e seu objetivo.
 - **Enviar Código ou Documentação**: Discuta a alteração em uma Issue antes de iniciar a implementação e envie um *Pull Request*.
 
 ---
 
 ## 2. Configurando o Ambiente
 
-O ambiente completo roda via Docker e é gerenciado pelo script [`controller.sh`](../controller.sh):
+O ambiente utiliza **mise** para gerenciar as versões das ferramentas locais e **Docker Compose** exclusivamente para o banco de dados PostgreSQL, tudo centralizado pelo script [`controller.sh`](../controller.sh):
 
 ```bash
-./controller.sh genenvs
+./controller.sh setup
 ./controller.sh start
 ./controller.sh createsuperuser
 ```
 
-A aplicação ficará acessível em `http://localhost:8080`. Para instruções detalhadas ou execução fora do Docker, consulte o [Guia de Instalação](../INSTALLATION.md).
+A aplicação ficará acessível em `http://localhost:3000` (frontend) e `http://localhost:8000` (backend). Para mais detalhes, consulte o [Guia de Instalação](../INSTALLATION.md).
 
 ---
 

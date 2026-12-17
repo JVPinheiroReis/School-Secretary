@@ -4,13 +4,13 @@ from utils.date import get_today
 from utils.validators import cep_validator, cpf_validator, phone_validator
 
 DAY_CHOICES = [
-    (0, "Domingo"),
-    (1, "Segunda"),
-    (2, "Terça"),
-    (3, "Quarta"),
-    (4, "Quinta"),
-    (5, "Sexta"),
-    (6, "Sábado"),
+    (0, "Sunday"),
+    (1, "Monday"),
+    (2, "Tuesday"),
+    (3, "Wednesday"),
+    (4, "Thursday"),
+    (5, "Friday"),
+    (6, "Saturday"),
 ]
 
 LESSONS_PER_DAY = 6
@@ -18,7 +18,7 @@ LESSONS_PER_DAY = 6
 
 class Subject(models.Model):
     short_name = models.CharField(
-        verbose_name="Nome curto",
+        verbose_name="Short name",
         max_length=200,
         unique=True,
         blank=False,
@@ -26,7 +26,7 @@ class Subject(models.Model):
     )
 
     full_name = models.CharField(
-        verbose_name="Nome completo",
+        verbose_name="Full name",
         max_length=200,
         unique=True,
         blank=False,
@@ -34,7 +34,7 @@ class Subject(models.Model):
     )
 
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
@@ -43,13 +43,13 @@ class Subject(models.Model):
         return self.full_name
 
     class Meta:
-        verbose_name = "Matéria"
-        verbose_name_plural = "Matérias"
+        verbose_name = "Subject"
+        verbose_name_plural = "Subjects"
 
 
 class Itinerary(models.Model):
     full_name = models.CharField(
-        verbose_name="Nome completo",
+        verbose_name="Full name",
         max_length=200,
         unique=True,
         blank=False,
@@ -57,7 +57,7 @@ class Itinerary(models.Model):
     )
 
     short_name = models.CharField(
-        verbose_name="Nome curto",
+        verbose_name="Short name",
         max_length=200,
         unique=True,
         blank=False,
@@ -65,7 +65,7 @@ class Itinerary(models.Model):
     )
 
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
@@ -74,20 +74,20 @@ class Itinerary(models.Model):
         return self.full_name
 
     class Meta:
-        verbose_name = "Itinerário"
-        verbose_name_plural = "Itinerários"
+        verbose_name = "Itinerary"
+        verbose_name_plural = "Itineraries"
 
 
 class Group(models.Model):
     full_name = models.CharField(
-        verbose_name="Nome completo",
+        verbose_name="Full name",
         max_length=200,
         unique=True,
         null=True,
     )
 
     short_name = models.CharField(
-        verbose_name="Nome curto",
+        verbose_name="Short name",
         max_length=200,
         unique=True,
         null=True,
@@ -96,14 +96,14 @@ class Group(models.Model):
     itinerary = models.ForeignKey(
         "school.Itinerary",
         on_delete=models.SET_NULL,
-        verbose_name="Itinerário",
+        verbose_name="Itinerary",
         related_name="group",
         blank=True,
         null=True,
     )
 
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
@@ -112,8 +112,8 @@ class Group(models.Model):
         return self.full_name
 
     class Meta:
-        verbose_name = "Turma"
-        verbose_name_plural = "Turmas"
+        verbose_name = "Group"
+        verbose_name_plural = "Groups"
 
 
 class Professor(models.Model):
@@ -121,33 +121,33 @@ class Professor(models.Model):
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
-        verbose_name="Usuário",
+        verbose_name="User",
         on_delete=models.CASCADE,
         related_name="professor_profile",
     )
-    full_name = models.CharField(verbose_name="Nome completo", max_length=200)
+    full_name = models.CharField(verbose_name="Full name", max_length=200)
     phone_number = models.CharField(
-        verbose_name="Telefone (XX) XXXXX-XXXX",
+        verbose_name="Phone (XX) XXXXX-XXXX",
         max_length=15,
         validators=[phone_validator],
     )
     cpf = models.CharField(
         verbose_name="CPF", max_length=11, unique=True, validators=[cpf_validator]
     )
-    birthday = models.DateField(verbose_name="Data de nascimento")
+    birthday = models.DateField(verbose_name="Date of birth")
     address = models.CharField(
-        verbose_name="CEP", max_length=100, validators=[cep_validator]
+        verbose_name="ZIP code", max_length=100, validators=[cep_validator]
     )
     subject = models.ForeignKey(
         "Subject",
-        verbose_name="Matéria",
+        verbose_name="Subject",
         on_delete=models.SET_NULL,
         related_name="professors",
         null=True,
         blank=True,
     )
     created_at = models.DateTimeField(
-        verbose_name="Criado em", default=timezone.now, editable=False
+        verbose_name="Created at", default=timezone.now, editable=False
     )
 
     def __str__(self):
@@ -155,39 +155,39 @@ class Professor(models.Model):
 
     class Meta:
         verbose_name = "Professor"
-        verbose_name_plural = "Professores"
+        verbose_name_plural = "Professors"
 
 
 class SchoolRecord(models.Model):
     student = models.ForeignKey(
         "students.Student",
         on_delete=models.SET_NULL,
-        verbose_name="Estudante",
+        verbose_name="Student",
         related_name="school_record",
         blank=False,
         null=True,
     )
 
     description = models.TextField(
-        verbose_name="Descrição",
+        verbose_name="Description",
         blank=False,
         null=True,
     )
 
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     class Meta:
-        verbose_name = "Registro Escolar"
-        verbose_name_plural = "Registros Escolares"
+        verbose_name = "School Record"
+        verbose_name_plural = "School Records"
 
 
 class Book(models.Model):
     name = models.CharField(
-        verbose_name="Nome",
+        verbose_name="Name",
         max_length=100,
         blank=False,
         null=True,
@@ -195,42 +195,42 @@ class Book(models.Model):
     tenant = models.ForeignKey(
         "students.Student",
         on_delete=models.SET_NULL,
-        verbose_name="Locatário",
+        verbose_name="Borrower",
         related_name="alugated_book",
         blank=True,
         null=True,
     )
 
     author = models.CharField(
-        verbose_name="Autor",
+        verbose_name="Author",
         max_length=100,
         blank=False,
         null=True,
     )
 
     summary = models.TextField(
-        verbose_name="Resumo",
+        verbose_name="Summary",
         max_length=200,
         blank=False,
         null=True,
     )
 
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     class Meta:
-        verbose_name = "Livro"
-        verbose_name_plural = "Livros"
+        verbose_name = "Book"
+        verbose_name_plural = "Books"
 
 
 class Lesson(models.Model):
     group = models.ForeignKey(
         "school.Group",
         on_delete=models.SET_NULL,
-        verbose_name="Turma",
+        verbose_name="Group",
         related_name="lessons",
         null=True,
         blank=False,
@@ -247,22 +247,22 @@ class Lesson(models.Model):
     subject = models.ForeignKey(
         "school.Subject",
         on_delete=models.SET_NULL,
-        verbose_name="Disciplina",
+        verbose_name="Subject",
         related_name="lessons",
         null=True,
         blank=False,
     )
     time = models.IntegerField(
-        verbose_name="Horário (1 a 6)",
+        verbose_name="Period (1 to 6)",
         null=True,
     )
     day = models.IntegerField(
-        verbose_name="Dia",
+        verbose_name="Day",
         choices=DAY_CHOICES,
         null=True,
     )
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
@@ -271,29 +271,29 @@ class Lesson(models.Model):
         return f"{self.professor} - {self.subject} - {self.get_day_display()} - {self.time}"
 
     class Meta:
-        verbose_name = "Aula"
-        verbose_name_plural = "Aulas"
+        verbose_name = "Lesson"
+        verbose_name_plural = "Lessons"
 
 
 class AgendaItem(models.Model):
-    title = models.CharField(verbose_name="Título", max_length=200)
+    title = models.CharField(verbose_name="Title", max_length=200)
     subject = models.ForeignKey(
         "school.Subject",
         on_delete=models.SET_NULL,
-        verbose_name="Matéria",
+        verbose_name="Subject",
         related_name="agenda_item",
         null=True,
         blank=False,
     )
-    description = models.TextField(verbose_name="Descrição", blank=True, null=True)
-    date = models.DateField(verbose_name="Data")
-    time = models.TimeField(verbose_name="Hora", blank=True, null=True)
-    created_at = models.DateTimeField(verbose_name="Criado em", auto_now_add=True)
-    updated_at = models.DateTimeField(verbose_name="Atualizado em", auto_now=True)
+    description = models.TextField(verbose_name="Description", blank=True, null=True)
+    date = models.DateField(verbose_name="Date")
+    time = models.TimeField(verbose_name="Time", blank=True, null=True)
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+    updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
 
     class Meta:
-        verbose_name = "Item da Agenda"
-        verbose_name_plural = "Itens da Agenda"
+        verbose_name = "Agenda Item"
+        verbose_name_plural = "Agenda Items"
         ordering = ["date", "time"]
 
     def __str__(self):
@@ -312,73 +312,73 @@ class WeeklyLessonPlan(models.Model):
     lesson = models.ForeignKey(
         "school.Lesson",
         on_delete=models.CASCADE,
-        verbose_name="Aula",
+        verbose_name="Lesson",
         related_name="weekly_plans",
     )
-    week_start_date = models.DateField(verbose_name="Início da semana")
+    week_start_date = models.DateField(verbose_name="Week start date")
     planning_content = models.TextField(
-        verbose_name="Planejamento", help_text="Conteúdo programado para a semana"
+        verbose_name="Planning content", help_text="Scheduled content for the week"
     )
     objectives = models.TextField(
-        verbose_name="Objetivos",
+        verbose_name="Objectives",
         blank=True,
         null=True,
-        help_text="Objetivos de aprendizagem da semana",
+        help_text="Learning objectives for the week",
     )
     resources_needed = models.TextField(
-        verbose_name="Recursos necessários",
+        verbose_name="Resources needed",
         blank=True,
         null=True,
-        help_text="Materiais e recursos necessários",
+        help_text="Materials and resources needed",
     )
     notes = models.TextField(
-        verbose_name="Observações",
+        verbose_name="Notes",
         blank=True,
         null=True,
     )
-    created_at = models.DateTimeField(verbose_name="Criado em", auto_now_add=True)
-    updated_at = models.DateTimeField(verbose_name="Atualizado em", auto_now=True)
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+    updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
 
     class Meta:
-        verbose_name = "Planejamento Semanal"
-        verbose_name_plural = "Planejamentos Semanais"
+        verbose_name = "Weekly Lesson Plan"
+        verbose_name_plural = "Weekly Lesson Plans"
         ordering = ["-week_start_date"]
         unique_together = ["lesson", "week_start_date"]
 
     def __str__(self):
-        return f"{self.professor.full_name} - {self.lesson} - Semana de {self.week_start_date}"
+        return f"{self.professor.full_name} - {self.lesson} - Week of {self.week_start_date}"
 
 
 class Event(models.Model):
-    title = models.CharField(verbose_name="Título", max_length=200)
-    description = models.TextField(verbose_name="Descrição", blank=True, null=True)
+    title = models.CharField(verbose_name="Title", max_length=200)
+    description = models.TextField(verbose_name="Description", blank=True, null=True)
     location = models.CharField(
-        verbose_name="Local", max_length=200, blank=True, null=True
+        verbose_name="Location", max_length=200, blank=True, null=True
     )
-    start_date = models.DateField(verbose_name="Data de início", default=get_today)
+    start_date = models.DateField(verbose_name="Start date", default=get_today)
     end_date = models.DateField(
-        verbose_name="Data de término",
+        verbose_name="End date",
         default=get_today,
         blank=True,
         null=True,
     )
-    start_time = models.TimeField(verbose_name="Hora de início", blank=True, null=True)
-    end_time = models.TimeField(verbose_name="Hora de término", blank=True, null=True)
+    start_time = models.TimeField(verbose_name="Start time", blank=True, null=True)
+    end_time = models.TimeField(verbose_name="End time", blank=True, null=True)
     allow_registration = models.BooleanField(
-        verbose_name="Permitir inscrição",
+        verbose_name="Allow registration",
         default=False,
     )
     max_participants = models.IntegerField(
-        verbose_name="Máximo de participantes",
+        verbose_name="Max participants",
         null=True,
         blank=True,
     )
-    created_at = models.DateTimeField(verbose_name="Criado em", auto_now_add=True)
-    updated_at = models.DateTimeField(verbose_name="Atualizado em", auto_now=True)
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+    updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
 
     class Meta:
-        verbose_name = "Evento"
-        verbose_name_plural = "Eventos"
+        verbose_name = "Event"
+        verbose_name_plural = "Events"
         ordering = ["start_date", "start_time"]
 
     def __str__(self):
@@ -389,23 +389,23 @@ class EventRegistration(models.Model):
     event = models.ForeignKey(
         Event,
         on_delete=models.CASCADE,
-        verbose_name="Evento",
+        verbose_name="Event",
         related_name="registrations",
     )
     student = models.ForeignKey(
         "students.Student",
         on_delete=models.CASCADE,
-        verbose_name="Estudante",
+        verbose_name="Student",
         related_name="event_registrations",
     )
     registration_date = models.DateTimeField(
-        verbose_name="Data de inscrição",
+        verbose_name="Registration date",
         auto_now_add=True,
     )
 
     class Meta:
-        verbose_name = "Inscrição em Evento"
-        verbose_name_plural = "Inscrições em Eventos"
+        verbose_name = "Event Registration"
+        verbose_name_plural = "Event Registrations"
         unique_together = ["event", "student"]
 
     def __str__(self):
@@ -413,36 +413,36 @@ class EventRegistration(models.Model):
 
 
 ROOM_TYPE_CHOICES = [
-    ("CLASSROOM", "Sala de aula"),
-    ("LABORATORY", "Laboratório"),
-    ("AUDITORIUM", "Auditório"),
-    ("GYM", "Ginásio"),
-    ("OTHER", "Outro"),
+    ("CLASSROOM", "Classroom"),
+    ("LABORATORY", "Laboratory"),
+    ("AUDITORIUM", "Auditorium"),
+    ("GYM", "Gym"),
+    ("OTHER", "Other"),
 ]
 
 
 class Room(models.Model):
-    name = models.CharField(verbose_name="Nome", max_length=200)
+    name = models.CharField(verbose_name="Name", max_length=200)
     room_type = models.CharField(
-        verbose_name="Tipo",
+        verbose_name="Type",
         max_length=20,
         choices=ROOM_TYPE_CHOICES,
     )
-    capacity = models.IntegerField(verbose_name="Capacidade")
+    capacity = models.IntegerField(verbose_name="Capacity")
     description = models.TextField(
-        verbose_name="Descrição",
+        verbose_name="Description",
         blank=True,
         null=True,
     )
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     class Meta:
-        verbose_name = "Sala"
-        verbose_name_plural = "Salas"
+        verbose_name = "Room"
+        verbose_name_plural = "Rooms"
 
     def __str__(self):
         return f"{self.name} ({self.get_room_type_display()})"
@@ -452,36 +452,34 @@ class RoomReservation(models.Model):
     room = models.ForeignKey(
         Room,
         on_delete=models.CASCADE,
-        verbose_name="Sala",
+        verbose_name="Room",
         related_name="reservations",
     )
     reserved_by = models.ForeignKey(
         "school.Professor",
         on_delete=models.CASCADE,
-        verbose_name="Reservado por",
+        verbose_name="Reserved by",
         related_name="room_reservations",
     )
-    purpose = models.CharField(verbose_name="Finalidade", max_length=200)
-    date = models.DateField(verbose_name="Data")
-    start_time = models.TimeField(verbose_name="Hora de início")
-    end_time = models.TimeField(verbose_name="Hora de término")
+    purpose = models.CharField(verbose_name="Purpose", max_length=200)
+    date = models.DateField(verbose_name="Date")
+    start_time = models.TimeField(verbose_name="Start time")
+    end_time = models.TimeField(verbose_name="End time")
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     class Meta:
-        verbose_name = "Reserva de Sala"
-        verbose_name_plural = "Reservas de Salas"
+        verbose_name = "Room Reservation"
+        verbose_name_plural = "Room Reservations"
 
     def clean(self):
         from django.core.exceptions import ValidationError
 
         if self.start_time and self.end_time and self.end_time <= self.start_time:
-            raise ValidationError(
-                "A hora de término deve ser posterior à hora de início."
-            )
+            raise ValidationError("End time must be after start time.")
         if self.room_id and self.date and self.start_time and self.end_time:
             overlapping = RoomReservation.objects.filter(
                 room_id=self.room_id,
@@ -491,7 +489,7 @@ class RoomReservation(models.Model):
             ).exclude(pk=self.pk)
             if overlapping.exists():
                 raise ValidationError(
-                    "Esta sala já possui uma reserva conflitante neste horário."
+                    "This room already has a conflicting reservation for this time slot."
                 )
 
     def __str__(self):
@@ -499,15 +497,15 @@ class RoomReservation(models.Model):
 
 
 NOTIFICATION_TYPE_CHOICES = [
-    ("GRADE", "Nota"),
-    ("ABSENCE", "Falta"),
-    ("WARNING", "Advertência"),
-    ("SUSPENSION", "Suspensão"),
-    ("EVENT", "Evento"),
-    ("ASSIGNMENT", "Trabalho"),
-    ("EXAM", "Prova"),
-    ("PAYMENT", "Pagamento"),
-    ("GENERAL", "Geral"),
+    ("GRADE", "Grade"),
+    ("ABSENCE", "Absence"),
+    ("WARNING", "Warning"),
+    ("SUSPENSION", "Suspension"),
+    ("EVENT", "Event"),
+    ("ASSIGNMENT", "Assignment"),
+    ("EXAM", "Exam"),
+    ("PAYMENT", "Payment"),
+    ("GENERAL", "General"),
 ]
 
 
@@ -517,26 +515,26 @@ class Notification(models.Model):
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        verbose_name="Destinatário",
+        verbose_name="Recipient",
         related_name="notifications",
     )
     notification_type = models.CharField(
-        verbose_name="Tipo",
+        verbose_name="Type",
         max_length=20,
         choices=NOTIFICATION_TYPE_CHOICES,
     )
-    title = models.CharField(verbose_name="Título", max_length=200)
-    message = models.TextField(verbose_name="Mensagem")
-    read = models.BooleanField(verbose_name="Lida", default=False)
+    title = models.CharField(verbose_name="Title", max_length=200)
+    message = models.TextField(verbose_name="Message")
+    read = models.BooleanField(verbose_name="Read", default=False)
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     class Meta:
-        verbose_name = "Notificação"
-        verbose_name_plural = "Notificações"
+        verbose_name = "Notification"
+        verbose_name_plural = "Notifications"
         ordering = ["-created_at"]
 
     def __str__(self):

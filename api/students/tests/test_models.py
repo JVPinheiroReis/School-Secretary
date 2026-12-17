@@ -82,5 +82,5 @@ class StudentModelsTest(TestCase):
 
     def test_contract_str_handles_none_relations(self):
         contract = Contract.objects.create(guardian=None, student=None)
-        self.assertIn("SEM RESPONSÁVEL", str(contract))
-        self.assertIn("SEM ESTUDANTE", str(contract))
+        self.assertIn("NO GUARDIAN", str(contract))
+        self.assertIn("NO STUDENT", str(contract))

@@ -23,7 +23,7 @@ def agenda_item_created(sender, instance, created, **kwargs):
         # Check if it's an exam (based on title or description containing "prova" or "exame")
         is_exam = any(
             keyword in instance.title.lower()
-            for keyword in ["prova", "exame", "teste", "avaliação"]
+            for keyword in ["exam", "test", "quiz", "prova", "exame", "teste", "avaliação"]
         )
 
         if is_exam:

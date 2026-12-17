@@ -56,16 +56,21 @@ export function GradesTableCard({
                             return (
                                 <TableRow key={item.subject}>
                                     <TableCell>{item.subject}</TableCell>
-                                    {item.grades.map((note, idx) => (
-                                        <TableCell
-                                            key={`${item.subject}-${idx}`}
-                                            className="text-center"
-                                        >
-                                            {typeof note === 'number'
-                                                ? note.toFixed(1)
-                                                : '-'}
-                                        </TableCell>
-                                    ))}
+                                    {(['1b', '2b', '3b', '4b'] as const).map(
+                                        (bimester, idx) => {
+                                            const note = item.grades[idx]
+                                            return (
+                                                <TableCell
+                                                    key={`${item.subject}-${bimester}`}
+                                                    className="text-center"
+                                                >
+                                                    {typeof note === 'number'
+                                                        ? note.toFixed(1)
+                                                        : '-'}
+                                                </TableCell>
+                                            )
+                                        },
+                                    )}
                                     <TableCell className="text-center">
                                         {average.toFixed(1)}
                                     </TableCell>

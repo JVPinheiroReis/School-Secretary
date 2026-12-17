@@ -132,8 +132,7 @@ describe('useGroupLessons', () => {
 
         result.current.refetchLessons()
 
-        await waitFor(() => expect(result.current.loading).toBe(false))
-        expect(result.current.data).toEqual(mockLessons2)
+        await waitFor(() => expect(result.current.data).toEqual(mockLessons2))
     })
 
     it('should refetch groups when refetchGroups is called', async () => {
@@ -154,7 +153,6 @@ describe('useGroupLessons', () => {
 
         result.current.refetchGroups()
 
-        await waitFor(() => expect(result.current.loading).toBe(false))
-        expect(result.current.groups).toEqual(mockGroups2)
+        await waitFor(() => expect(result.current.groups).toEqual(mockGroups2))
     })
 })

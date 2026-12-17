@@ -3,42 +3,39 @@
 set -e
 
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
+# shellcheck source=_common.sh
+source "$SCRIPT_DIR/_common.sh"
 
-cd $SCRIPT_DIR/..
+load_mise
+ensure_api_deps
+ensure_app_deps
 
-cleanup() {
-    echo "--- Stopping and Removing Containers ---"
-    docker compose -f compose.test.yaml down -v
-}
+WITH_COVERAGE="false"
+if [ "${1:-}" = "--coverage" ] || [ "${1:-}" = "-c" ]; then
+    WITH_COVERAGE="true"
+fi
 
-on_success() {
-    echo "--- Showing Logs ---"
-    docker compose -f compose.test.yaml logs
-    echo "--- All tests finished successfully! ---"
-}
+if [ "$WITH_COVERAGE" = "true" ]; then
+    echo "--- Testing APP (with coverage) ---"
+    (cd "$ROOT_DIR/app" && npm run test:coverage)
 
-on_failure() {
-    echo "--- Showing Logs (Failure) ---"
-    docker compose -f compose.test.yaml logs
-    echo "--- Something Went Wrong ---"
-}
+    echo "--- Testing API (with coverage) ---"
+    (
+        cd "$ROOT_DIR/api"
+        uv run python manage.py makemigrations --settings=School-Secretary.test_settings
+        uv run coverage run manage.py test --settings=School-Secretary.test_settings
+        uv run coverage report
+    )
+else
+    echo "--- Testing APP ---"
+    (cd "$ROOT_DIR/app" && npm run test)
 
-trap cleanup EXIT
-trap on_failure ERR
+    echo "--- Testing API ---"
+    (
+        cd "$ROOT_DIR/api"
+        uv run python manage.py makemigrations --settings=School-Secretary.test_settings
+        uv run python manage.py test --settings=School-Secretary.test_settings
+    )
+fi
 
-echo "--- Cleaning Test Containers ---"
-docker compose -f compose.test.yaml down -v || true
-
-echo "--- Building Containers ---"
-docker compose -f compose.test.yaml build
-
-echo "--- Running and Waiting for Services to be Healthy ---"
-docker compose -f compose.test.yaml up -d --wait
-
-echo "--- Testing APP ---"
-docker compose -f compose.test.yaml exec -T app npm run test
-
-echo "--- Testing API ---"
-docker compose -f compose.test.yaml exec -T api uv run python manage.py test
-
-on_success
+echo "--- All tests finished successfully! ---"

@@ -1,17 +1,13 @@
-import { deleteCookie } from 'cookies-next'
-import { type NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 
-export async function POST(req: NextRequest) {
-    const res = new NextResponse(
-        JSON.stringify({ message: 'Logout bem-sucedido' }),
-        {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-        },
+export async function POST() {
+    const res = NextResponse.json(
+        { message: 'Logout bem-sucedido' },
+        { status: 200 },
     )
 
-    deleteCookie('access', { req, res, path: '/' })
-    deleteCookie('refresh', { req, res, path: '/' })
+    res.cookies.delete('access')
+    res.cookies.delete('refresh')
 
     return res
 }

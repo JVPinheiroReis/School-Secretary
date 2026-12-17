@@ -3,12 +3,14 @@
 set -e
 
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
+# shellcheck source=_common.sh
+source "$SCRIPT_DIR/_common.sh"
 
-cd $SCRIPT_DIR/..
+FORCE="false"
+if [ "${1:-}" = "--force" ] || [ "${1:-}" = "-f" ]; then
+    FORCE="true"
+fi
 
-cp ./api/.env.example ./api/.env
-cp ./app/.env.example ./app/.env
-cp ./db/.env.example ./db/.env
-cp ./proxy/.env.example ./proxy/.env
-
-echo "Files generated"
+echo "--- Gerando arquivos .env ---"
+ensure_envs "$FORCE"
+echo "Concluído. (Use '--force' para sobrescrever arquivos existentes.)"

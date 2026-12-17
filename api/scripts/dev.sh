@@ -1,8 +1,11 @@
-#!/bin/sh
+#!/bin/bash
 set -e
 
-python -m venv .venv
-.venv/bin/pip install -r ./requirements.txt
-.venv/bin/python manage.py makemigrations
-.venv/bin/python manage.py migrate
-.venv/bin/python manage.py runserver
+if command -v mise >/dev/null 2>&1; then
+    eval "$(mise env -s bash)"
+fi
+
+uv sync --locked
+uv run python manage.py makemigrations
+uv run python manage.py migrate
+uv run python manage.py runserver 8000

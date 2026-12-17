@@ -37,10 +37,10 @@ def notify_guardians_high_absences(student):
             notification = create_notification(
                 recipient=guardian.user,
                 notification_type="ABSENCE",
-                title=f"Taxa de Faltas Elevada - {student.full_name}",
-                message=f"O aluno(a) {student.full_name} apresenta taxa de faltas de {absence_rate:.2f}%, "
-                f"acima do limite de 25%. Total de faltas: {absences} de {total_days} dias letivos. "
-                f"É necessário acompanhamento.",
+                title=f"High Absence Rate - {student.full_name}",
+                message=f"Student {student.full_name} has an absence rate of {absence_rate:.2f}%, "
+                f"above the 25% threshold. Total absences: {absences} out of {total_days} school days. "
+                f"Follow-up is required.",
             )
             notifications.append(notification)
 
@@ -66,9 +66,9 @@ def notify_guardians_low_grades(student):
             notification = create_notification(
                 recipient=guardian.user,
                 notification_type="GRADE",
-                title=f"Desempenho Acadêmico - {student.full_name}",
-                message=f"O aluno(a) {student.full_name} está com média geral de {avg_grade:.2f}, "
-                f"abaixo do esperado. Recomendamos acompanhamento e reforço nos estudos.",
+                title=f"Academic Performance - {student.full_name}",
+                message=f"Student {student.full_name} has an overall average of {avg_grade:.2f}, "
+                f"below expectations. We recommend follow-up and extra study support.",
             )
             notifications.append(notification)
 
@@ -86,9 +86,9 @@ def notify_guardians_new_warning(student, warning):
         notification = create_notification(
             recipient=guardian.user,
             notification_type="WARNING",
-            title=f"Nova Advertência - {student.full_name}",
-            message=f"O aluno(a) {student.full_name} recebeu uma advertência em {warning.date.strftime('%d/%m/%Y')}. "
-            f"Motivo: {warning.reason}",
+            title=f"New Warning - {student.full_name}",
+            message=f"Student {student.full_name} received a warning on {warning.date.strftime('%Y-%m-%d')}. "
+            f"Reason: {warning.reason}",
         )
         notifications.append(notification)
 
@@ -104,10 +104,10 @@ def notify_guardians_new_suspension(student, suspension):
         notification = create_notification(
             recipient=guardian.user,
             notification_type="SUSPENSION",
-            title=f"Suspensão - {student.full_name}",
-            message=f"O aluno(a) {student.full_name} foi suspenso(a) do dia "
-            f"{suspension.start_date.strftime('%d/%m/%Y')} até {suspension.end_date.strftime('%d/%m/%Y')}. "
-            f"Motivo: {suspension.reason}",
+            title=f"Suspension - {student.full_name}",
+            message=f"Student {student.full_name} was suspended from "
+            f"{suspension.start_date.strftime('%Y-%m-%d')} to {suspension.end_date.strftime('%Y-%m-%d')}. "
+            f"Reason: {suspension.reason}",
         )
         notifications.append(notification)
 
@@ -123,10 +123,10 @@ def notify_guardians_overdue_payment(student, tuition):
         notification = create_notification(
             recipient=guardian.user,
             notification_type="PAYMENT",
-            title=f"Mensalidade Vencida - {student.full_name}",
-            message=f"A mensalidade de {tuition.reference_month.strftime('%m/%Y')} do aluno(a) {student.full_name} "
-            f"está vencida desde {tuition.due_date.strftime('%d/%m/%Y')}. "
-            f"Valor: R$ {tuition.amount:.2f}. Por favor, regularize o pagamento.",
+            title=f"Overdue Tuition - {student.full_name}",
+            message=f"Tuition for {tuition.reference_month.strftime('%m/%Y')} for student {student.full_name} "
+            f"has been overdue since {tuition.due_date.strftime('%Y-%m-%d')}. "
+            f"Amount: {tuition.amount:.2f}. Please settle the payment.",
         )
         notifications.append(notification)
 
@@ -143,9 +143,9 @@ def notify_guardians_upcoming_event(student, event):
         notification = create_notification(
             recipient=guardian.user,
             notification_type="EVENT",
-            title=f"Evento Próximo - {event.title}",
-            message=f'Evento "{event.title}" acontecerá em {event.start_date.strftime("%d/%m/%Y")}. '
-            f"Local: {event.location or 'A definir'}. {event.description or ''}",
+            title=f"Upcoming Event - {event.title}",
+            message=f'Event "{event.title}" will take place on {event.start_date.strftime("%Y-%m-%d")}. '
+            f"Location: {event.location or 'TBD'}. {event.description or ''}",
         )
         notifications.append(notification)
 
@@ -154,9 +154,9 @@ def notify_guardians_upcoming_event(student, event):
         notification = create_notification(
             recipient=student.user,
             notification_type="EVENT",
-            title=f"Evento Próximo - {event.title}",
-            message=f'Não esqueça! Evento "{event.title}" em {event.start_date.strftime("%d/%m/%Y")}. '
-            f"Local: {event.location or 'A definir'}.",
+            title=f"Upcoming Event - {event.title}",
+            message=f'Reminder: event "{event.title}" on {event.start_date.strftime("%Y-%m-%d")}. '
+            f"Location: {event.location or 'TBD'}.",
         )
         notifications.append(notification)
 
@@ -171,9 +171,9 @@ def notify_student_new_assignment(student, agenda_item):
         notification = create_notification(
             recipient=student.user,
             notification_type="ASSIGNMENT",
-            title=f"Nova Atividade - {agenda_item.subject.full_name}",
-            message=f"Nova atividade em {agenda_item.subject.full_name}: {agenda_item.title}. "
-            f"Data de entrega: {agenda_item.date.strftime('%d/%m/%Y')}. "
+            title=f"New Assignment - {agenda_item.subject.full_name}",
+            message=f"New assignment in {agenda_item.subject.full_name}: {agenda_item.title}. "
+            f"Due date: {agenda_item.date.strftime('%Y-%m-%d')}. "
             f"{agenda_item.description or ''}",
         )
         notifications.append(notification)
@@ -191,10 +191,10 @@ def notify_students_upcoming_exam(group, agenda_item):
             notification = create_notification(
                 recipient=student.user,
                 notification_type="EXAM",
-                title=f"Prova Agendada - {agenda_item.subject.full_name}",
-                message=f"Prova de {agenda_item.subject.full_name}: {agenda_item.title}. "
-                f"Data: {agenda_item.date.strftime('%d/%m/%Y')}. "
-                f"Horário: {agenda_item.time.strftime('%H:%M') if agenda_item.time else 'A definir'}. "
+                title=f"Scheduled Exam - {agenda_item.subject.full_name}",
+                message=f"Exam in {agenda_item.subject.full_name}: {agenda_item.title}. "
+                f"Date: {agenda_item.date.strftime('%Y-%m-%d')}. "
+                f"Time: {agenda_item.time.strftime('%H:%M') if agenda_item.time else 'TBD'}. "
                 f"{agenda_item.description or ''}",
             )
             notifications.append(notification)

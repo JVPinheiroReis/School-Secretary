@@ -3,12 +3,15 @@
 set -e
 
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
+# shellcheck source=_common.sh
+source "$SCRIPT_DIR/_common.sh"
 
-cd $SCRIPT_DIR/..
+load_mise
+ensure_envs false
+ensure_db
+ensure_api_deps
 
-CMD="docker exec -it school-secretary-api"
-EXECUTION="uv run python manage.py createsuperuser"
+cd "$ROOT_DIR/api"
+uv run python manage.py createsuperuser
 
-$CMD $EXECUTION
-
-echo "User created"
+echo "Usuário criado com sucesso."

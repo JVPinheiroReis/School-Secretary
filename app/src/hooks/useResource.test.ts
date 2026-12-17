@@ -95,8 +95,9 @@ describe('useResources', () => {
 
         result.current.refetchResources()
 
-        await waitFor(() => expect(result.current.loading).toBe(false))
-        expect(result.current.resources).toEqual(mockResources2)
+        await waitFor(() =>
+            expect(result.current.resources).toEqual(mockResources2),
+        )
     })
 })
 
@@ -188,7 +189,8 @@ describe('useResourceLoans', () => {
 
         result.current.refetchResourceLoans()
 
-        await waitFor(() => expect(result.current.loading).toBe(false))
-        expect(result.current.resourceLoans).toEqual(mockLoans2)
+        await waitFor(() =>
+            expect(result.current.resourceLoans).toEqual(mockLoans2),
+        )
     })
 })

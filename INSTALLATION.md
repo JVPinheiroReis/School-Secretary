@@ -1,123 +1,94 @@
 # Guia de Instalação e Execução
 
-Instruções para configurar e executar o **School Secretary** via Docker (recomendado) ou manualmente no ambiente local.
+Instruções para configurar e executar o **School Secretary** utilizando [**mise**](https://mise.jdx.dev/) para gerenciar as versões das ferramentas locais e **Docker Compose** exclusivamente para o banco de dados **PostgreSQL**.
 
 ---
 
-## 1. Execução com Docker (Recomendado)
+## 1. Pré-requisitos
 
-### Pré-requisitos
+- [**mise**](https://mise.jdx.dev/) (instala automaticamente Python `3.14`, `uv`, Node.js `24` e Biome nas versões definidas em [`mise.toml`](./mise.toml))
+- **Docker** e **Docker Compose** (apenas para o container do PostgreSQL)
+- **Bash** (Linux/macOS ou Git Bash/WSL no Windows)
 
-- **Docker** e **Docker Compose** instalados.
-- **Bash** (Linux/macOS ou Git Bash/WSL no Windows).
+---
 
-### Passo a Passo
+## 2. Configuração Inicial (Primeira Vez)
 
-1. **Gere os arquivos de variáveis de ambiente (`.env`)**:
+Execute o comando de setup automatizado na raiz do projeto:
 
-   ```bash
-   ./controller.sh genenvs
-   ```
+```bash
+./controller.sh setup
+```
 
-   > Isso copia os arquivos `.env.example` para `.env` dentro de `api/`, `app/`, `db/` e `proxy/`. Em ambientes de produção, revise e altere as credenciais geradas.
+Ele executa automaticamente:
+1. Instalação dos runtimes (`python`, `uv`, `node`, `biome`) via `mise install`.
+2. Geração dos arquivos `.env` faltantes em `api/`, `app/` e `db/` a partir dos `.env.example` (sem sobrescrever arquivos já customizados).
+3. Instalação das dependências do Backend (`uv sync --locked`) e do Frontend (`npm install`).
+4. Inicialização do container PostgreSQL (somente se ainda não estiver rodando) e aplicação das migrações do Django.
 
-2. **Construa e inicie os containers**:
+Para criar uma conta de superusuário (administrador):
 
-   ```bash
-   ./controller.sh start
-   ```
+```bash
+./controller.sh createsuperuser
+```
 
-   > O script compila as imagens e aguarda todos os serviços (`db`, `api`, `app` e `proxy`) passarem nos *healthchecks*.
+---
 
-3. **Crie uma conta de superusuário**:
+## 3. Executando a Aplicação
 
-   ```bash
-   ./controller.sh createsuperuser
-   ```
+### Tudo em um comando (Recomendado)
 
-4. **Acesse a aplicação**:
-   - **Aplicação Web (Frontend)**: [`http://localhost:8080`](http://localhost:8080)
-   - **Painel Administrativo (Django Admin)**: [`http://localhost:8080/api/admin/`](http://localhost:8080/api/admin/)
-   - **API Base**: [`http://localhost:8080/api/`](http://localhost:8080/api/)
+```bash
+./controller.sh start
+```
 
-### Comandos do `controller.sh`
+> Também aceita o alias `./controller.sh dev`. O script verifica se o PostgreSQL já está rodando (evitando recriar/subir o banco toda vez), aplica migrações pendentes e inicia o **Backend (`:8000`)** e o **Frontend (`:3000`)** juntos no mesmo terminal. Ao pressionar `Ctrl+C`, apenas a API e o Frontend são encerrados — o banco continua ligado para a próxima execução.
 
-O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scripts/`](./scripts/). Adicione a flag `--no-confirm` ao final de qualquer comando para pular a confirmação de encerramento (útil em pipelines CI/CD).
+### Executando separadamente (Opcional)
+
+Caso prefira rodar cada serviço em um terminal próprio:
+
+```bash
+./controller.sh api   # Sobe apenas o Backend (:8000)
+./controller.sh app   # Sobe apenas o Frontend (:3000)
+```
+
+### URLs de Acesso
+
+- **Aplicação Web (Frontend)**: [`http://localhost:3000`](http://localhost:3000)
+- **API Base (Backend)**: [`http://localhost:8000/`](http://localhost:8000/)
+- **Painel Administrativo (Django Admin)**: [`http://localhost:8000/admin/`](http://localhost:8000/admin/)
+
+---
+
+## 4. Comandos do `controller.sh`
+
+O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scripts/`](./scripts/). Execute `./controller.sh help` para ver a ajuda no terminal.
 
 | Comando | Descrição |
 | :--- | :--- |
-| `./controller.sh genenvs` | Cria os arquivos `.env` a partir dos `.env.example` de cada serviço. |
-| `./controller.sh start` | Faz o build das imagens e sobe os containers em background (`docker compose up -d --wait`). |
-| `./controller.sh stop` | Para e remove os containers em execução (`docker compose down`). |
-| `./controller.sh restart` | Executa `stop` seguido de `start`. |
-| `./controller.sh createsuperuser` | Cria um usuário administrador interativamente no container da API. |
-| `./controller.sh test` | Sobe um ambiente isolado (`compose.test.yaml`), executa os testes e remove os containers. |
-| `./controller.sh publish` | Faz o build e publica as imagens Docker no Docker Hub (`webcorvus/*`). |
+| `./controller.sh setup` | Preparação inicial completa (`mise`, `.env`, dependências, banco e migrações). |
+| `./controller.sh start` (ou `dev`) | Garante o banco de pé (sem reiniciar se já estiver ativo), migra e inicia API + Frontend. |
+| `./controller.sh stop [--all]` | Encerra os servidores da API (`:8000`) e Frontend (`:3000`); use `--all` para parar também o PostgreSQL. |
+| `./controller.sh restart` | Encerra e inicia novamente API e Frontend. |
+| `./controller.sh api` | Garante o banco de pé, migra e inicia apenas o Backend (`:8000`). |
+| `./controller.sh app` | Inicia apenas o Frontend (`:3000`). |
+| `./controller.sh db start` | Inicia o PostgreSQL se não estiver em execução. |
+| `./controller.sh db stop` | Para e remove o container do PostgreSQL. |
+| `./controller.sh db restart` | Reinicia o container do PostgreSQL. |
+| `./controller.sh db status` | Mostra o status do container PostgreSQL. |
+| `./controller.sh db logs` | Acompanha os logs do PostgreSQL em tempo real. |
+| `./controller.sh db reset` | Recria o banco do zero removendo o volume de dados (`docker compose down -v`). |
+| `./controller.sh createsuperuser` | Cria um superusuário Django interativamente (garantindo o banco de pé antes). |
+| `./controller.sh genenvs [--force]` | Gera arquivos `.env` faltantes (use `--force` para sobrescrever existentes). |
+| `./controller.sh test [--coverage]` | Executa os testes de frontend e backend localmente (SQLite em memória, sem Docker). |
 
 ---
 
-## 2. Execução Manual (Desenvolvimento Local)
+## 5. Variáveis de Ambiente
 
-Caso deseje rodar o Backend e o Frontend fora do Docker para desenvolvimento direto:
+Cada módulo possui seu próprio `.env.example`:
 
-### Pré-requisitos
-
-- **Python 3.13+** e gerenciador de pacotes [**uv**](https://docs.astral.sh/uv/)
-- **Node.js 20+** e **npm**
-- **PostgreSQL** em execução local (ou ajuste o `.env` da API para apontar para a instância desejada)
-
-### Configurando o Backend (`api/`)
-
-1. Acesse a pasta da API e gere o arquivo `.env`:
-
-   ```bash
-   cd api/
-   cp .env.example .env
-   ```
-
-   > **Importante:** Edite `api/.env` ajustando `DATABASE_HOST=localhost` (e demais credenciais do seu PostgreSQL local) e remova ou comente `SCRIPT_NAME=/api` se não estiver usando o Nginx na frente.
-
-2. Instale as dependências e aplique as migrações:
-
-   ```bash
-   uv sync
-   uv run python manage.py makemigrations
-   uv run python manage.py migrate
-   ```
-
-3. Crie um superusuário e inicie o servidor de desenvolvimento:
-
-   ```bash
-   uv run python manage.py createsuperuser
-   uv run python manage.py runserver 8000
-   ```
-
-### Configurando o Frontend (`app/`)
-
-1. Em outro terminal, acesse a pasta do frontend e gere o arquivo `.env`:
-
-   ```bash
-   cd app/
-   cp .env.example .env
-   ```
-
-   > **Importante:** Caso esteja rodando sem o proxy Nginx, ajuste `NEXT_PUBLIC_PUBLIC_API_HOST=http://localhost:8000/` e `NEXT_PUBLIC_PRIVATE_API_HOST=http://localhost:8000/` no arquivo `app/.env`.
-
-2. Instale as dependências e inicie o servidor Next.js:
-
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-3. Acesse o frontend em [`http://localhost:3000`](http://localhost:3000).
-
----
-
-## 3. Variáveis de Ambiente
-
-Cada serviço possui seu próprio `.env.example`:
-
-- **[`api/.env.example`](./api/.env.example)**: Configurações do Django (`DJANGO_SECRET_KEY`, `DEBUG`, `DJANGO_ALLOWED_HOSTS`), conexão com o banco (`DATABASE_*`), CORS/CSRF e prefixo de rota (`SCRIPT_NAME=/api`).
-- **[`app/.env.example`](./app/.env.example)**: Porta do servidor Node (`PORT=3000`) e URLs públicas/internas da API (`NEXT_PUBLIC_PUBLIC_API_HOST` e `NEXT_PUBLIC_PRIVATE_API_HOST`).
+- **[`api/.env.example`](./api/.env.example)**: Configurações do Django (`DJANGO_SECRET_KEY`, `DEBUG`, `DJANGO_ALLOWED_HOSTS`), conexão com o banco (`DATABASE_HOST=localhost`, `DATABASE_PORT=5432`), CORS/CSRF (`localhost:3000` e `localhost:8000`) e `SCRIPT_NAME=/`. Carregado automaticamente via `python-dotenv`.
+- **[`app/.env.example`](./app/.env.example)**: Porta do servidor Node (`PORT=3000`) e URLs da API (`NEXT_PUBLIC_PUBLIC_API_HOST=http://localhost:8000/` e `NEXT_PUBLIC_PRIVATE_API_HOST=http://localhost:8000/`).
 - **[`db/.env.example`](./db/.env.example)**: Credenciais e diretório de dados do PostgreSQL (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `PGPORT`).

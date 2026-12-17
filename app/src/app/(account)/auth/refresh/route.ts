@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { getCookie } from 'cookies-next'
 import { type NextRequest, NextResponse } from 'next/server'
 import { ROUTES_INTERNAL } from '@/config'
 
@@ -7,13 +6,15 @@ const DJANGO_REFRESH_URL = ROUTES_INTERNAL.REFRESH
 
 export async function POST(req: NextRequest) {
     try {
-        const refreshToken = getCookie('refresh', { req })
+        const refreshToken = req.cookies.get('refresh')?.value
 
         if (!refreshToken) {
-            return new NextResponse(
-                JSON.stringify({ error: 'Refresh token not found.' }),
+            const res = NextResponse.json(
+                { error: 'Refresh token not found.' },
                 { status: 401 },
             )
+            res.cookies.delete('access')
+            return res
         }
 
         const response = await axios.post(DJANGO_REFRESH_URL, {
@@ -22,10 +23,13 @@ export async function POST(req: NextRequest) {
 
         const { access } = response.data
 
-        return new NextResponse(JSON.stringify({ access }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
+        const res = NextResponse.json({ access }, { status: 200 })
+        res.cookies.set('access', access, {
+            path: '/',
+            sameSite: 'lax',
+            maxAge: 60 * 60,
         })
+        return res
     } catch (error: unknown) {
         console.error('Erro na rota /api/auth/refresh:', error)
         // Type guard to handle axios error properties
@@ -51,6 +55,11 @@ export async function POST(req: NextRequest) {
                 ? (error.response.data as { detail?: string }).detail ||
                   'Erro interno do servidor.'
                 : 'Erro interno do servidor.'
-        return new NextResponse(JSON.stringify({ error: message }), { status })
+        const res = NextResponse.json({ error: message }, { status })
+        if (status === 401 || status === 400) {
+            res.cookies.delete('access')
+            res.cookies.delete('refresh')
+        }
+        return res
     }
 }

@@ -1,7 +1,7 @@
 // API URL configuration
 const API_BASE = process.env.NEXT_PUBLIC_PUBLIC_API_HOST || `/api/`
 const API_INTERNAL_BASE =
-    process.env.NEXT_PUBLIC_PRIVATE_API_HOST || `http://api:8000/api/`
+    process.env.NEXT_PUBLIC_PRIVATE_API_HOST || `http://localhost:8000/`
 
 // Factory function to create routes based on a base URL
 function createRoutes(base: string) {
@@ -68,7 +68,7 @@ function createRoutes(base: string) {
 
 // Frontend navigation routes
 const createNavigation = () => {
-    const apiPrefix = `/api/`
+    const apiPrefix = API_BASE
     const adminPrefix = `${apiPrefix}admin/`
 
     return {
@@ -108,4 +108,4 @@ const ROUTES = createRoutes(API_BASE)
 const ROUTES_INTERNAL = createRoutes(API_INTERNAL_BASE)
 const NAVIGATION = createNavigation()
 
-export { ROUTES, ROUTES_INTERNAL, NAVIGATION }
+export { NAVIGATION, ROUTES, ROUTES_INTERNAL }

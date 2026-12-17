@@ -1,12 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import { getCookie } from 'cookies-next'
 import type React from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserProvider, useUser } from '@/contexts/UserContext'
 import api from '@/services/api'
 import { FakeUser } from '@/types/user'
 
-// Mock the API service
+// Mock the API service and cookies-next
 vi.mock('@/services/api')
+vi.mock('cookies-next', () => ({
+    getCookie: vi.fn(),
+}))
 
 // Create a test component that uses the useUser hook
 const TestComponent: React.FC = () => {
@@ -98,8 +102,26 @@ describe('UserContext', () => {
 
         // Verify that API was only called once initially
         expect(api.get).toHaveBeenCalledTimes(1)
+    })
 
-        // Try to get user again using the refetch to see if it makes another call
-        // This test is more about ensuring cache behavior at the context level
+    it('should NOT call API in development mode when no access cookie exists', async () => {
+        const originalEnv = process.env.NODE_ENV
+        process.env.NODE_ENV = 'development'
+        vi.mocked(getCookie).mockReturnValue(undefined)
+
+        try {
+            render(
+                <Wrapper>
+                    <TestComponent />
+                </Wrapper>,
+            )
+
+            await waitFor(() => {
+                expect(screen.getByText('User: No user')).toBeInTheDocument()
+            })
+            expect(api.get).not.toHaveBeenCalled()
+        } finally {
+            process.env.NODE_ENV = originalEnv
+        }
     })
 })

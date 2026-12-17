@@ -6,101 +6,101 @@ from utils.date import get_current_year, get_today
 from utils.validators import cep_validator, cpf_validator, phone_validator
 
 BIMESTER_CHOICES = [
-    ("1B", "1º Bimestre"),
-    ("2B", "2º Bimestre"),
-    ("3B", "3º Bimestre"),
-    ("4B", "4º Bimestre"),
+    ("1B", "1st Bimester"),
+    ("2B", "2nd Bimester"),
+    ("3B", "3rd Bimester"),
+    ("4B", "4th Bimester"),
 ]
 
 
 class Student(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
-        verbose_name="Usuário",
+        verbose_name="User",
         on_delete=models.CASCADE,
         related_name="student_profile",
     )
-    full_name = models.CharField(verbose_name="Nome completo", max_length=200)
+    full_name = models.CharField(verbose_name="Full name", max_length=200)
     registration_number = models.CharField(
-        verbose_name="Número de matrícula", max_length=6, unique=True
+        verbose_name="Registration number", max_length=6, unique=True
     )
     phone_number = models.CharField(
-        verbose_name="Telefone (XX) XXXXX-XXXX",
+        verbose_name="Phone (XX) XXXXX-XXXX",
         max_length=15,
         validators=[phone_validator],
     )
     cpf = models.CharField(
         verbose_name="CPF", max_length=11, unique=True, validators=[cpf_validator]
     )
-    birthday = models.DateField(verbose_name="Data de nascimento")
+    birthday = models.DateField(verbose_name="Date of birth")
     address = models.CharField(
-        verbose_name="CEP", max_length=100, validators=[cep_validator]
+        verbose_name="ZIP code", max_length=100, validators=[cep_validator]
     )
     group = models.ForeignKey(
         "school.Group",
-        verbose_name="Turma",
+        verbose_name="Group",
         on_delete=models.SET_NULL,
         related_name="students",
         null=True,
         blank=True,
     )
     created_at = models.DateTimeField(
-        verbose_name="Criado em", default=timezone.now, editable=False
+        verbose_name="Created at", default=timezone.now, editable=False
     )
 
     def __str__(self):
         return self.full_name
 
     class Meta:
-        verbose_name = "Estudante"
-        verbose_name_plural = "Estudantes"
+        verbose_name = "Student"
+        verbose_name_plural = "Students"
 
 
 class Guardian(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
-        verbose_name="Usuário",
+        verbose_name="User",
         on_delete=models.CASCADE,
         related_name="guardian_profile",
     )
-    full_name = models.CharField(verbose_name="Nome completo", max_length=200)
+    full_name = models.CharField(verbose_name="Full name", max_length=200)
     student = models.ForeignKey(
         Student,
-        verbose_name="Estudante",
+        verbose_name="Student",
         on_delete=models.SET_NULL,
         related_name="guardians",
         null=True,
         blank=True,
     )
     phone_number = models.CharField(
-        verbose_name="Telefone (XX) XXXXX-XXXX",
+        verbose_name="Phone (XX) XXXXX-XXXX",
         max_length=15,
         validators=[phone_validator],
     )
     cpf = models.CharField(
         verbose_name="CPF", max_length=11, unique=True, validators=[cpf_validator]
     )
-    birthday = models.DateField(verbose_name="Data de nascimento")
+    birthday = models.DateField(verbose_name="Date of birth")
     address = models.CharField(
-        verbose_name="CEP", max_length=100, validators=[cep_validator]
+        verbose_name="ZIP code", max_length=100, validators=[cep_validator]
     )
     created_at = models.DateTimeField(
-        verbose_name="Criado em", default=timezone.now, editable=False
+        verbose_name="Created at", default=timezone.now, editable=False
     )
 
     def __str__(self):
         return self.full_name
 
     class Meta:
-        verbose_name = "Responsável"
-        verbose_name_plural = "Responsáveis"
+        verbose_name = "Guardian"
+        verbose_name_plural = "Guardians"
 
 
 class Contract(models.Model):
     guardian = models.ForeignKey(
         Guardian,
         on_delete=models.SET_NULL,
-        verbose_name="Responsável",
+        verbose_name="Guardian",
         related_name="contract",
         blank=False,
         null=True,
@@ -109,37 +109,35 @@ class Contract(models.Model):
     student = models.ForeignKey(
         Student,
         on_delete=models.SET_NULL,
-        verbose_name="Estudante",
+        verbose_name="Student",
         related_name="contract",
         blank=False,
         null=True,
     )
 
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     def __str__(self):
         guardian_name = (
-            self.guardian.full_name.upper() if self.guardian else "SEM RESPONSÁVEL"
+            self.guardian.full_name.upper() if self.guardian else "NO GUARDIAN"
         )
-        student_name = (
-            self.student.full_name.upper() if self.student else "SEM ESTUDANTE"
-        )
-        return f"Contract: {guardian_name} e {student_name}"
+        student_name = self.student.full_name.upper() if self.student else "NO STUDENT"
+        return f"Contract: {guardian_name} and {student_name}"
 
     class Meta:
-        verbose_name = "Contrato"
-        verbose_name_plural = "Contratos"
+        verbose_name = "Contract"
+        verbose_name_plural = "Contracts"
 
 
 class Grade(models.Model):
     student = models.ForeignKey(
         Student,
         on_delete=models.SET_NULL,
-        verbose_name="Estudante",
+        verbose_name="Student",
         related_name="grade",
         blank=False,
         null=True,
@@ -148,18 +146,18 @@ class Grade(models.Model):
     subject = models.ForeignKey(
         "school.Subject",
         on_delete=models.SET_NULL,
-        verbose_name="Matéria",
+        verbose_name="Subject",
         related_name="grade",
         blank=False,
         null=True,
     )
 
     year = models.IntegerField(
-        verbose_name="Ano", blank=False, null=True, default=get_current_year
+        verbose_name="Year", blank=False, null=True, default=get_current_year
     )
 
     bimester = models.CharField(
-        verbose_name="Bimestre",
+        verbose_name="Bimester",
         max_length=20,
         choices=BIMESTER_CHOICES,
         blank=False,
@@ -167,26 +165,26 @@ class Grade(models.Model):
     )
 
     value = models.FloatField(
-        verbose_name="Valor",
+        verbose_name="Value",
         blank=False,
         null=True,
         validators=[MinValueValidator(0.0), MaxValueValidator(10.0)],
     )
 
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     def __str__(self):
         if self.student:
-            return f"{self.student.full_name}'s Bulletin"
-        return "Grade (sem estudante)"
+            return f"{self.student.full_name}'s Grade"
+        return "Grade (no student)"
 
     class Meta:
-        verbose_name = "Nota"
-        verbose_name_plural = "Notas"
+        verbose_name = "Grade"
+        verbose_name_plural = "Grades"
         unique_together = ["student", "subject", "year", "bimester"]
 
 
@@ -194,15 +192,15 @@ class Presence(models.Model):
     student = models.ForeignKey(
         Student,
         on_delete=models.SET_NULL,
-        verbose_name="Estudante",
+        verbose_name="Student",
         related_name="presence",
         blank=False,
         null=True,
     )
-    date = models.DateField(verbose_name="Data", default=get_today)
-    presence = models.BooleanField(verbose_name="Presença")
+    date = models.DateField(verbose_name="Date", default=get_today)
+    presence = models.BooleanField(verbose_name="Present")
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
@@ -211,76 +209,76 @@ class Presence(models.Model):
         return f"Presence_{self.student}"
 
     class Meta:
-        verbose_name = "Presença"
-        verbose_name_plural = "Presenças"
+        verbose_name = "Presence"
+        verbose_name_plural = "Presences"
 
 
 class Warning(models.Model):
     student = models.ForeignKey(
         Student,
         on_delete=models.CASCADE,
-        verbose_name="Estudante",
+        verbose_name="Student",
         related_name="warnings",
     )
-    reason = models.TextField(verbose_name="Motivo")
-    date = models.DateField(verbose_name="Data", default=get_today)
+    reason = models.TextField(verbose_name="Reason")
+    date = models.DateField(verbose_name="Date", default=get_today)
     issued_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
-        verbose_name="Emitido por",
+        verbose_name="Issued by",
         null=True,
         blank=True,
     )
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     def __str__(self):
-        return f"Advertência - {self.student.full_name} - {self.date}"
+        return f"Warning - {self.student.full_name} - {self.date}"
 
     class Meta:
-        verbose_name = "Advertência"
-        verbose_name_plural = "Advertências"
+        verbose_name = "Warning"
+        verbose_name_plural = "Warnings"
 
 
 class Suspension(models.Model):
     student = models.ForeignKey(
         Student,
         on_delete=models.CASCADE,
-        verbose_name="Estudante",
+        verbose_name="Student",
         related_name="suspensions",
     )
-    reason = models.TextField(verbose_name="Motivo")
-    start_date = models.DateField(verbose_name="Data de início", default=get_today)
-    end_date = models.DateField(verbose_name="Data de término")
+    reason = models.TextField(verbose_name="Reason")
+    start_date = models.DateField(verbose_name="Start date", default=get_today)
+    end_date = models.DateField(verbose_name="End date")
     issued_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
-        verbose_name="Emitido por",
+        verbose_name="Issued by",
         null=True,
         blank=True,
     )
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     def __str__(self):
-        return f"Suspensão - {self.student.full_name} - {self.start_date} a {self.end_date}"
+        return f"Suspension - {self.student.full_name} - {self.start_date} to {self.end_date}"
 
     class Meta:
-        verbose_name = "Suspensão"
-        verbose_name_plural = "Suspensões"
+        verbose_name = "Suspension"
+        verbose_name_plural = "Suspensions"
 
 
 PAYMENT_STATUS_CHOICES = [
-    ("PENDING", "Pendente"),
-    ("PAID", "Pago"),
-    ("OVERDUE", "Atrasado"),
-    ("CANCELLED", "Cancelado"),
+    ("PENDING", "Pending"),
+    ("PAID", "Paid"),
+    ("OVERDUE", "Overdue"),
+    ("CANCELLED", "Cancelled"),
 ]
 
 
@@ -288,17 +286,17 @@ class Tuition(models.Model):
     student = models.ForeignKey(
         Student,
         on_delete=models.CASCADE,
-        verbose_name="Estudante",
+        verbose_name="Student",
         related_name="tuitions",
     )
     amount = models.DecimalField(
-        verbose_name="Valor",
+        verbose_name="Amount",
         max_digits=10,
         decimal_places=2,
     )
-    due_date = models.DateField(verbose_name="Data de vencimento")
+    due_date = models.DateField(verbose_name="Due date")
     payment_date = models.DateField(
-        verbose_name="Data de pagamento",
+        verbose_name="Payment date",
         null=True,
         blank=True,
     )
@@ -308,25 +306,25 @@ class Tuition(models.Model):
         choices=PAYMENT_STATUS_CHOICES,
         default="PENDING",
     )
-    reference_month = models.DateField(verbose_name="Mês de referência")
+    reference_month = models.DateField(verbose_name="Reference month")
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     def __str__(self):
-        return f"Mensalidade - {self.student.full_name} - {self.reference_month}"
+        return f"Tuition - {self.student.full_name} - {self.reference_month}"
 
     class Meta:
-        verbose_name = "Mensalidade"
-        verbose_name_plural = "Mensalidades"
+        verbose_name = "Tuition"
+        verbose_name_plural = "Tuitions"
 
 
 ENROLLMENT_STATUS_CHOICES = [
-    ("PENDING", "Pendente"),
-    ("APPROVED", "Aprovado"),
-    ("REJECTED", "Rejeitado"),
+    ("PENDING", "Pending"),
+    ("APPROVED", "Approved"),
+    ("REJECTED", "Rejected"),
 ]
 
 
@@ -334,16 +332,16 @@ class Enrollment(models.Model):
     student = models.ForeignKey(
         Student,
         on_delete=models.CASCADE,
-        verbose_name="Estudante",
+        verbose_name="Student",
         related_name="enrollments",
     )
     group = models.ForeignKey(
         "school.Group",
         on_delete=models.CASCADE,
-        verbose_name="Turma",
+        verbose_name="Group",
     )
     year = models.IntegerField(
-        verbose_name="Ano",
+        verbose_name="Year",
         default=get_current_year,
     )
     status = models.CharField(
@@ -353,22 +351,22 @@ class Enrollment(models.Model):
         default="PENDING",
     )
     enrollment_date = models.DateField(
-        verbose_name="Data de matrícula",
+        verbose_name="Enrollment date",
         default=get_today,
     )
     is_reenrollment = models.BooleanField(
-        verbose_name="É rematrícula",
+        verbose_name="Is re-enrollment",
         default=False,
     )
     created_at = models.DateTimeField(
-        verbose_name="Criado em",
+        verbose_name="Created at",
         default=timezone.now,
         editable=False,
     )
 
     def __str__(self):
-        return f"Matrícula - {self.student.full_name} - {self.year}"
+        return f"Enrollment - {self.student.full_name} - {self.year}"
 
     class Meta:
-        verbose_name = "Matrícula"
-        verbose_name_plural = "Matrículas"
+        verbose_name = "Enrollment"
+        verbose_name_plural = "Enrollments"

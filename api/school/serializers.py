@@ -176,7 +176,7 @@ class RoomReservationSerializer(serializers.ModelSerializer):
 
         if start_time and end_time and end_time <= start_time:
             raise serializers.ValidationError(
-                "A hora de término deve ser posterior à hora de início."
+                "End time must be after start time."
             )
         if room and date and start_time and end_time:
             overlapping = RoomReservation.objects.filter(
@@ -189,7 +189,7 @@ class RoomReservationSerializer(serializers.ModelSerializer):
                 overlapping = overlapping.exclude(pk=self.instance.pk)
             if overlapping.exists():
                 raise serializers.ValidationError(
-                    "Esta sala já possui uma reserva conflitante neste horário."
+                    "This room already has a conflicting reservation for this time slot."
                 )
         return attrs
 

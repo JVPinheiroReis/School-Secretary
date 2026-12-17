@@ -9,21 +9,21 @@ from users.models import User
 class StudentInline(admin.StackedInline):
     model = Student
     can_delete = False
-    verbose_name_plural = "Perfil de Aluno"
+    verbose_name_plural = "Student Profile"
     fk_name = "user"
 
 
 class GuardianInline(admin.StackedInline):
     model = Guardian
     can_delete = False
-    verbose_name_plural = "Perfil de Responsável"
+    verbose_name_plural = "Guardian Profile"
     fk_name = "user"
 
 
 class ProfessorInline(admin.StackedInline):
     model = Professor
     can_delete = False
-    verbose_name_plural = "Perfil de Professor"
+    verbose_name_plural = "Professor Profile"
     fk_name = "user"
 
 
@@ -40,9 +40,9 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ("email", "name")
     ordering = ("email",)
     fieldsets = (
-        ("Credenciais", {"fields": ("email", "password")}),
-        ("Informações Pessoais", {"fields": ("name", "role")}),
-        ("Permissões", {"fields": ("is_active", "is_staff", "is_superuser")}),
+        ("Credentials", {"fields": ("email", "password")}),
+        ("Personal Information", {"fields": ("name", "role")}),
+        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser")}),
     )
     add_fieldsets = (
         (
@@ -73,7 +73,7 @@ class UserAdmin(BaseUserAdmin):
             return getattr(obj, "professor_profile", None)
         return None
 
-    get_profile.short_description = "Perfil"
+    get_profile.short_description = "Profile"
 
 
 admin.site.register(User, UserAdmin)

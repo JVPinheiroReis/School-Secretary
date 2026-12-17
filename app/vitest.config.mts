@@ -1,13 +1,18 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import tsconfigPaths from "vite-tsconfig-paths";
 import { resolve } from "path";
 
 export default defineConfig({
-    plugins: [tsconfigPaths(), react()],
+    plugins: [react()],
+    oxc: {
+        jsx: {
+            runtime: "automatic",
+        },
+    },
     resolve: {
+        tsconfigPaths: true,
         alias: {
-            "@": resolve(__dirname, "./src"),
+            "@": resolve(import.meta.dirname, "./src"),
         },
     },
     test: {
@@ -15,5 +20,16 @@ export default defineConfig({
         include: ["**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
         globals: true,
         setupFiles: "./vitest.setup.ts",
+        coverage: {
+            provider: "v8",
+            reporter: ["text", "html", "lcov"],
+            include: ["src/**/*.{ts,tsx}"],
+            exclude: [
+                "src/**/*.test.{ts,tsx}",
+                "src/**/*.spec.{ts,tsx}",
+                "src/types/**",
+                "src/components/ui/**",
+            ],
+        },
     },
 });

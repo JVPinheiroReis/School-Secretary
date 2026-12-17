@@ -130,20 +130,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
     const filterNavMainItems = (items: NavItem[]): NavItem[] => {
         if (!userRole) return []
-        return items.filter(
-            (item) =>
-                !item.blockedRoles || !item.blockedRoles.includes(userRole),
-        )
+        return items.filter((item) => !item.blockedRoles?.includes(userRole))
     }
 
     const filterNavSecondaryChildItems = (
         items: NavSecondaryChildItem[],
     ): NavSecondaryChildItem[] => {
         if (!userRole) return []
-        return items.filter(
-            (item) =>
-                !item.blockedRoles || !item.blockedRoles.includes(userRole),
-        )
+        return items.filter((item) => !item.blockedRoles?.includes(userRole))
     }
 
     const filterNavSecondaryItems = (
@@ -157,8 +151,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             }))
             .filter(
                 (item) =>
-                    (!item.blockedRoles ||
-                        !item.blockedRoles.includes(userRole)) &&
+                    !item.blockedRoles?.includes(userRole) &&
                     item.items.length > 0,
             )
     }
