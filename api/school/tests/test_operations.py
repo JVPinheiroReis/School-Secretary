@@ -162,3 +162,10 @@ class SchoolOperationsExtrasTest(APITestCase):
         )
         self.assertEqual(close.status_code, status.HTTP_200_OK)
         self.assertEqual(close.data["status"], "RESOLVED")
+
+    def test_digital_student_card_endpoint(self):
+        self.client.force_authenticate(user=self.student_user)
+        res = self.client.get(f"/students/{self.student.id}/student-card/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data["registration_number"], "OP001")
+        self.assertTrue(res.data["qr_data_uri"].startswith("data:image/svg+xml;base64,"))

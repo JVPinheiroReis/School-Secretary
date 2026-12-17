@@ -68,6 +68,7 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { DigitalStudentCard } from '@/components/user/DigitalStudentCard'
 import { ROUTES } from '@/config'
 import { useStudentAcademicReport } from '@/hooks/useAcademicReports'
 import { useSuspensions, useWarnings } from '@/hooks/useOccurrences'
@@ -894,10 +895,11 @@ function AcademicRecordContent() {
                             />
                         </TabsContent>
 
-                        <TabsContent value="declarations">
+                        <TabsContent value="declarations" className="space-y-5">
                             <OfficialDeclarationsPanel
                                 studentId={resolvedStudentId}
                             />
+                            <DigitalStudentCard studentId={resolvedStudentId} />
                         </TabsContent>
                     </Tabs>
                 </>

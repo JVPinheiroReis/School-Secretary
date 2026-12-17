@@ -113,6 +113,7 @@ class StudentViewSet(viewsets.ModelViewSet):
             "download_presence_pdf",
             "academic_report",
             "download_academic_report",
+            "student_card",
         ]:
             self.permission_classes = [IsAuthenticated]
         elif self.action in ["students_needing_attention", "efficiency_analysis"]:
@@ -179,6 +180,49 @@ class StudentViewSet(viewsets.ModelViewSet):
             "presence.html",
             {"student": student, "data": presence_records},
             f"Presence_{student.full_name}.pdf",
+        )
+
+    @action(detail=True, methods=["get"], url_path="student-card")
+    def student_card(self, request, pk=None):
+        """Return digital student ID card payload with scannable verification QR."""
+        student = self.get_object()
+        year = timezone.localdate().year
+        declaration = (
+            IssuedDeclaration.objects.filter(
+                student=student, declaration_type="ENROLLMENT"
+            )
+            .order_by("-issued_at")
+            .first()
+        )
+        if not declaration:
+            raw = f"card:{student.id}:{year}:{student.registration_number}"
+            vhash = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+            declaration, _ = IssuedDeclaration.objects.get_or_create(
+                verification_hash=vhash,
+                defaults={
+                    "student": student,
+                    "declaration_type": "ENROLLMENT",
+                    "issued_by": request.user,
+                    "metadata": {
+                        "year": year,
+                        "group": student.group.full_name if student.group else "Sem turma",
+                    },
+                },
+            )
+        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:3000").rstrip("/")
+        verify_url = f"{frontend_url}/verify/{declaration.verification_hash}"
+        return Response(
+            {
+                "student_id": student.id,
+                "full_name": student.full_name,
+                "registration_number": student.registration_number,
+                "group": student.group.full_name if student.group else None,
+                "academic_year": year,
+                "valid_until": f"31/12/{year}",
+                "verification_hash": declaration.verification_hash,
+                "verify_url": verify_url,
+                "qr_data_uri": generate_qr_svg_data_uri(verify_url),
+            }
         )
 
     @action(detail=True, methods=["get"], url_path="academic-report")

@@ -17,16 +17,23 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { DigitalStudentCard } from '@/components/user/DigitalStudentCard'
 import { SecuritySettingsCard } from '@/components/user/SecuritySettingsCard'
 import { useUser } from '@/hooks/useUser'
 import { formatAccountId } from '@/lib/formatters'
 import { getRoleLabel, SCHOOL_INFO } from '@/lib/school'
+import type { StudentProps } from '@/types/student'
+import { UserRole } from '@/types/user'
 
 const ProfilePage: React.FC = () => {
     const { data: userInfo, loading, error, refetch } = useUser()
     const [activeTab, setActiveTab] = useState<
-        'overview' | 'security' | 'document'
+        'overview' | 'security' | 'card' | 'document'
     >('overview')
+    const studentProfile =
+        userInfo?.role === UserRole.STUDENT
+            ? (userInfo.profile_details as StudentProps | undefined)
+            : undefined
 
     if (error && !userInfo) {
         return <FullScreenError error={error} />
@@ -70,12 +77,19 @@ const ProfilePage: React.FC = () => {
             <Tabs
                 value={activeTab}
                 onValueChange={(value) =>
-                    setActiveTab(value as 'overview' | 'security' | 'document')
+                    setActiveTab(
+                        value as 'overview' | 'security' | 'card' | 'document',
+                    )
                 }
             >
                 <TabsList>
                     <TabsTrigger value="overview">Dados Cadastrais</TabsTrigger>
                     <TabsTrigger value="security">Segurança</TabsTrigger>
+                    {studentProfile && (
+                        <TabsTrigger value="card">
+                            Carteirinha Digital
+                        </TabsTrigger>
+                    )}
                     <TabsTrigger value="document">
                         Ficha Oficial (Impressão)
                     </TabsTrigger>
@@ -209,6 +223,12 @@ const ProfilePage: React.FC = () => {
                         </Card>
                     )}
                 </TabsContent>
+
+                {studentProfile && (
+                    <TabsContent value="card">
+                        <DigitalStudentCard studentId={studentProfile.id} />
+                    </TabsContent>
+                )}
 
                 <TabsContent value="document">
                     {userInfo ? (

@@ -94,6 +94,7 @@ function createRoutes(base: string) {
         // Student-specific report & PDF download routes
         STUDENT_ACADEMIC_REPORT: `${studentsUrl}{id}/academic-report/`,
         STUDENT_DOWNLOAD_ACADEMIC_REPORT: `${studentsUrl}{id}/download-academic-report/`,
+        STUDENT_CARD: `${studentsUrl}{id}/student-card/`,
         MY_GRADES: `${studentsUrl}{id}/download-grades/`,
         MY_PRESENCE: `${studentsUrl}{id}/download-presence/`,
 
