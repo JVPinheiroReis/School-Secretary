@@ -4,17 +4,84 @@ on:
     push:
         branches:
             - "**"
+    pull_request:
+        branches:
+            - master
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
-    build_and_test:
+    backend:
+        name: Backend (Django + Coverage)
         runs-on: ubuntu-latest
 
         steps:
-            - name: Checkout Repository
-              uses: actions/checkout@v3
+            - name: Checkout repository
+              uses: actions/checkout@v7
 
-            - name: Generate .env files
-              run: bash ./controller.sh genenvs --no-confirm
+            - name: Setup mise (Python & uv)
+              uses: jdx/mise-action@v5
 
-            - name: Executing test script
-              run: bash ./controller.sh test --no-confirm
+            - name: Generate default .env files
+              run: ./controller.sh genenvs
+
+            - name: Install Python dependencies
+              working-directory: api
+              run: uv sync --locked
+
+            - name: Run Django system check & migrations
+              working-directory: api
+              run: |
+                  uv run python manage.py check --settings=School-Secretary.test_settings
+                  uv run python manage.py makemigrations --settings=School-Secretary.test_settings
+
+            - name: Run backend test suite with coverage
+              working-directory: api
+              run: |
+                  uv run coverage run manage.py test --settings=School-Secretary.test_settings
+                  uv run coverage report
+
+    frontend:
+        name: Frontend (Typecheck, Biome, Vitest & Build)
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+
+            - name: Setup mise (Node & Biome)
+              uses: jdx/mise-action@v5
+
+            - name: Generate default .env files
+              run: ./controller.sh genenvs
+
+            - name: Install Node dependencies
+              working-directory: app
+              run: npm ci
+
+            - name: Typecheck & Biome lint/format check
+              working-directory: app
+              run: |
+                  npm run typecheck
+                  npm run check
+
+            - name: Run Vitest suite with coverage
+              working-directory: app
+              run: npx vitest run --coverage
+
+            - name: Verify Next.js production build
+              working-directory: app
+              run: npm run build
+
+    scripts:
+        name: Shell Scripts Syntax
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+
+            - name: Validate bash syntax
+              run: bash -n controller.sh scripts/*.sh api/scripts/*.sh app/scripts/*.sh
