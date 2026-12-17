@@ -9,6 +9,8 @@ const generateMockGroupLessons = (): DailyLessonsViewProps[] => {
         day: dayIndex + 1,
         lessons: Array.from({ length: 6 }, (_, hourIndex) => ({
             ...FakeLesson,
+            id: (dayIndex + 1) * 100 + (hourIndex + 1),
+            day: dayIndex + 1,
             time: hourIndex + 1,
         })),
     }))

@@ -122,10 +122,7 @@ export default function LessonsPage() {
                                         </TableCell>
                                         {dayLessons.map((lesson, idx) => (
                                             <TableCell
-                                                key={
-                                                    lesson?.id ??
-                                                    `${day}-slot-${idx}`
-                                                }
+                                                key={`${day}-${PERIOD_LABELS[idx] ?? `slot-${idx}`}`}
                                                 className="text-center"
                                             >
                                                 {lesson?.subject_details
