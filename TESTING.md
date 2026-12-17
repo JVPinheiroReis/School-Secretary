@@ -49,7 +49,7 @@ Utiliza **TypeScript** (`tsc`), **Biome** (formatação e lint) e **Vitest** + *
 ```bash
 cd app/
 
-# Executa typecheck + biome check + vitest run
+# Executa typecheck + biome check --write + vitest run
 npm run test
 
 # Comandos individuais de qualidade de código:

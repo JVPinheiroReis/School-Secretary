@@ -15,7 +15,7 @@ API RESTful desenvolvida com **Django 5** e **Django REST Framework (DRF)**, res
 
 ### Padrão CRUD dos ViewSets
 Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem suporte às operações padrão (respeitando as permissões do usuário):
-- `GET /{recurso}/` — Lista registros (suporta paginação e busca com `?search=`).
+- `GET /{recurso}/` — Lista registros (suporta busca com `?search=` nos ViewSets configurados).
 - `POST /{recurso}/` — Cria um novo registro.
 - `GET /{recurso}/{id}/` — Retorna os detalhes de um registro específico.
 - `PUT /{recurso}/{id}/` ou `PATCH /{recurso}/{id}/` — Atualiza um registro.
@@ -32,7 +32,7 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 | `/api/users/token/` | `POST` | Público | Autentica com `email` e `password`, retornando os tokens `access` e `refresh`. |
 | `/api/users/token/refresh/` | `POST` | Público | Renova o token `access` a partir de um `refresh` válido. |
 | `/api/users/me/` | `GET` | Autenticado | Retorna os dados completos e o perfil do usuário autenticado. |
-| `/api/users/` | CRUD | `STAFF` | Gerenciamento geral de contas de usuários. |
+| `/api/users/` | CRUD | `STAFF` (próprio usuário em `GET`/`PUT`/`PATCH /{id}/`) | Gerenciamento geral de contas de usuários. |
 
 ---
 
@@ -50,10 +50,10 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 | **Planejamento Semanal** | `/api/school/weekly-plans/` | Autenticado | `PROFESSOR` | Planejamento semanal de conteúdo e objetivos de aula. |
 | **Agenda** | `/api/school/agenda/` | Autenticado | `PROFESSOR` | Atividades, tarefas e lembretes das turmas. |
 | **Eventos** | `/api/school/events/` | Autenticado | `STAFF` | Eventos escolares e comunicados gerais. |
-| **Inscrições em Eventos** | `/api/school/event-registrations/` | Autenticado | Autenticado | Registro de participação de alunos em eventos. |
+| **Inscrições em Eventos** | `/api/school/event-registrations/` | Autenticado | `STAFF` | Registro de participação de alunos em eventos (alunos se inscrevem via `/events/{id}/register/`). |
 | **Salas** | `/api/school/rooms/` | Autenticado | `STAFF` | Salas de aula e laboratórios. |
 | **Reservas de Sala** | `/api/school/room-reservations/` | Autenticado | `PROFESSOR` | Agendamento de uso de salas por professores. |
-| **Notificações** | `/api/school/notifications/` | Autenticado (próprias) | `STAFF` | Alertas e mensagens direcionadas aos usuários. |
+| **Notificações** | `/api/school/notifications/` | Autenticado (próprias) | Autenticado (próprias) | Alertas e mensagens direcionadas aos usuários (`STAFF` visualiza todas). |
 | **Livros** | `/api/school/books/` | Autenticado | `STAFF` | Catálogo de livros didáticos e acervo. |
 | **Registros Escolares** | `/api/school/schoolrecords/` | `STAFF` | `STAFF` | Histórico e registros administrativos escolares. |
 
@@ -119,6 +119,5 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 
 - **Serializers Compactos**: Para evitar importações circulares e payloads excessivos em relacionamentos aninhados, cada `models.py` possui serializers completos (ex.: `GroupSerializer`) e versões compactas (ex.: `GroupCompactSerializer`) em `serializers.py`.
 - **Geração de PDFs**: Centralizada em [`api/utils/pdfgen.py`](./utils/pdfgen.py), renderizando templates HTML localizados em [`api/templates/`](./templates/).
-- **Parâmetros de Consulta Comuns**:
+- **Parâmetro de Busca Comum**:
   - `?search=<termo>` — Filtra resultados nos campos configurados em `search_fields` de cada ViewSet.
-  - `?page=<n>` e `?page_size=<n>` — Controle de paginação.
