@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { middleware } from './middleware'
+import { proxy } from './proxy'
 
-describe('middleware', () => {
+describe('proxy', () => {
     const originalEnv = process.env.NODE_ENV
 
     beforeEach(() => {
@@ -27,7 +27,7 @@ describe('middleware', () => {
         'redirects unauthenticated requests to %s to login with "from" param',
         (path) => {
             const req = new NextRequest(`http://localhost:3000${path}`)
-            const res = middleware(req)
+            const res = proxy(req)
 
             expect(res.status).toBe(307)
             const location = res.headers.get('location')
@@ -41,7 +41,7 @@ describe('middleware', () => {
         const req = new NextRequest('http://localhost:3000/dashboard', {
             headers: { cookie: 'access=valid-jwt-token' },
         })
-        const res = middleware(req)
+        const res = proxy(req)
 
         expect(res.status).toBe(200)
         expect(res.headers.get('location')).toBeNull()
@@ -50,7 +50,7 @@ describe('middleware', () => {
     it('allows unauthenticated requests to public routes', () => {
         for (const path of ['/', '/about']) {
             const req = new NextRequest(`http://localhost:3000${path}`)
-            const res = middleware(req)
+            const res = proxy(req)
             expect(res.status).toBe(200)
             expect(res.headers.get('location')).toBeNull()
         }
@@ -59,7 +59,7 @@ describe('middleware', () => {
     it('bypasses route protection in development mode', () => {
         process.env.NODE_ENV = 'development'
         const req = new NextRequest('http://localhost:3000/dashboard')
-        const res = middleware(req)
+        const res = proxy(req)
 
         expect(res.status).toBe(200)
         expect(res.headers.get('location')).toBeNull()

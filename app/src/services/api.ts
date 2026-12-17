@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { getCookie, setCookie } from 'cookies-next'
+import { deleteCookie, getCookie, setCookie } from 'cookies-next'
 import { NAVIGATION } from '@/config'
 
 const api = axios.create()
@@ -77,12 +77,12 @@ api.interceptors.response.use(
                 return api(originalRequest)
             } catch (refreshError) {
                 processQueue(refreshError, null)
-                console.error('Refresh token failed', refreshError)
-                if (
-                    typeof window !== 'undefined' &&
-                    window.location.pathname !== '/'
-                ) {
-                    window.location.href = '/'
+                deleteCookie('access', { path: '/' })
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('logoutCompleted'))
+                    if (window.location.pathname !== '/') {
+                        window.location.href = '/'
+                    }
                 }
                 return Promise.reject(refreshError)
             } finally {

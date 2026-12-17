@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.unmock('axios')
 vi.mock('cookies-next', () => ({
+    deleteCookie: vi.fn(),
     getCookie: vi.fn(),
     setCookie: vi.fn(),
 }))
 
 import axios from 'axios'
-import { getCookie, setCookie } from 'cookies-next'
+import { deleteCookie, getCookie, setCookie } from 'cookies-next'
 import { NAVIGATION } from '@/config'
 import api from './api'
 
@@ -97,10 +98,9 @@ describe('api axios interceptors', () => {
         window.removeEventListener('tokenRefreshed', eventSpy)
     })
 
-    it('redirects to login when refresh token request fails', async () => {
-        const consoleSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => {})
+    it('clears stale access cookie, dispatches logoutCompleted, and redirects when refresh fails', async () => {
+        const logoutSpy = vi.fn()
+        window.addEventListener('logoutCompleted', logoutSpy)
         vi.spyOn(axios, 'post').mockRejectedValueOnce(
             new Error('Refresh failed'),
         )
@@ -112,8 +112,10 @@ describe('api axios interceptors', () => {
             })
 
         await expect(api.get('/protected')).rejects.toThrow('Refresh failed')
+        expect(deleteCookie).toHaveBeenCalledWith('access', { path: '/' })
+        expect(logoutSpy).toHaveBeenCalledTimes(1)
         expect(window.location.href).toBe('/')
-        consoleSpy.mockRestore()
+        window.removeEventListener('logoutCompleted', logoutSpy)
     })
 
     it('redirects to login on 403 Forbidden when not on login page', async () => {

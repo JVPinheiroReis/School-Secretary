@@ -1,12 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import { getCookie } from 'cookies-next'
 import type React from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserProvider, useUser } from '@/contexts/UserContext'
 import api from '@/services/api'
 import { FakeUser } from '@/types/user'
 
-// Mock the API service
+// Mock the API service and cookies-next
 vi.mock('@/services/api')
+vi.mock('cookies-next', () => ({
+    getCookie: vi.fn(),
+}))
 
 // Create a test component that uses the useUser hook
 const TestComponent: React.FC = () => {
@@ -103,8 +107,7 @@ describe('UserContext', () => {
     it('should NOT call API in development mode when no access cookie exists', async () => {
         const originalEnv = process.env.NODE_ENV
         process.env.NODE_ENV = 'development'
-        document.cookie =
-            'access=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+        vi.mocked(getCookie).mockReturnValue(undefined)
 
         try {
             render(

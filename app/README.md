@@ -21,7 +21,7 @@ app/src/
 ├── types/              # Definições de tipos e interfaces TypeScript
 ├── utils/              # Funções utilitárias (ex.: download de arquivos/PDFs)
 ├── config.ts           # Centralização das URLs da API e rotas de navegação
-└── middleware.ts       # Proteção de rotas privadas e redirecionamento de sessão
+└── proxy.ts            # Proteção de rotas privadas e redirecionamento de sessão (Next.js 16)
 ```
 
 ---

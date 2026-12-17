@@ -58,13 +58,14 @@ describe('Next.js internal route handlers (real NextRequest/NextResponse cookies
         consoleSpy.mockRestore()
     })
 
-    it('POST /auth/refresh returns 401 when refresh cookie is missing', async () => {
+    it('POST /auth/refresh returns 401 and clears stale access cookie when refresh cookie is missing', async () => {
         const req = new NextRequest('http://localhost:3000/auth/refresh', {
             method: 'POST',
         })
 
         const res = await refreshPOST(req)
         expect(res.status).toBe(401)
+        expect(res.cookies.get('access')?.value).toBe('')
         expect(axios.post).not.toHaveBeenCalled()
     })
 

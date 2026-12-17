@@ -8,6 +8,7 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useRef,
     useState,
 } from 'react'
 import { ROUTES } from '@/config'
@@ -33,16 +34,24 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     const [user, setUser] = useState<UserProps | null>(null)
     const [loading, setLoading] = useState<boolean>(true)
     const [error, setError] = useState<string | null>(null)
+    const userRef = useRef<UserProps | null>(null)
+    const loadingRef = useRef<boolean>(true)
+
+    userRef.current = user
+    loadingRef.current = loading
 
     const getUser = useCallback(
         async (forceRefetch: boolean = false): Promise<UserProps | null> => {
             const isTestEnv =
                 typeof process !== 'undefined' &&
                 process.env.NODE_ENV === 'test'
+            const isDevOrTestEnv =
+                isTestEnv ||
+                (typeof process !== 'undefined' &&
+                    process.env.NODE_ENV === 'development')
 
-            if (user && !forceRefetch && loading === false) {
-                // If user data already exists and we're not forcing a refetch, return it without making a new request
-                return user
+            if (userRef.current && !forceRefetch && !loadingRef.current) {
+                return userRef.current
             }
 
             try {
@@ -68,7 +77,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
 
                 setError(null)
 
-                if (isTestEnv && !payload) {
+                if (isDevOrTestEnv && !payload) {
                     setUser(FakeUser)
                     return FakeUser
                 }
@@ -77,7 +86,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
                 return payload
             } catch (err) {
                 console.error('Error fetching user data:', err)
-                if (isTestEnv) {
+                if (isDevOrTestEnv) {
                     setUser(FakeUser)
                     setError(null)
                     return FakeUser
@@ -90,7 +99,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
                 setLoading(false)
             }
         },
-        [user, loading],
+        [],
     )
 
     const refetch = useCallback(async () => {

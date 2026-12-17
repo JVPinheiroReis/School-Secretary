@@ -20,16 +20,21 @@ export default function AuthLayout({
         const accessToken = getCookie('access')
         setHasAccessToken(!!accessToken)
 
-        // Listen for storage events to detect when cookies are set from other tabs/windows
-        const handleStorageChange = () => {
+        const syncAuthState = () => {
             const newToken = getCookie('access')
             setHasAccessToken(!!newToken)
         }
 
-        window.addEventListener('storage', handleStorageChange)
+        window.addEventListener('storage', syncAuthState)
+        window.addEventListener('loginCompleted', syncAuthState)
+        window.addEventListener('logoutCompleted', syncAuthState)
+        window.addEventListener('tokenRefreshed', syncAuthState)
 
         return () => {
-            window.removeEventListener('storage', handleStorageChange)
+            window.removeEventListener('storage', syncAuthState)
+            window.removeEventListener('loginCompleted', syncAuthState)
+            window.removeEventListener('logoutCompleted', syncAuthState)
+            window.removeEventListener('tokenRefreshed', syncAuthState)
         }
     }, [])
 

@@ -86,7 +86,7 @@ School-Secretary/
 ### Fluxo de Autenticação
 1. O usuário realiza login no frontend (`/auth/login`), que solicita um par de tokens JWT (`access` e `refresh`) ao endpoint `POST /users/token/`.
 2. Os tokens são armazenados em cookies gerenciados pelas rotas internas do Next.js (`/auth/login`, `/auth/refresh`, `/auth/logout`).
-3. O `middleware.ts` do Next.js protege as rotas privadas no cliente, enquanto uma instância centralizada do Axios (`app/src/services/api.ts`) injeta automaticamente o cabeçalho `Authorization: Bearer <token>` e renova tokens expirados.
+3. O `proxy.ts` do Next.js protege as rotas privadas no cliente, enquanto uma instância centralizada do Axios (`app/src/services/api.ts`) injeta automaticamente o cabeçalho `Authorization: Bearer <token>` e renova tokens expirados.
 
 ### Níveis de Permissão
 O acesso aos endpoints da API e às telas do sistema é controlado pelo papel (`role`) atribuído ao usuário:

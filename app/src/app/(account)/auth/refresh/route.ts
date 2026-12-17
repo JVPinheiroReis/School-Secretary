@@ -9,10 +9,12 @@ export async function POST(req: NextRequest) {
         const refreshToken = req.cookies.get('refresh')?.value
 
         if (!refreshToken) {
-            return NextResponse.json(
+            const res = NextResponse.json(
                 { error: 'Refresh token not found.' },
                 { status: 401 },
             )
+            res.cookies.delete('access')
+            return res
         }
 
         const response = await axios.post(DJANGO_REFRESH_URL, {
@@ -53,6 +55,11 @@ export async function POST(req: NextRequest) {
                 ? (error.response.data as { detail?: string }).detail ||
                   'Erro interno do servidor.'
                 : 'Erro interno do servidor.'
-        return new NextResponse(JSON.stringify({ error: message }), { status })
+        const res = NextResponse.json({ error: message }, { status })
+        if (status === 401 || status === 400) {
+            res.cookies.delete('access')
+            res.cookies.delete('refresh')
+        }
+        return res
     }
 }

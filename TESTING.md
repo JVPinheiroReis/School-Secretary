@@ -84,7 +84,7 @@ Os arquivos de teste ficam **colocalizados** junto ao módulo que testam, utiliz
 - **Hooks**: `app/src/hooks/useEvent.test.ts`, `app/src/hooks/useNotification.test.ts`
 - **Contextos**: `app/src/contexts/UserContext.test.tsx`
 - **Serviços e Interceptors HTTP**: `app/src/services/api.test.ts`, `app/src/services/auth.test.ts`
-- **Middleware e Route Handlers Next.js**: `app/src/middleware.test.ts`, `app/src/app/(account)/auth/routes.test.ts`
+- **Proxy e Route Handlers Next.js**: `app/src/proxy.test.ts`, `app/src/app/(account)/auth/routes.test.ts`
 - **Utilitários e Páginas**: `app/src/utils/download-file.test.ts`, `app/src/app/(account)/dashboard/page.test.tsx`
 
 ---
