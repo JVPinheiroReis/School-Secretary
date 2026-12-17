@@ -8,6 +8,8 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.local/bin:${PATH}"
 ENV UV_PYTHON_DOWNLOADS=never
 ENV UV_PYTHON=/usr/local/bin/python3
+ENV UV_CONCURRENT_DOWNLOADS=4
+ENV UV_HTTP_TIMEOUT=120
 
 COPY pyproject.toml .
 RUN uv sync
