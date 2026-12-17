@@ -49,34 +49,17 @@ School-Secretary/
 
 **Pré-requisitos:** [**mise**](https://mise.jdx.dev/) e **Docker** (com Docker Compose) instalados.
 
-1. **Instale as ferramentas nas versões do projeto:**
+1. **Na primeira vez, execute o setup completo** (instala runtimes via `mise`, gera `.env`, instala dependências, sobe o PostgreSQL e aplica migrações):
    ```bash
-   mise install
+   ./controller.sh setup
    ```
 
-2. **Gere os arquivos `.env` padrão** (`api/`, `app/` e `db/`):
-   ```bash
-   ./controller.sh genenvs
-   ```
-
-3. **Inicie o banco de dados PostgreSQL via Docker:**
+2. **Inicie a aplicação** (garante que o banco está rodando sem recriá-lo, aplica migrações pendentes e sobe API + Frontend juntos):
    ```bash
    ./controller.sh start
    ```
 
-4. **Inicie o Backend (`api/`)** (sincroniza dependências, aplica migrações e sobe o Django na porta `8000`):
-   ```bash
-   cd api/
-   ./scripts/dev.sh
-   ```
-
-5. **Em outro terminal, inicie o Frontend (`app/`)** (instala dependências e sobe o Next.js na porta `3000`):
-   ```bash
-   cd app/
-   ./scripts/dev.sh
-   ```
-
-6. **Crie um superusuário (administrador):**
+3. **(Opcional) Crie um superusuário (administrador):**
    ```bash
    ./controller.sh createsuperuser
    ```
@@ -85,10 +68,12 @@ School-Secretary/
 - **Backend / API**: `http://localhost:8000`
 - **Django Admin**: `http://localhost:8000/admin/`
 
-#### Outros comandos úteis do `controller.sh`
-- `./controller.sh stop` — Encerra o container do PostgreSQL.
-- `./controller.sh restart` — Reinicia o container do PostgreSQL.
-- `./controller.sh test` — Executa a suíte completa de testes (frontend e backend com SQLite em memória, sem depender do Docker).
+#### Comandos úteis do `controller.sh`
+- `./controller.sh start` (ou `dev`) — Inicia API + Frontend juntos (`Ctrl+C` encerra ambos mantendo o PostgreSQL ligado).
+- `./controller.sh api` / `./controller.sh app` — Inicia apenas o Backend ou apenas o Frontend.
+- `./controller.sh db {start|stop|restart|status|logs|reset}` — Controla o container PostgreSQL separadamente.
+- `./controller.sh test [--coverage]` — Executa todos os testes localmente (SQLite em memória, sem Docker).
+- `./controller.sh help` — Lista todos os comandos disponíveis.
 
 > Para mais detalhes de configuração e variáveis de ambiente, consulte o [Guia de Instalação](./INSTALLATION.md).
 

@@ -3,13 +3,15 @@
 set -e
 
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
+# shellcheck source=_common.sh
+source "$SCRIPT_DIR/_common.sh"
 
-cd "$SCRIPT_DIR/../api"
+load_mise
+ensure_envs false
+ensure_db
+ensure_api_deps
 
-if command -v mise >/dev/null 2>&1; then
-    eval "$(mise env -s bash)"
-fi
-
+cd "$ROOT_DIR/api"
 uv run python manage.py createsuperuser
 
-echo "User created"
+echo "Usuário criado com sucesso."

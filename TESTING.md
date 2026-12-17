@@ -13,8 +13,8 @@ Para executar todos os testes (Frontend e Backend) de uma vez, sem precisar do D
 ```bash
 ./controller.sh test
 
-# Para execução sem pausa de confirmação no final (ex.: CI/CD):
-./controller.sh test --no-confirm
+# Com relatório de cobertura (V8 no frontend + Coverage.py no backend):
+./controller.sh test --coverage
 ```
 
 O script [`scripts/test.sh`](./scripts/test.sh) realiza automaticamente:

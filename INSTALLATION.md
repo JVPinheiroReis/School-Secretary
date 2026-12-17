@@ -12,47 +12,19 @@ Instruções para configurar e executar o **School Secretary** utilizando [**mis
 
 ---
 
-## 2. Configuração Inicial
+## 2. Configuração Inicial (Primeira Vez)
 
-1. **Instale as ferramentas do projeto via `mise`**:
-
-   ```bash
-   mise install
-   ```
-
-2. **Gere os arquivos de variáveis de ambiente (`.env`)**:
-
-   ```bash
-   ./controller.sh genenvs
-   ```
-
-   > Copia os arquivos `.env.example` para `.env` dentro de `api/`, `app/` e `db/`. Em ambientes de produção, revise e altere as credenciais geradas.
-
-3. **Inicie o container do banco de dados PostgreSQL**:
-
-   ```bash
-   ./controller.sh start
-   ```
-
-   > Sobe o serviço `db` (`postgres:18`) na porta `5432` e aguarda o *healthcheck* (`pg_isready`).
-
----
-
-## 3. Executando Backend e Frontend
-
-### Backend (`api/`)
-
-Em um terminal, execute:
+Execute o comando de setup automatizado na raiz do projeto:
 
 ```bash
-cd api/
-uv sync --locked
-uv run python manage.py makemigrations
-uv run python manage.py migrate
-uv run python manage.py runserver 8000
+./controller.sh setup
 ```
 
-> Ou utilize o atalho `./scripts/dev.sh` dentro de `api/`.
+Ele executa automaticamente:
+1. Instalação dos runtimes (`python`, `uv`, `node`, `biome`) via `mise install`.
+2. Geração dos arquivos `.env` faltantes em `api/`, `app/` e `db/` a partir dos `.env.example` (sem sobrescrever arquivos já customizados).
+3. Instalação das dependências do Backend (`uv sync --locked`) e do Frontend (`npm install`).
+4. Inicialização do container PostgreSQL (somente se ainda não estiver rodando) e aplicação das migrações do Django.
 
 Para criar uma conta de superusuário (administrador):
 
@@ -60,17 +32,26 @@ Para criar uma conta de superusuário (administrador):
 ./controller.sh createsuperuser
 ```
 
-### Frontend (`app/`)
+---
 
-Em outro terminal, execute:
+## 3. Executando a Aplicação
+
+### Tudo em um comando (Recomendado)
 
 ```bash
-cd app/
-npm install
-npm run dev
+./controller.sh start
 ```
 
-> Ou utilize o atalho `./scripts/dev.sh` dentro de `app/`.
+> Também aceita o alias `./controller.sh dev`. O script verifica se o PostgreSQL já está rodando (evitando recriar/subir o banco toda vez), aplica migrações pendentes e inicia o **Backend (`:8000`)** e o **Frontend (`:3000`)** juntos no mesmo terminal. Ao pressionar `Ctrl+C`, apenas a API e o Frontend são encerrados — o banco continua ligado para a próxima execução.
+
+### Executando separadamente (Opcional)
+
+Caso prefira rodar cada serviço em um terminal próprio:
+
+```bash
+./controller.sh api   # Sobe apenas o Backend (:8000)
+./controller.sh app   # Sobe apenas o Frontend (:3000)
+```
 
 ### URLs de Acesso
 
@@ -82,16 +63,23 @@ npm run dev
 
 ## 4. Comandos do `controller.sh`
 
-O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scripts/`](./scripts/). Adicione a flag `--no-confirm` ao final de qualquer comando para pular a confirmação de encerramento (útil em pipelines CI/CD).
+O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scripts/`](./scripts/). Execute `./controller.sh help` para ver a ajuda no terminal.
 
 | Comando | Descrição |
 | :--- | :--- |
-| `./controller.sh genenvs` | Cria os arquivos `.env` a partir dos `.env.example` de `api/`, `app/` e `db/`. |
-| `./controller.sh start` | Sobe o container PostgreSQL em background (`docker compose up -d --build --wait`). |
-| `./controller.sh stop` | Para e remove o container do banco de dados (`docker compose down`). |
-| `./controller.sh restart` | Executa `stop` seguido de `start`. |
-| `./controller.sh createsuperuser` | Cria um usuário administrador interativamente via `uv run python manage.py createsuperuser`. |
-| `./controller.sh test` | Executa a suíte completa de testes do frontend e backend localmente (utiliza SQLite em memória, sem precisar do Docker). |
+| `./controller.sh setup` | Preparação inicial completa (`mise`, `.env`, dependências, banco e migrações). |
+| `./controller.sh start` (ou `dev`) | Garante o banco de pé (sem reiniciar se já estiver ativo), migra e inicia API + Frontend. |
+| `./controller.sh api` | Garante o banco de pé, migra e inicia apenas o Backend (`:8000`). |
+| `./controller.sh app` | Inicia apenas o Frontend (`:3000`). |
+| `./controller.sh db start` | Inicia o PostgreSQL se não estiver em execução. |
+| `./controller.sh db stop` (ou `stop`) | Para e remove o container do PostgreSQL. |
+| `./controller.sh db restart` (ou `restart`) | Reinicia o container do PostgreSQL. |
+| `./controller.sh db status` | Mostra o status do container PostgreSQL. |
+| `./controller.sh db logs` | Acompanha os logs do PostgreSQL em tempo real. |
+| `./controller.sh db reset` | Recria o banco do zero removendo o volume de dados (`docker compose down -v`). |
+| `./controller.sh createsuperuser` | Cria um superusuário Django interativamente (garantindo o banco de pé antes). |
+| `./controller.sh genenvs [--force]` | Gera arquivos `.env` faltantes (use `--force` para sobrescrever existentes). |
+| `./controller.sh test [--coverage]` | Executa os testes de frontend e backend localmente (SQLite em memória, sem Docker). |
 
 ---
 

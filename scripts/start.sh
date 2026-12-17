@@ -3,10 +3,50 @@
 set -e
 
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
+# shellcheck source=_common.sh
+source "$SCRIPT_DIR/_common.sh"
 
-cd "$SCRIPT_DIR/.."
+load_mise
+ensure_envs false
+ensure_db
+ensure_api_deps
+ensure_app_deps
 
-echo "--- Starting Database Container ---"
-docker compose up -d --build --wait
+echo "--- Aplicando migrações pendentes ---"
+(cd "$ROOT_DIR/api" && uv run python manage.py makemigrations && uv run python manage.py migrate)
 
-echo "--- Database is up and healthy ---"
+API_PID=""
+APP_PID=""
+
+cleanup() {
+    trap - INT TERM EXIT
+    echo ""
+    echo "--- Encerrando servidores de desenvolvimento (o banco PostgreSQL continua rodando) ---"
+    if [ -n "$API_PID" ]; then
+        pkill -P "$API_PID" 2>/dev/null || true
+        kill "$API_PID" 2>/dev/null || true
+    fi
+    if [ -n "$APP_PID" ]; then
+        pkill -P "$APP_PID" 2>/dev/null || true
+        kill "$APP_PID" 2>/dev/null || true
+    fi
+    wait 2>/dev/null || true
+}
+
+trap cleanup INT TERM EXIT
+
+echo ""
+echo "=== Iniciando School Secretary ==="
+echo "  Frontend : http://localhost:3000"
+echo "  Backend  : http://localhost:8000"
+echo "  Admin    : http://localhost:8000/admin/"
+echo "  (Pressione Ctrl+C para encerrar API e Frontend; use './controller.sh db stop' para parar o banco)"
+echo ""
+
+(cd "$ROOT_DIR/api" && uv run python manage.py runserver 8000 2>&1 | sed -u 's/^/[api] /') &
+API_PID=$!
+
+(cd "$ROOT_DIR/app" && npm run dev 2>&1 | sed -u 's/^/[app] /') &
+APP_PID=$!
+
+wait "$API_PID" "$APP_PID"
