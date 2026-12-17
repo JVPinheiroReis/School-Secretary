@@ -7,7 +7,7 @@ const DJANGO_REFRESH_URL = ROUTES_INTERNAL.REFRESH
 
 export async function POST(req: NextRequest) {
     try {
-        const refreshToken = getCookie('refresh', { req })
+        const refreshToken = await getCookie('refresh', { req })
 
         if (!refreshToken) {
             return new NextResponse(

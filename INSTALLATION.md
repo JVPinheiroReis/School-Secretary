@@ -69,11 +69,13 @@ O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scr
 | :--- | :--- |
 | `./controller.sh setup` | Preparação inicial completa (`mise`, `.env`, dependências, banco e migrações). |
 | `./controller.sh start` (ou `dev`) | Garante o banco de pé (sem reiniciar se já estiver ativo), migra e inicia API + Frontend. |
+| `./controller.sh stop [--all]` | Encerra os servidores da API (`:8000`) e Frontend (`:3000`); use `--all` para parar também o PostgreSQL. |
+| `./controller.sh restart` | Encerra e inicia novamente API e Frontend. |
 | `./controller.sh api` | Garante o banco de pé, migra e inicia apenas o Backend (`:8000`). |
 | `./controller.sh app` | Inicia apenas o Frontend (`:3000`). |
 | `./controller.sh db start` | Inicia o PostgreSQL se não estiver em execução. |
-| `./controller.sh db stop` (ou `stop`) | Para e remove o container do PostgreSQL. |
-| `./controller.sh db restart` (ou `restart`) | Reinicia o container do PostgreSQL. |
+| `./controller.sh db stop` | Para e remove o container do PostgreSQL. |
+| `./controller.sh db restart` | Reinicia o container do PostgreSQL. |
 | `./controller.sh db status` | Mostra o status do container PostgreSQL. |
 | `./controller.sh db logs` | Acompanha os logs do PostgreSQL em tempo real. |
 | `./controller.sh db reset` | Recria o banco do zero removendo o volume de dados (`docker compose down -v`). |

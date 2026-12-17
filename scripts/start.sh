@@ -8,6 +8,11 @@ source "$SCRIPT_DIR/_common.sh"
 
 load_mise
 ensure_envs false
+
+APP_PORT="$(get_app_port)"
+check_port_free "api" 8000
+check_port_free "app" "$APP_PORT"
+
 ensure_db
 ensure_api_deps
 ensure_app_deps

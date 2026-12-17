@@ -72,7 +72,7 @@ describe('Next.js internal route handlers', () => {
     })
 
     it('POST /auth/refresh returns 401 when refresh cookie is missing', async () => {
-        vi.mocked(getCookie).mockReturnValueOnce(undefined)
+        vi.mocked(getCookie).mockResolvedValueOnce(undefined)
         const req = new NextRequest('http://localhost:3000/auth/refresh', {
             method: 'POST',
         })
@@ -82,7 +82,7 @@ describe('Next.js internal route handlers', () => {
     })
 
     it('POST /auth/refresh returns new access token when refresh cookie is valid', async () => {
-        vi.mocked(getCookie).mockReturnValueOnce('valid-refresh')
+        vi.mocked(getCookie).mockResolvedValueOnce('valid-refresh')
         vi.mocked(axios.post).mockResolvedValueOnce({
             data: { access: 'new-access' },
         })

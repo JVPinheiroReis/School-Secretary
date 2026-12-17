@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
             },
         )
 
-        setCookie('access', access, {
+        await setCookie('access', access, {
             req,
             res,
             path: '/',
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
             maxAge: 60 * 60,
         })
 
-        setCookie('refresh', refresh, {
+        await setCookie('refresh', refresh, {
             req,
             res,
             httpOnly: true,

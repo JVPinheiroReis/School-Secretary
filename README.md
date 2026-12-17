@@ -70,6 +70,8 @@ School-Secretary/
 
 #### Comandos úteis do `controller.sh`
 - `./controller.sh start` (ou `dev`) — Inicia API + Frontend juntos (`Ctrl+C` encerra ambos mantendo o PostgreSQL ligado).
+- `./controller.sh stop [--all]` — Encerra instâncias em execução da API e do Frontend (adicione `--all` para parar também o PostgreSQL).
+- `./controller.sh restart` — Reinicia API e Frontend.
 - `./controller.sh api` / `./controller.sh app` — Inicia apenas o Backend ou apenas o Frontend.
 - `./controller.sh db {start|stop|restart|status|logs|reset}` — Controla o container PostgreSQL separadamente.
 - `./controller.sh test [--coverage]` — Executa todos os testes localmente (SQLite em memória, sem Docker).

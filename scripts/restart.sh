@@ -3,4 +3,6 @@
 set -e
 
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
-exec bash "$SCRIPT_DIR/db.sh" restart
+
+bash "$SCRIPT_DIR/stop.sh"
+exec bash "$SCRIPT_DIR/start.sh"

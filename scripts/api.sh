@@ -8,6 +8,7 @@ source "$SCRIPT_DIR/_common.sh"
 
 load_mise
 ensure_envs false
+check_port_free "api" 8000
 ensure_db
 ensure_api_deps
 

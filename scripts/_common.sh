@@ -60,6 +60,14 @@ run_docker() {
     "${DOCKER_CMD[@]}" "$@"
 }
 
+get_app_port() {
+    local port=""
+    if [ -f "$ROOT_DIR/app/.env" ]; then
+        port=$(grep -E '^PORT=' "$ROOT_DIR/app/.env" | tail -n 1 | cut -d '=' -f 2 | tr -d '"\r ')
+    fi
+    echo "${port:-3000}"
+}
+
 get_db_port() {
     local port=""
     if [ -f "$ROOT_DIR/api/.env" ]; then
@@ -68,10 +76,63 @@ get_db_port() {
     echo "${port:-5432}"
 }
 
-is_db_port_open() {
-    local port
-    port=$(get_db_port)
+is_port_open() {
+    local port="$1"
     (exec 3<>"/dev/tcp/127.0.0.1/$port") >/dev/null 2>&1
+}
+
+is_db_port_open() {
+    is_port_open "$(get_db_port)"
+}
+
+get_port_pids() {
+    local port="$1"
+    if command -v lsof >/dev/null 2>&1; then
+        lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true
+    elif command -v fuser >/dev/null 2>&1; then
+        fuser "$port/tcp" 2>/dev/null || true
+    fi
+}
+
+check_port_free() {
+    local name="$1"
+    local port="$2"
+    if is_port_open "$port"; then
+        echo "Erro: a porta $port ($name) já está em uso." >&2
+        echo "Execute './controller.sh stop' para encerrar instâncias anteriores." >&2
+        exit 1
+    fi
+}
+
+stop_port() {
+    local name="$1"
+    local port="$2"
+    local pids
+    pids=$(get_port_pids "$port")
+
+    if [ -z "$pids" ]; then
+        echo "  [$name] Nenhum processo escutando na porta $port."
+        return 0
+    fi
+
+    echo "  [$name] Encerrando processo(s) na porta $port (PID: $(echo "$pids" | tr '\n' ' '))..."
+    # shellcheck disable=SC2086
+    kill $pids 2>/dev/null || true
+
+    for _ in 1 2 3 4 5 6; do
+        sleep 0.5
+        if ! is_port_open "$port"; then
+            echo "  [$name] Encerrado."
+            return 0
+        fi
+    done
+
+    pids=$(get_port_pids "$port")
+    if [ -n "$pids" ]; then
+        # shellcheck disable=SC2086
+        kill -9 $pids 2>/dev/null || true
+        echo "  [$name] Encerrado (SIGKILL)."
+    fi
 }
 
 is_db_running() {

@@ -8,6 +8,7 @@ source "$SCRIPT_DIR/_common.sh"
 
 load_mise
 ensure_envs false
+check_port_free "app" "$(get_app_port)"
 ensure_app_deps
 
 echo "--- Iniciando Frontend (:3000) ---"

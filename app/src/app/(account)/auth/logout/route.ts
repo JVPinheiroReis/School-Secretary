@@ -10,8 +10,8 @@ export async function POST(req: NextRequest) {
         },
     )
 
-    deleteCookie('access', { req, res, path: '/' })
-    deleteCookie('refresh', { req, res, path: '/' })
+    await deleteCookie('access', { req, res, path: '/' })
+    await deleteCookie('refresh', { req, res, path: '/' })
 
     return res
 }

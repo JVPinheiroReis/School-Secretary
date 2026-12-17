@@ -14,6 +14,8 @@ Uso: ./controller.sh <comando> [opções]
 Comandos principais:
   setup                Configuração inicial completa (mise, .env, deps, banco e migrações)
   start | dev          Garante o banco de pé, aplica migrações e inicia API (:8000) + App (:3000)
+  stop [--all]         Encerra API e App (use '--all' para parar também o PostgreSQL)
+  restart              Reinicia API e App (mantendo o PostgreSQL ligado)
   api                  Garante o banco de pé e inicia apenas o Backend (:8000)
   app                  Inicia apenas o Frontend (:3000)
   test [--coverage]    Executa testes de frontend e backend (SQLite em memória, sem Docker)
@@ -25,8 +27,6 @@ Banco de dados (PostgreSQL via Docker):
   db status            Mostra o estado atual do container
   db logs              Acompanha os logs do PostgreSQL em tempo real
   db reset             Recria o banco do zero (remove o volume de dados)
-  stop                 Atalho para 'db stop'
-  restart              Atalho para 'db restart'
 
 Utilitários:
   createsuperuser      Cria um superusuário Django (garante o banco de pé antes)
