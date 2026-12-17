@@ -14,7 +14,6 @@ import {
     SchoolDataTable,
     SortableColumnHeader,
 } from '@/components/school/SchoolDataTable'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAgenda } from '@/hooks/useAgenda'
@@ -83,9 +82,9 @@ export default function AgendaPage() {
                 accessorFn: (row) => row.subject_details?.full_name ?? 'Geral',
                 header: 'Disciplina',
                 cell: ({ row }) => (
-                    <Badge variant="institutional">
+                    <span className="font-medium text-foreground">
                         {row.original.subject_details?.full_name || 'Geral'}
-                    </Badge>
+                    </span>
                 ),
             },
             {

@@ -1,6 +1,5 @@
 'use client'
 
-import { Badge } from '@/components/ui/badge'
 import {
     Card,
     CardContent,
@@ -20,15 +19,15 @@ import type { StudentSubjectGradesProps } from '@/types/student'
 
 function getAverageStatus(avg: number, hasGrades: boolean) {
     if (!hasGrades) {
-        return { label: 'Sem notas', variant: 'neutral' as const }
+        return { label: 'Sem notas', className: 'text-muted-foreground' }
     }
     if (avg >= 7) {
-        return { label: 'Aprovado', variant: 'approved' as const }
+        return { label: 'Aprovado', className: 'text-status-approved' }
     }
     if (avg >= 5) {
-        return { label: 'Recuperação', variant: 'recovery' as const }
+        return { label: 'Recuperação', className: 'text-status-recovery' }
     }
-    return { label: 'Atenção', variant: 'failed' as const }
+    return { label: 'Atenção', className: 'text-status-failed' }
 }
 
 export function GradesTableCard({
@@ -90,9 +89,11 @@ export function GradesTableCard({
                                 {average.toFixed(1)}
                             </TableCell>
                             <TableCell className="text-right">
-                                <Badge variant={status.variant}>
+                                <span
+                                    className={`font-medium ${status.className}`}
+                                >
                                     {status.label}
-                                </Badge>
+                                </span>
                             </TableCell>
                         </TableRow>
                     )

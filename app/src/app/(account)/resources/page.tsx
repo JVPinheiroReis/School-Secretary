@@ -72,20 +72,20 @@ export default function ResourcesPage() {
                 accessorKey: 'resource_type',
                 header: 'Categoria',
                 cell: ({ row }) => (
-                    <Badge variant="outline">
+                    <span className="text-foreground">
                         {getResourceTypeDisplay(row.original.resource_type)}
-                    </Badge>
+                    </span>
                 ),
             },
             {
                 accessorKey: 'status',
                 header: 'Situação',
                 cell: ({ row }) => (
-                    <Badge
-                        variant={getResourceStatusVariant(row.original.status)}
+                    <span
+                        className={`font-medium ${getResourceStatusTextClass(row.original.status)}`}
                     >
                         {getResourceStatusDisplay(row.original.status)}
-                    </Badge>
+                    </span>
                 ),
             },
             {
@@ -329,6 +329,21 @@ function getResourceStatusVariant(status: ResourceStatus) {
             return 'failed' as const
         default:
             return 'neutral' as const
+    }
+}
+
+function getResourceStatusTextClass(status: ResourceStatus): string {
+    switch (status) {
+        case ResourceStatus.AVAILABLE:
+            return 'text-status-approved'
+        case ResourceStatus.IN_USE:
+            return 'text-status-info'
+        case ResourceStatus.MAINTENANCE:
+            return 'text-status-recovery'
+        case ResourceStatus.UNAVAILABLE:
+            return 'text-status-failed'
+        default:
+            return 'text-muted-foreground'
     }
 }
 
