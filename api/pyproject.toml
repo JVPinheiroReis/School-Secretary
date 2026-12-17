@@ -17,3 +17,16 @@ dependencies = [
     "whitenoise>=6.12.0",
     "xhtml2pdf>=0.2.29",
 ]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.6.0",
+]
+
+[tool.coverage.run]
+source = ["users", "school", "students", "resources", "utils"]
+omit = ["*/migrations/*", "*/tests/*", "*/admin.py", "*/apps.py"]
+
+[tool.coverage.report]
+skip_empty = true
+show_missing = true

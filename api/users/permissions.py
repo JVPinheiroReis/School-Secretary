@@ -30,6 +30,7 @@ class IsStudent(BasePermission):
     def has_permission(self, request, view):
         return bool(
             request.user
+            and request.user.is_authenticated
             and (
                 request.user.role == "STUDENT"
                 or request.user.is_staff
@@ -39,7 +40,16 @@ class IsStudent(BasePermission):
 
 
 class IsOwnerOrStaff(BasePermission):
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated)
+
     def has_object_permission(self, request, view, obj):
         return bool(
-            obj == request.user or request.user.is_staff or request.user.is_superuser
+            request.user
+            and request.user.is_authenticated
+            and (
+                obj == request.user
+                or request.user.is_staff
+                or request.user.is_superuser
+            )
         )

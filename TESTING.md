@@ -31,26 +31,33 @@ O script [`scripts/test.sh`](./scripts/test.sh) realiza automaticamente:
 Certifique-se de ter configurado o ambiente conforme o [Guia de Instalação](./INSTALLATION.md).
 
 #### Backend (`api/`)
-Utiliza o framework nativo de testes do Django (`unittest` / `APITestCase`):
+Utiliza o framework nativo de testes do Django (`unittest` / `APITestCase`), configuração otimizada de testes ([`School-Secretary/test_settings.py`](./api/School-Secretary/test_settings.py) com `MD5PasswordHasher`) e **Coverage.py**:
 
 ```bash
 cd api/
 
-# Executar toda a suíte de testes
-uv run python manage.py test
+# Executar toda a suíte de testes (rápida)
+uv run python manage.py test --settings=School-Secretary.test_settings
 
-# Executar testes de um app específico (users, school, students ou resources)
-uv run python manage.py test school
+# Executar com relatório de cobertura de código
+uv run coverage run manage.py test --settings=School-Secretary.test_settings
+uv run coverage report
+
+# Executar testes de um app ou módulo específico (users, school, students, resources ou utils)
+uv run python manage.py test school --settings=School-Secretary.test_settings
 ```
 
 #### Frontend (`app/`)
-Utiliza **TypeScript** (`tsc`), **Biome** (formatação e lint) e **Vitest** + **Testing Library** (testes de componentes e hooks):
+Utiliza **TypeScript** (`tsc`), **Biome** (formatação e lint) e **Vitest** + **Testing Library** + **@vitest/coverage-v8** (testes de componentes, hooks, serviços, middleware e route handlers):
 
 ```bash
 cd app/
 
 # Executa typecheck + biome check --write + vitest run
 npm run test
+
+# Executa toda a suíte gerando relatório de cobertura (V8)
+npm run test:coverage
 
 # Comandos individuais de qualidade de código:
 npm run typecheck     # Verifica tipagem TypeScript (tsc --noEmit)
@@ -63,21 +70,24 @@ npm run check:write   # Corrige problemas de formatação e lint automaticamente
 ## 2. Estrutura e Criação de Testes
 
 ### Backend (`api/`)
-Os testes ficam dentro da pasta `tests/` de cada app Django, divididos por responsabilidade:
+Os testes ficam dentro da pasta `tests/` de cada app Django e de `utils/`, divididos por responsabilidade:
 
 - `api/{app}/tests/test_models.py` — Regras de negócio, validações e métodos dos models.
 - `api/{app}/tests/test_serializers.py` — Validação de payloads e serialização de dados.
-- `api/{app}/tests/test_views.py` — Endpoints REST, permissões por papel (RBAC) e ações customizadas.
+- `api/{app}/tests/test_views.py` — Testes de integração dos endpoints REST, matriz de permissões por papel (RBAC), isolamento de queryset e ações customizadas (`@action`).
+- `api/utils/tests/test_utils.py` — Testes parametrizados (`subTest`) de validadores (CPF, CEP, telefone) e utilitários de data.
 
 > **Convenção:** Todo arquivo de teste deve começar com o prefixo `test_` (ex.: `test_views.py`) para ser descoberto automaticamente pelo `manage.py test`.
 
 ### Frontend (`app/`)
-Os arquivos de teste ficam **colocalizados** junto ao componente, página, contexto ou hook que testam, utilizando o sufixo `.test.ts` ou `.test.tsx`:
+Os arquivos de teste ficam **colocalizados** junto ao módulo que testam, utilizando o sufixo `.test.ts` ou `.test.tsx`:
 
 - **Componentes**: `app/src/components/UserInfoCard/index.test.tsx`
-- **Hooks**: `app/src/hooks/useEvent.test.ts`
+- **Hooks**: `app/src/hooks/useEvent.test.ts`, `app/src/hooks/useNotification.test.ts`
 - **Contextos**: `app/src/contexts/UserContext.test.tsx`
-- **Páginas**: `app/src/app/(account)/dashboard/page.test.tsx`
+- **Serviços e Interceptors HTTP**: `app/src/services/api.test.ts`, `app/src/services/auth.test.ts`
+- **Middleware e Route Handlers Next.js**: `app/src/middleware.test.ts`, `app/src/app/(account)/auth/routes.test.ts`
+- **Utilitários e Páginas**: `app/src/utils/download-file.test.ts`, `app/src/app/(account)/dashboard/page.test.tsx`
 
 ---
 

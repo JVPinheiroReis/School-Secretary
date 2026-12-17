@@ -13,7 +13,8 @@
         "lint:write": "biome lint --write ./src",
         "check": "biome check ./src",
         "check:write": "biome check --write ./src",
-        "test": "npm run typecheck && npm run check:write && vitest run"
+        "test": "npm run typecheck && npm run check:write && vitest run",
+        "test:coverage": "npm run typecheck && npm run check:write && vitest run --coverage"
     },
     "dependencies": {
         "@radix-ui/react-alert-dialog": "^1.2.5",
@@ -47,6 +48,7 @@
         "@types/react": "^19",
         "@types/react-dom": "^19",
         "@vitejs/plugin-react": "^6.3.1",
+        "@vitest/coverage-v8": "^5.1.2",
         "jsdom": "latest",
         "start-server-and-test": "^2.1.0",
         "tailwindcss": "^4.3.5",

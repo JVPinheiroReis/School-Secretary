@@ -84,6 +84,7 @@ Execute a partir do diretório `app/`:
 | `npm run build` | Compila a aplicação para produção. |
 | `npm run start` | Inicia o servidor Next.js em modo de produção (após `build`). |
 | `npm run test` | Executa checagem de tipos (`tsc`), correção automática de formatação/lint (`biome check --write`) e testes unitários (`vitest`). |
+| `npm run test:coverage` | Executa toda a suíte de validação com relatório de cobertura de código (`@vitest/coverage-v8`). |
 | `npm run typecheck` | Valida a tipagem TypeScript sem emitir arquivos (`tsc --noEmit`). |
 | `npm run check` | Verifica formatação e regras de lint em `src/` com **Biome**. |
 | `npm run check:write` | Corrige automaticamente formatação e lint em `src/` com **Biome**. |

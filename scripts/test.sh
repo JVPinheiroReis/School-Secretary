@@ -30,6 +30,6 @@ echo "--- Testing APP ---"
 (cd app && npm run test)
 
 echo "--- Testing API ---"
-(cd api && uv sync --locked && DATABASE_HOST=localhost DATABASE_PORT="${TEST_PGPORT:-5433}" uv run python manage.py makemigrations && DATABASE_HOST=localhost DATABASE_PORT="${TEST_PGPORT:-5433}" uv run python manage.py test)
+(cd api && uv sync --locked && DATABASE_HOST=localhost DATABASE_PORT="${TEST_PGPORT:-5433}" uv run python manage.py makemigrations && DATABASE_HOST=localhost DATABASE_PORT="${TEST_PGPORT:-5433}" uv run python manage.py test --settings=School-Secretary.test_settings)
 
 echo "--- All tests finished successfully! ---"
