@@ -18,7 +18,7 @@ app/src/
 │   └── school/         # Blocos de domínio escolar (DataTable, Calendário, KPIs, Documentos, Ctrl+K)
 ├── contexts/           # Contextos globais React (ex.: UserContext)
 ├── hooks/              # Custom hooks para consumo de dados da API
-├── lib/                # Identidade institucional (school.ts) e utilitários (utils.ts)
+├── lib/                # Identidade institucional (school.ts), formatadores BR (formatters.ts) e utilitários (utils.ts)
 ├── mocks/              # Modo demo offline opt-in (NEXT_PUBLIC_USE_MOCKS=true) sem Faker
 ├── services/           # Cliente HTTP Axios (api.ts) e serviços de autenticação
 ├── testing/            # Factories @faker-js/faker exclusivas para testes unitários (factories.ts)

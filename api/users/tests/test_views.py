@@ -143,6 +143,7 @@ class UserViewsTest(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data["email"], self.student.email)
         self.assertEqual(res.data["role"], User.Role.STUDENT)
+        self.assertTrue(res.data["is_active"])
 
     def test_user_list_rbac(self):
         self.client.force_authenticate(user=self.student)

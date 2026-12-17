@@ -65,6 +65,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "role",
             "is_staff",
             "is_superuser",
+            "is_active",
             "profile_details",
         ]
 

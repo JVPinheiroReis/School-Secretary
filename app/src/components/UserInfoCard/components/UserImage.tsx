@@ -1,5 +1,6 @@
-import { User } from 'lucide-react'
 import Image from 'next/image'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { getUserInitials } from '@/lib/school'
 import { cn } from '@/lib/utils'
 
 interface UserImageProps {
@@ -9,21 +10,37 @@ interface UserImageProps {
 }
 
 export function UserImage({ photoUrl, fullName, className }: UserImageProps) {
-    return (
-        <div className={cn('flex items-center justify-center', className)}>
-            {photoUrl ? (
+    const initials = getUserInitials(fullName)
+
+    if (photoUrl) {
+        return (
+            <div
+                className={cn(
+                    'relative size-14 shrink-0 overflow-hidden rounded-full border border-border bg-muted shadow-2xs',
+                    className,
+                )}
+            >
                 <Image
                     src={photoUrl}
                     alt={fullName || 'Foto do usuário'}
-                    width={160}
-                    height={160}
-                    className="size-36 rounded-lg border border-border object-cover shadow-xs"
+                    width={56}
+                    height={56}
+                    className="size-full object-cover"
                 />
-            ) : (
-                <div className="flex size-36 items-center justify-center rounded-lg border border-border bg-muted/60 text-primary/70">
-                    <User className="size-16" strokeWidth={1.5} />
-                </div>
+            </div>
+        )
+    }
+
+    return (
+        <Avatar
+            className={cn(
+                'size-14 shrink-0 border border-primary/20 shadow-2xs',
+                className,
             )}
-        </div>
+        >
+            <AvatarFallback className="bg-primary text-base font-semibold tracking-wide text-primary-foreground">
+                {initials}
+            </AvatarFallback>
+        </Avatar>
     )
 }
