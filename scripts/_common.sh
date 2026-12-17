@@ -27,21 +27,56 @@ ensure_envs() {
     fi
 }
 
+DOCKER_CMD=()
+
+resolve_docker() {
+    if [ ${#DOCKER_CMD[@]} -gt 0 ]; then
+        return 0
+    fi
+
+    if ! command -v docker >/dev/null 2>&1; then
+        echo "Erro: Docker não está instalado ou não está no PATH." >&2
+        exit 1
+    fi
+
+    local docker_err
+    if docker_err=$(docker info 2>&1 >/dev/null); then
+        DOCKER_CMD=(docker)
+        return 0
+    fi
+
+    if echo "$docker_err" | grep -qi "permission denied" && [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1; then
+        echo "--- Permissão de administrador necessária para acessar o Docker ---"
+        sudo -v
+        DOCKER_CMD=(sudo docker)
+        return 0
+    fi
+
+    DOCKER_CMD=(docker)
+}
+
+run_docker() {
+    resolve_docker
+    "${DOCKER_CMD[@]}" "$@"
+}
+
 is_db_running() {
+    resolve_docker
     local running
-    running=$(cd "$ROOT_DIR" && docker compose ps --status running -q db 2>/dev/null || true)
+    running=$(cd "$ROOT_DIR" && run_docker compose ps --status running -q db 2>/dev/null || true)
     [ -n "$running" ]
 }
 
 ensure_db() {
     ensure_envs false
+    resolve_docker
     if is_db_running; then
         echo "--- Banco de dados PostgreSQL já está rodando (pulando inicialização) ---"
         return 0
     fi
 
     echo "--- Iniciando banco de dados PostgreSQL ---"
-    (cd "$ROOT_DIR" && docker compose up -d --wait)
+    (cd "$ROOT_DIR" && run_docker compose up -d --wait)
     echo "--- Banco de dados pronto na porta ${PGPORT:-5432} ---"
 }
 

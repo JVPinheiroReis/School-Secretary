@@ -15,32 +15,35 @@ case "$ACTION" in
         ensure_db
         ;;
     stop)
+        resolve_docker
         if is_db_running; then
             echo "--- Parando container PostgreSQL ---"
-            docker compose down
+            run_docker compose down
             echo "--- Banco de dados parado ---"
         else
             echo "--- Banco de dados já está parado ---"
         fi
         ;;
     restart)
+        resolve_docker
         echo "--- Reiniciando container PostgreSQL ---"
-        docker compose down
+        run_docker compose down
         ensure_envs false
-        docker compose up -d --wait
+        run_docker compose up -d --wait
         echo "--- Banco de dados reiniciado ---"
         ;;
     status)
-        docker compose ps
+        run_docker compose ps
         ;;
     logs)
-        docker compose logs -f db
+        run_docker compose logs -f db
         ;;
     reset)
+        resolve_docker
         echo "--- Recriando banco de dados (volume removido) ---"
-        docker compose down -v
+        run_docker compose down -v
         ensure_envs false
-        docker compose up -d --wait
+        run_docker compose up -d --wait
         echo "--- Banco de dados recriado do zero ---"
         ;;
     *)
