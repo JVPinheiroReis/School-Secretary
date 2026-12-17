@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { ROUTES } from '@/config'
 import { useUser } from '@/hooks/useUser'
+import { SCHOOL_INFO } from '@/lib/school'
 import { logout } from '@/services/auth'
 import { UserRole } from '@/types/user'
 import { AppSidebar } from './index'
@@ -16,6 +17,7 @@ vi.mock('next/navigation', () => ({
     useRouter: () => ({
         push: mockPush,
     }),
+    usePathname: () => '/dashboard',
 }))
 
 vi.mock('@/services/auth', () => ({
@@ -27,9 +29,9 @@ describe('AppSidebar', () => {
         vi.clearAllMocks()
     })
 
-    it('deve renderizar o sidebar com todos os itens de navegação e o botão de logout para SUPERUSER', () => {
-        ;(useUser as vi.Mock).mockReturnValue({
-            data: { role: UserRole.SUPERUSER },
+    it('deve renderizar o sidebar com identidade institucional, itens de navegação e botão de sair para SUPERUSER', () => {
+        ;(useUser as ReturnType<typeof vi.fn>).mockReturnValue({
+            data: { name: 'Diretor Teste', role: UserRole.SUPERUSER },
             loading: false,
             error: null,
         })
@@ -40,6 +42,7 @@ describe('AppSidebar', () => {
             </SidebarProvider>,
         )
 
+        expect(screen.getByText(SCHOOL_INFO.name)).toBeInTheDocument()
         expect(
             screen.getByRole('link', { name: /Início/i }),
         ).toBeInTheDocument()
@@ -47,7 +50,7 @@ describe('AppSidebar', () => {
             screen.getByRole('link', { name: /Notificações/i }),
         ).toBeInTheDocument()
 
-        expect(screen.getByText('Anúncios')).toBeInTheDocument()
+        expect(screen.getByText('Acadêmico')).toBeInTheDocument()
         expect(screen.getByText('Escola')).toBeInTheDocument()
 
         expect(
@@ -63,13 +66,13 @@ describe('AppSidebar', () => {
         ).toBeInTheDocument()
 
         expect(
-            screen.getByRole('button', { name: /Logout/i }),
+            screen.getByRole('button', { name: /Sair/i }),
         ).toBeInTheDocument()
     })
 
     it('deve ter os links de navegação com as URLs corretas para SUPERUSER', () => {
-        ;(useUser as vi.Mock).mockReturnValue({
-            data: { role: UserRole.SUPERUSER },
+        ;(useUser as ReturnType<typeof vi.fn>).mockReturnValue({
+            data: { name: 'Diretor Teste', role: UserRole.SUPERUSER },
             loading: false,
             error: null,
         })
@@ -96,8 +99,8 @@ describe('AppSidebar', () => {
     })
 
     it('deve renderizar itens de navegação corretos para STUDENT (deve ter acesso a aulas mas não ao painel admin)', () => {
-        ;(useUser as vi.Mock).mockReturnValue({
-            data: { role: UserRole.STUDENT },
+        ;(useUser as ReturnType<typeof vi.fn>).mockReturnValue({
+            data: { name: 'Aluno Teste', role: UserRole.STUDENT },
             loading: false,
             error: null,
         })
@@ -114,16 +117,16 @@ describe('AppSidebar', () => {
         expect(
             screen.getByRole('link', { name: /Notificações/i }),
         ).toBeInTheDocument()
-        expect(screen.getByRole('link', { name: /Aulas/i })).toBeInTheDocument() // STUDENT should see classes
+        expect(screen.getByRole('link', { name: /Aulas/i })).toBeInTheDocument()
 
         expect(
             screen.queryByRole('link', { name: /Painel administrativo/i }),
-        ).not.toBeInTheDocument() // STUDENT should not see admin panel
+        ).not.toBeInTheDocument()
     })
 
-    it('deve chamar a função de logout e redirecionar para a página inicial ao clicar no botão "Logout"', async () => {
-        ;(useUser as vi.Mock).mockReturnValue({
-            data: { role: UserRole.STUDENT },
+    it('deve chamar a função de logout e redirecionar para a página inicial ao clicar no botão "Sair"', async () => {
+        ;(useUser as ReturnType<typeof vi.fn>).mockReturnValue({
+            data: { name: 'Aluno Teste', role: UserRole.STUDENT },
             loading: false,
             error: null,
         })
@@ -134,7 +137,7 @@ describe('AppSidebar', () => {
             </SidebarProvider>,
         )
 
-        const logoutButton = screen.getByRole('button', { name: /Logout/i })
+        const logoutButton = screen.getByRole('button', { name: /Sair/i })
 
         fireEvent.click(logoutButton)
 

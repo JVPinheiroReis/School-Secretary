@@ -1,3 +1,8 @@
+'use client'
+
+import type { LucideIcon } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import {
     SidebarGroup,
     SidebarGroupContent,
@@ -16,23 +21,61 @@ export function NavSecondary({
         items: {
             title: string
             url: string
+            icon?: LucideIcon
+            external?: boolean
         }[]
     }[]
 }) {
+    const pathname = usePathname()
+
     return (
-        <div>
-            {items.map((item) => (
-                <SidebarGroup key={item.title}>
-                    <SidebarGroupLabel>{item.title}</SidebarGroupLabel>
+        <div className="space-y-1">
+            {items.map((group) => (
+                <SidebarGroup key={group.title}>
+                    <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+                        {group.title}
+                    </SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu>
-                            {item.items.map((item) => (
-                                <SidebarMenuItem key={item.title}>
-                                    <SidebarMenuButton asChild>
-                                        <a href={item.url}>{item.title}</a>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            ))}
+                            {group.items.map((subItem) => {
+                                const isActive =
+                                    !subItem.external &&
+                                    (pathname === subItem.url ||
+                                        (subItem.url !== '/' &&
+                                            pathname?.startsWith(
+                                                `${subItem.url}/`,
+                                            )))
+                                const Icon = subItem.icon
+                                return (
+                                    <SidebarMenuItem key={subItem.title}>
+                                        <SidebarMenuButton
+                                            asChild
+                                            isActive={isActive}
+                                            tooltip={subItem.title}
+                                        >
+                                            {subItem.external ? (
+                                                <a href={subItem.url}>
+                                                    {Icon && (
+                                                        <Icon
+                                                            strokeWidth={1.75}
+                                                        />
+                                                    )}
+                                                    <span>{subItem.title}</span>
+                                                </a>
+                                            ) : (
+                                                <Link href={subItem.url}>
+                                                    {Icon && (
+                                                        <Icon
+                                                            strokeWidth={1.75}
+                                                        />
+                                                    )}
+                                                    <span>{subItem.title}</span>
+                                                </Link>
+                                            )}
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                )
+                            })}
                         </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>
