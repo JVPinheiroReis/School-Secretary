@@ -1,25 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ROUTES } from '@/config'
+import { isMockModeEnabled } from '@/mocks/config'
+import { MOCK_NOTIFICATIONS } from '@/mocks/schoolData'
 import api from '@/services/api'
-import { FakeNotification, type NotificationProps } from '@/types/notification'
+import type { NotificationProps } from '@/types/notification'
 
 export function useNotification() {
     const [data, setData] = useState<NotificationProps[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
-
-    const generateMockNotifications = useCallback((): NotificationProps[] => {
-        return Array.from({ length: 5 }, (_, i) => ({
-            ...FakeNotification,
-            id: i + 1,
-            title: `Notificação #${i + 1}`,
-            message: `Mensagem da notificação #${i + 1}`,
-            notification_type: ['GRADE', 'ABSENCE', 'EVENT', 'GENERAL'][
-                i % 4
-            ] as 'GRADE' | 'ABSENCE' | 'EVENT' | 'GENERAL',
-            read: i % 2 === 0,
-        }))
-    }, [])
 
     const fetchData = useCallback(async () => {
         setLoading(true)
@@ -31,17 +20,14 @@ export function useNotification() {
             )
             let payload = Array.isArray(response.data) ? response.data : []
 
-            if (
-                process.env.NODE_ENV === 'development' &&
-                payload.length === 0
-            ) {
-                payload = generateMockNotifications()
+            if (isMockModeEnabled() && payload.length === 0) {
+                payload = MOCK_NOTIFICATIONS
             }
 
             setData(payload)
         } catch {
-            if (process.env.NODE_ENV === 'development') {
-                setData(generateMockNotifications())
+            if (isMockModeEnabled()) {
+                setData(MOCK_NOTIFICATIONS)
                 setError(null)
             } else {
                 setData([])
@@ -50,7 +36,7 @@ export function useNotification() {
         } finally {
             setLoading(false)
         }
-    }, [generateMockNotifications])
+    }, [])
 
     const markAsRead = useCallback(
         async (id: number) => {
@@ -60,7 +46,7 @@ export function useNotification() {
                     id.toString(),
                 )
                 await api.post(url)
-                await fetchData() // Refresh data
+                await fetchData()
             } catch (err) {
                 console.error('Error marking notification as read:', err)
             }
@@ -71,14 +57,14 @@ export function useNotification() {
     const markAllAsRead = useCallback(async () => {
         try {
             await api.post(ROUTES.NOTIFICATIONS_MARK_ALL_READ)
-            await fetchData() // Refresh data
+            await fetchData()
         } catch (err) {
             console.error('Error marking all notifications as read:', err)
         }
     }, [fetchData])
 
     useEffect(() => {
-        fetchData()
+        void fetchData()
     }, [fetchData])
 
     return {

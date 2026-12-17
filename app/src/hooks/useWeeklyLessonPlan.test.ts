@@ -2,7 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '@/config'
 import api from '@/services/api'
-import { FakeWeeklyLessonPlan } from '@/types/weeklyLessonPlan'
+import { createFakeWeeklyLessonPlan } from '@/testing/factories'
 import { useWeeklyLessonPlans } from './useWeeklyLessonPlan'
 
 vi.mock('@/services/api', () => ({
@@ -15,24 +15,23 @@ vi.mock('@/services/api', () => ({
 }))
 
 describe('useWeeklyLessonPlans', () => {
-    const originalEnv = process.env.NODE_ENV
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NODE_ENV = 'production'
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterEach(() => {
-        process.env.NODE_ENV = originalEnv
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('fetches, creates, updates, and deletes weekly lesson plans', async () => {
-        const initial = [{ ...FakeWeeklyLessonPlan, id: 1 }]
-        const created = {
-            ...FakeWeeklyLessonPlan,
+        const initial = [createFakeWeeklyLessonPlan({ id: 1 })]
+        const created = createFakeWeeklyLessonPlan({
             id: 2,
             planning_content: 'Novo',
-        }
+        })
         const updated = { ...created, planning_content: 'Atualizado' }
 
         vi.mocked(api.get).mockResolvedValueOnce({ data: initial })
@@ -64,7 +63,7 @@ describe('useWeeklyLessonPlans', () => {
         expect(api.delete).toHaveBeenCalledWith(`${ROUTES.WEEKLY_PLANS}2/`)
     })
 
-    it('sets error when fetching fails in production', async () => {
+    it('sets error when fetching fails with mock mode disabled', async () => {
         vi.mocked(api.get).mockRejectedValueOnce(new Error('fail'))
 
         const { result } = renderHook(() => useWeeklyLessonPlans())

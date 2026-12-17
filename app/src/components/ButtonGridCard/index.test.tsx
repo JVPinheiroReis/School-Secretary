@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { UserContext } from '@/contexts/UserContext'
-import { createFakeDashboardLink } from '@/types/dashboardLink'
+import { createFakeDashboardLink } from '@/testing/factories'
 import { ButtonGridCard } from './index'
 
 // Mock user context

@@ -1,23 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ROUTES } from '@/config'
+import { isMockModeEnabled } from '@/mocks/config'
+import { getMockLessons } from '@/mocks/schoolData'
 import api from '@/services/api'
-import {
-    FakeLesson,
-    type LessonPostProps,
-    type LessonProps,
-} from '@/types/lesson'
+import type { LessonPostProps, LessonProps } from '@/types/lesson'
 
 export function useLessons() {
     const [data, setData] = useState<LessonProps[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
-
-    const generateMockLessons = useCallback((): LessonProps[] => {
-        return Array.from({ length: 5 }, (_, idx) => ({
-            ...FakeLesson,
-            id: idx + 1,
-        }))
-    }, [])
 
     const fetchLessons = useCallback(async () => {
         setLoading(true)
@@ -27,17 +18,14 @@ export function useLessons() {
             const response = await api.get<LessonProps[]>(`${ROUTES.LESSONS}`)
             let payload = Array.isArray(response.data) ? response.data : []
 
-            if (
-                process.env.NODE_ENV === 'development' &&
-                (!payload || payload.length === 0)
-            ) {
-                payload = generateMockLessons()
+            if (isMockModeEnabled() && payload.length === 0) {
+                payload = getMockLessons()
             }
 
             setData(payload)
         } catch {
-            if (process.env.NODE_ENV === 'development') {
-                setData(generateMockLessons())
+            if (isMockModeEnabled()) {
+                setData(getMockLessons())
                 setError(null)
             } else {
                 setData([])
@@ -46,7 +34,7 @@ export function useLessons() {
         } finally {
             setLoading(false)
         }
-    }, [generateMockLessons])
+    }, [])
 
     const createLesson = useCallback(async (lesson: LessonPostProps) => {
         try {
@@ -92,7 +80,7 @@ export function useLessons() {
     }, [])
 
     useEffect(() => {
-        fetchLessons()
+        void fetchLessons()
     }, [fetchLessons])
 
     return {

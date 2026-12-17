@@ -1,23 +1,23 @@
 import { renderHook, waitFor } from '@testing-library/react'
-import { ROUTES } from '../config'
-import api from '../services/api'
-import { createFakeResource, createFakeResourceLoan } from '../types/resources'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ROUTES } from '@/config'
+import { MOCK_RESOURCE_LOANS, MOCK_RESOURCES } from '@/mocks/schoolData'
+import api from '@/services/api'
+import { createFakeResource, createFakeResourceLoan } from '@/testing/factories'
 import { useResourceLoans, useResources } from './useResource'
 
-// Mock the API service
 vi.mock('@/services/api')
 
 describe('useResources', () => {
-    const originalNodeEnv = process.env.NODE_ENV
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
     beforeEach(() => {
-        // Reset mocks before each test
         vi.clearAllMocks()
-        process.env.NODE_ENV = originalNodeEnv // Reset NODE_ENV
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterAll(() => {
-        process.env.NODE_ENV = originalNodeEnv
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('should return initial loading state', () => {
@@ -29,7 +29,7 @@ describe('useResources', () => {
 
     it('should fetch resources data successfully', async () => {
         const mockResources = [createFakeResource()]
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: mockResources })
+        vi.mocked(api.get).mockResolvedValueOnce({ data: mockResources })
 
         const { result } = renderHook(() => useResources())
 
@@ -40,22 +40,20 @@ describe('useResources', () => {
         expect(api.get).toHaveBeenCalledWith(ROUTES.RESOURCES)
     })
 
-    it('should handle API error in development by returning mock data', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return MOCK_RESOURCES on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useResources())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.resources).toBeDefined()
-        expect(Array.isArray(result.current.resources)).toBe(true)
+        expect(result.current.resources).toEqual(MOCK_RESOURCES)
         expect(result.current.error).toBeNull()
     })
 
-    it('should handle API error in production by returning error message', async () => {
-        process.env.NODE_ENV = 'production'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return error message on API failure when mock mode is disabled', async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useResources())
 
@@ -67,16 +65,15 @@ describe('useResources', () => {
         )
     })
 
-    it('should handle empty data in development by returning mock data', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: [] })
+    it('should return MOCK_RESOURCES on empty data when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockResolvedValueOnce({ data: [] })
 
         const { result } = renderHook(() => useResources())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.resources).toBeDefined()
-        expect(Array.isArray(result.current.resources)).toBe(true)
+        expect(result.current.resources).toEqual(MOCK_RESOURCES)
         expect(result.current.error).toBeNull()
     })
 
@@ -84,7 +81,7 @@ describe('useResources', () => {
         const mockResources1 = [createFakeResource()]
         const mockResources2 = [createFakeResource()]
 
-        ;(api.get as vi.Mock)
+        vi.mocked(api.get)
             .mockResolvedValueOnce({ data: mockResources1 })
             .mockResolvedValueOnce({ data: mockResources2 })
 
@@ -102,16 +99,15 @@ describe('useResources', () => {
 })
 
 describe('useResourceLoans', () => {
-    const originalNodeEnv = process.env.NODE_ENV
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
     beforeEach(() => {
-        // Reset mocks before each test
         vi.clearAllMocks()
-        process.env.NODE_ENV = originalNodeEnv // Reset NODE_ENV
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterAll(() => {
-        process.env.NODE_ENV = originalNodeEnv
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('should return initial loading state', () => {
@@ -123,7 +119,7 @@ describe('useResourceLoans', () => {
 
     it('should fetch resource loans data successfully', async () => {
         const mockLoans = [createFakeResourceLoan()]
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: mockLoans })
+        vi.mocked(api.get).mockResolvedValueOnce({ data: mockLoans })
 
         const { result } = renderHook(() => useResourceLoans())
 
@@ -134,22 +130,20 @@ describe('useResourceLoans', () => {
         expect(api.get).toHaveBeenCalledWith(ROUTES.RESOURCE_LOANS)
     })
 
-    it('should handle API error in development by returning mock data', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return MOCK_RESOURCE_LOANS on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useResourceLoans())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.resourceLoans).toBeDefined()
-        expect(Array.isArray(result.current.resourceLoans)).toBe(true)
+        expect(result.current.resourceLoans).toEqual(MOCK_RESOURCE_LOANS)
         expect(result.current.error).toBeNull()
     })
 
-    it('should handle API error in production by returning error message', async () => {
-        process.env.NODE_ENV = 'production'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return error message on API failure when mock mode is disabled', async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useResourceLoans())
 
@@ -161,16 +155,15 @@ describe('useResourceLoans', () => {
         )
     })
 
-    it('should handle empty data in development by returning mock data', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: [] })
+    it('should return MOCK_RESOURCE_LOANS on empty data when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockResolvedValueOnce({ data: [] })
 
         const { result } = renderHook(() => useResourceLoans())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.resourceLoans).toBeDefined()
-        expect(Array.isArray(result.current.resourceLoans)).toBe(true)
+        expect(result.current.resourceLoans).toEqual(MOCK_RESOURCE_LOANS)
         expect(result.current.error).toBeNull()
     })
 
@@ -178,7 +171,7 @@ describe('useResourceLoans', () => {
         const mockLoans1 = [createFakeResourceLoan()]
         const mockLoans2 = [createFakeResourceLoan()]
 
-        ;(api.get as vi.Mock)
+        vi.mocked(api.get)
             .mockResolvedValueOnce({ data: mockLoans1 })
             .mockResolvedValueOnce({ data: mockLoans2 })
 

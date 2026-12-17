@@ -1,38 +1,36 @@
 import { renderHook, waitFor } from '@testing-library/react'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '@/config'
 import api from '@/services/api'
-import { createFakeGroup, type DailyLessonsViewProps } from '@/types/group'
-import { createFakeLesson } from '@/types/lesson'
+import { createFakeGroup, createFakeLesson } from '@/testing/factories'
+import type { DailyLessonsViewProps } from '@/types/group'
 import { useGroupLessons } from './useGroupLesson'
 
-// Mock the API service
 vi.mock('@/services/api')
 
 describe('useGroupLessons', () => {
-    const originalNodeEnv = process.env.NODE_ENV
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
-    const generateMockGroupLessons = (): DailyLessonsViewProps[] => {
+    const generateTestLessons = (): DailyLessonsViewProps[] => {
         return Array.from({ length: 5 }, (_, dayIndex) => ({
             day: dayIndex + 1,
-            lessons: Array.from({ length: 6 }, (_, hourIndex) => ({
-                ...createFakeLesson(),
-                time: hourIndex + 1,
-            })),
+            lessons: Array.from({ length: 6 }, (_, hourIndex) =>
+                createFakeLesson({ time: hourIndex + 1 }),
+            ),
         }))
     }
 
     beforeEach(() => {
-        // Reset mocks before each test
         vi.clearAllMocks()
-        process.env.NODE_ENV = originalNodeEnv // Reset NODE_ENV
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterAll(() => {
-        process.env.NODE_ENV = originalNodeEnv
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('should return initial loading state and empty data/groups', async () => {
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: [] }) // For fetchGroups
+        vi.mocked(api.get).mockResolvedValueOnce({ data: [] })
 
         const { result } = renderHook(() => useGroupLessons())
 
@@ -47,7 +45,7 @@ describe('useGroupLessons', () => {
 
     it('should fetch groups successfully', async () => {
         const mockGroups = Array.from({ length: 3 }, () => createFakeGroup())
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: mockGroups })
+        vi.mocked(api.get).mockResolvedValueOnce({ data: mockGroups })
 
         const { result } = renderHook(() => useGroupLessons())
 
@@ -55,17 +53,17 @@ describe('useGroupLessons', () => {
 
         expect(result.current.groups).toEqual(mockGroups)
         expect(result.current.error).toBeNull()
-        expect(api.get).toHaveBeenCalledWith('/api/school/groups/')
+        expect(api.get).toHaveBeenCalledWith(ROUTES.GROUPS)
     })
 
     it('should fetch lessons for a selected group successfully', async () => {
         const selectedGroupId = 1
         const mockGroups = Array.from({ length: 3 }, () => createFakeGroup())
-        const mockLessons = generateMockGroupLessons()
+        const mockLessons = generateTestLessons()
 
-        ;(api.get as vi.Mock)
-            .mockResolvedValueOnce({ data: mockGroups }) // For fetchGroups
-            .mockResolvedValueOnce({ data: mockLessons }) // For fetchLessons
+        vi.mocked(api.get)
+            .mockResolvedValueOnce({ data: mockGroups })
+            .mockResolvedValueOnce({ data: mockLessons })
 
         const { result } = renderHook(() => useGroupLessons(selectedGroupId))
 
@@ -74,18 +72,15 @@ describe('useGroupLessons', () => {
         expect(result.current.groups).toEqual(mockGroups)
         expect(result.current.data).toEqual(mockLessons)
         expect(result.current.error).toBeNull()
-        expect(api.get).toHaveBeenCalledWith('/api/school/groups/')
+        expect(api.get).toHaveBeenCalledWith(ROUTES.GROUPS)
         expect(api.get).toHaveBeenCalledWith(
             `${ROUTES.GROUPS}${selectedGroupId}/get-lessons/`,
         )
         expect(api.get).toHaveBeenCalledTimes(2)
     })
 
-    it('should handle group fetch error in production', async () => {
-        process.env.NODE_ENV = 'production'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(
-            new Error('Group API Error'),
-        )
+    it('should handle group fetch error when mock mode is disabled', async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('Group API Error'))
 
         const { result } = renderHook(() => useGroupLessons())
 
@@ -97,14 +92,13 @@ describe('useGroupLessons', () => {
         )
     })
 
-    it('should handle lesson fetch error in production', async () => {
-        process.env.NODE_ENV = 'production'
+    it('should handle lesson fetch error when mock mode is disabled', async () => {
         const selectedGroupId = 1
         const mockGroups = Array.from({ length: 3 }, () => createFakeGroup())
 
-        ;(api.get as vi.Mock)
-            .mockResolvedValueOnce({ data: mockGroups }) // For fetchGroups
-            .mockRejectedValueOnce(new Error('Lesson API Error')) // For fetchLessons
+        vi.mocked(api.get)
+            .mockResolvedValueOnce({ data: mockGroups })
+            .mockRejectedValueOnce(new Error('Lesson API Error'))
 
         const { result } = renderHook(() => useGroupLessons(selectedGroupId))
 
@@ -117,13 +111,13 @@ describe('useGroupLessons', () => {
     it('should refetch lessons when refetchLessons is called', async () => {
         const selectedGroupId = 1
         const mockGroups = Array.from({ length: 3 }, () => createFakeGroup())
-        const mockLessons1 = generateMockGroupLessons()
-        const mockLessons2 = generateMockGroupLessons()
+        const mockLessons1 = generateTestLessons()
+        const mockLessons2 = generateTestLessons()
 
-        ;(api.get as vi.Mock)
-            .mockResolvedValueOnce({ data: mockGroups }) // Initial fetchGroups
-            .mockResolvedValueOnce({ data: mockLessons1 }) // Initial fetchLessons
-            .mockResolvedValueOnce({ data: mockLessons2 }) // Refetch lessons
+        vi.mocked(api.get)
+            .mockResolvedValueOnce({ data: mockGroups })
+            .mockResolvedValueOnce({ data: mockLessons1 })
+            .mockResolvedValueOnce({ data: mockLessons2 })
 
         const { result } = renderHook(() => useGroupLessons(selectedGroupId))
 
@@ -139,12 +133,12 @@ describe('useGroupLessons', () => {
         const selectedGroupId = 1
         const mockGroups1 = Array.from({ length: 3 }, () => createFakeGroup())
         const mockGroups2 = Array.from({ length: 2 }, () => createFakeGroup())
-        const mockLessons = generateMockGroupLessons()
+        const mockLessons = generateTestLessons()
 
-        ;(api.get as vi.Mock)
-            .mockResolvedValueOnce({ data: mockGroups1 }) // Initial fetchGroups
-            .mockResolvedValueOnce({ data: mockLessons }) // Initial fetchLessons
-            .mockResolvedValueOnce({ data: mockGroups2 }) // Refetch groups
+        vi.mocked(api.get)
+            .mockResolvedValueOnce({ data: mockGroups1 })
+            .mockResolvedValueOnce({ data: mockLessons })
+            .mockResolvedValueOnce({ data: mockGroups2 })
 
         const { result } = renderHook(() => useGroupLessons(selectedGroupId))
 

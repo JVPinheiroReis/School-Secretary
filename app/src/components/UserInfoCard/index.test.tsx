@@ -1,9 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { createFakeGuardian } from '@/types/guardian'
-import { createFakeProfessor } from '@/types/professor'
-import { createFakeStudent } from '@/types/student'
-import { createFakeUser, UserRole } from '@/types/user'
+import {
+    createFakeGuardian,
+    createFakeProfessor,
+    createFakeStudent,
+    createFakeUser,
+} from '@/testing/factories'
+import { UserRole } from '@/types/user'
 import { UserInfoCard } from './index'
 
 describe('UserInfoCard', () => {

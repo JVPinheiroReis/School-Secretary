@@ -79,6 +79,7 @@ School-Secretary/
 - `./controller.sh restart` — Reinicia API e Frontend.
 - `./controller.sh api` / `./controller.sh app` — Inicia apenas o Backend ou apenas o Frontend.
 - `./controller.sh db {start|stop|restart|status|logs|reset}` — Controla o container PostgreSQL separadamente.
+- `./controller.sh seed` — Popula o banco local (idempotente, apenas com `DEBUG=True`) com turmas, disciplinas, aulas, eventos, recursos e contas de demonstração (`aluno`, `professor`, `responsavel`, `secretaria` com senha `dev123`).
 - `./controller.sh test [--coverage]` — Executa todos os testes localmente (SQLite em memória, sem Docker).
 - `./controller.sh help` — Lista todos os comandos disponíveis.
 

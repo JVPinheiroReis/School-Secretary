@@ -1,20 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ROUTES } from '@/config'
+import { isMockModeEnabled } from '@/mocks/config'
+import { getMockGroupLessons, MOCK_GROUPS } from '@/mocks/schoolData'
 import api from '@/services/api'
 import type { DailyLessonsViewProps, GroupProps } from '@/types/group'
-import { FakeLesson } from '@/types/lesson'
-
-const generateMockGroupLessons = (): DailyLessonsViewProps[] => {
-    return Array.from({ length: 5 }, (_, dayIndex) => ({
-        day: dayIndex + 1,
-        lessons: Array.from({ length: 6 }, (_, hourIndex) => ({
-            ...FakeLesson,
-            id: (dayIndex + 1) * 100 + (hourIndex + 1),
-            day: dayIndex + 1,
-            time: hourIndex + 1,
-        })),
-    }))
-}
 
 export function useGroupLessons(selectedGroup?: number) {
     const [data, setData] = useState<DailyLessonsViewProps[]>([])
@@ -26,10 +15,19 @@ export function useGroupLessons(selectedGroup?: number) {
         setLoading(true)
         try {
             const response = await api.get<GroupProps[]>(`${ROUTES.GROUPS}`)
-            setGroups(response.data)
+            let payload = Array.isArray(response.data) ? response.data : []
+
+            if (isMockModeEnabled() && payload.length === 0) {
+                payload = MOCK_GROUPS
+            }
+
+            setGroups(payload)
         } catch {
-            setGroups([])
-            if (process.env.NODE_ENV === 'production') {
+            if (isMockModeEnabled()) {
+                setGroups(MOCK_GROUPS)
+                setError(null)
+            } else {
+                setGroups([])
                 setError('Não foi possível carregar as turmas.')
             }
         } finally {
@@ -47,19 +45,16 @@ export function useGroupLessons(selectedGroup?: number) {
             const response = await api.get<DailyLessonsViewProps[]>(
                 `${ROUTES.GROUPS}${selectedGroup}/get-lessons/`,
             )
-            let payload = response.data
+            let payload = Array.isArray(response.data) ? response.data : []
 
-            if (
-                process.env.NODE_ENV === 'development' &&
-                (!payload || payload.length === 0)
-            ) {
-                payload = generateMockGroupLessons()
+            if (isMockModeEnabled() && payload.length === 0) {
+                payload = getMockGroupLessons()
             }
 
             setData(payload)
         } catch {
-            if (process.env.NODE_ENV === 'development') {
-                setData(generateMockGroupLessons())
+            if (isMockModeEnabled()) {
+                setData(getMockGroupLessons())
                 setError(null)
             } else {
                 setData([])
@@ -71,12 +66,12 @@ export function useGroupLessons(selectedGroup?: number) {
     }, [selectedGroup])
 
     useEffect(() => {
-        fetchGroups()
+        void fetchGroups()
     }, [fetchGroups])
 
     useEffect(() => {
         if (!selectedGroup) return
-        fetchLessons()
+        void fetchLessons()
     }, [selectedGroup, fetchLessons])
 
     return {

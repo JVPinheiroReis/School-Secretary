@@ -2,7 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '@/config'
 import api from '@/services/api'
-import { FakeLesson } from '@/types/lesson'
+import { createFakeLesson } from '@/testing/factories'
 import { useLessons } from './useLesson'
 
 vi.mock('@/services/api', () => ({
@@ -15,20 +15,20 @@ vi.mock('@/services/api', () => ({
 }))
 
 describe('useLessons', () => {
-    const originalEnv = process.env.NODE_ENV
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NODE_ENV = 'production'
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterEach(() => {
-        process.env.NODE_ENV = originalEnv
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('fetches, creates, updates, and deletes lessons', async () => {
-        const initial = [{ ...FakeLesson, id: 1, time: 1 }]
-        const created = { ...FakeLesson, id: 2, time: 2 }
+        const initial = [createFakeLesson({ id: 1, time: 1 })]
+        const created = createFakeLesson({ id: 2, time: 2 })
         const updated = { ...created, time: 3 }
 
         vi.mocked(api.get).mockResolvedValueOnce({ data: initial })
@@ -57,7 +57,7 @@ describe('useLessons', () => {
         expect(api.delete).toHaveBeenCalledWith(`${ROUTES.LESSONS}2/`)
     })
 
-    it('sets error when fetching fails in production', async () => {
+    it('sets error when fetching fails with mock mode disabled', async () => {
         vi.mocked(api.get).mockRejectedValueOnce(new Error('fail'))
 
         const { result } = renderHook(() => useLessons())

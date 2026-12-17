@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useUser } from '@/hooks/useUser'
-import { FakeUser, UserRole } from '@/types/user'
+import { FakeUser } from '@/testing/factories'
+import { UserRole } from '@/types/user'
 import DashboardPage from './page'
 
 vi.mock('@/components/Header1', () => ({

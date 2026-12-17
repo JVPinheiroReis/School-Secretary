@@ -1,18 +1,17 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { getCookie } from 'cookies-next'
 import type React from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserProvider, useUser } from '@/contexts/UserContext'
+import { MOCK_USER } from '@/mocks/schoolData'
 import api from '@/services/api'
-import { FakeUser } from '@/types/user'
+import { FakeUser } from '@/testing/factories'
 
-// Mock the API service and cookies-next
 vi.mock('@/services/api')
 vi.mock('cookies-next', () => ({
     getCookie: vi.fn(),
 }))
 
-// Create a test component that uses the useUser hook
 const TestComponent: React.FC = () => {
     const { user, loading, error } = useUser()
 
@@ -33,18 +32,21 @@ const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 describe('UserContext', () => {
     const originalConsoleError = console.error
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
     beforeEach(() => {
-        console.error = vi.fn() // Suppress console errors during tests
+        console.error = vi.fn()
         vi.clearAllMocks()
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterAll(() => {
-        console.error = originalConsoleError // Restore console.error
+        console.error = originalConsoleError
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('should provide user data when API call succeeds', async () => {
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: FakeUser })
+        vi.mocked(api.get).mockResolvedValueOnce({ data: FakeUser })
 
         render(
             <Wrapper>
@@ -66,8 +68,8 @@ describe('UserContext', () => {
         expect(api.get).toHaveBeenCalledWith('/api/users/me/')
     })
 
-    it('should provide error when API call fails', async () => {
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should provide error when API call fails and mock mode is disabled', async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         render(
             <Wrapper>
@@ -78,15 +80,36 @@ describe('UserContext', () => {
         expect(screen.getByText('Loading...')).toBeInTheDocument()
 
         await waitFor(() => {
-            expect(screen.getByText('User: Test User')).toBeInTheDocument()
             expect(
-                screen.getByText('Email: test@example.com'),
+                screen.getByText(
+                    'Error: Não foi possível carregar as informações do usuário.',
+                ),
+            ).toBeInTheDocument()
+        })
+    })
+
+    it('should fallback to MOCK_USER on API failure when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
+
+        render(
+            <Wrapper>
+                <TestComponent />
+            </Wrapper>,
+        )
+
+        await waitFor(() => {
+            expect(
+                screen.getByText(`User: ${MOCK_USER.name}`),
+            ).toBeInTheDocument()
+            expect(
+                screen.getByText(`Email: ${MOCK_USER.email}`),
             ).toBeInTheDocument()
         })
     })
 
     it('should return cached user data on subsequent calls', async () => {
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: FakeUser })
+        vi.mocked(api.get).mockResolvedValueOnce({ data: FakeUser })
 
         render(
             <Wrapper>
@@ -100,7 +123,6 @@ describe('UserContext', () => {
             ).toBeInTheDocument()
         })
 
-        // Verify that API was only called once initially
         expect(api.get).toHaveBeenCalledTimes(1)
     })
 

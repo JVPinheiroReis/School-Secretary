@@ -79,6 +79,7 @@ O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scr
 | `./controller.sh db status` | Mostra o status do container PostgreSQL. |
 | `./controller.sh db logs` | Acompanha os logs do PostgreSQL em tempo real. |
 | `./controller.sh db reset` | Recria o banco do zero removendo o volume de dados (`docker compose down -v`). |
+| `./controller.sh seed` | Popula o banco local com dados escolares realistas e contas demo (`DEBUG=True`). |
 | `./controller.sh createsuperuser` | Cria um superusuário Django interativamente (garantindo o banco de pé antes). |
 | `./controller.sh genenvs [--force]` | Gera arquivos `.env` faltantes (use `--force` para sobrescrever existentes). |
 | `./controller.sh test [--coverage]` | Executa os testes de frontend e backend localmente (SQLite em memória, sem Docker). |

@@ -1,24 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ROUTES } from '@/config'
+import { isMockModeEnabled } from '@/mocks/config'
+import { getMockWeeklyLessonPlans } from '@/mocks/schoolData'
 import api from '@/services/api'
-import {
-    FakeWeeklyLessonPlan,
-    type WeeklyLessonPlanPostProps,
-    type WeeklyLessonPlanProps,
+import type {
+    WeeklyLessonPlanPostProps,
+    WeeklyLessonPlanProps,
 } from '@/types/weeklyLessonPlan'
 
 export function useWeeklyLessonPlans() {
     const [data, setData] = useState<WeeklyLessonPlanProps[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
-
-    const generateMockWeeklyLessonPlans =
-        useCallback((): WeeklyLessonPlanProps[] => {
-            return Array.from({ length: 3 }, (_, idx) => ({
-                ...FakeWeeklyLessonPlan,
-                id: idx + 1,
-            }))
-        }, [])
 
     const fetchWeeklyLessonPlans = useCallback(async () => {
         setLoading(true)
@@ -30,17 +23,14 @@ export function useWeeklyLessonPlans() {
             )
             let payload = Array.isArray(response.data) ? response.data : []
 
-            if (
-                process.env.NODE_ENV === 'development' &&
-                (!payload || payload.length === 0)
-            ) {
-                payload = generateMockWeeklyLessonPlans()
+            if (isMockModeEnabled() && payload.length === 0) {
+                payload = getMockWeeklyLessonPlans()
             }
 
             setData(payload)
         } catch {
-            if (process.env.NODE_ENV === 'development') {
-                setData(generateMockWeeklyLessonPlans())
+            if (isMockModeEnabled()) {
+                setData(getMockWeeklyLessonPlans())
                 setError(null)
             } else {
                 setData([])
@@ -49,7 +39,7 @@ export function useWeeklyLessonPlans() {
         } finally {
             setLoading(false)
         }
-    }, [generateMockWeeklyLessonPlans])
+    }, [])
 
     const createWeeklyLessonPlan = useCallback(
         async (weeklyLessonPlan: WeeklyLessonPlanPostProps) => {
@@ -101,7 +91,7 @@ export function useWeeklyLessonPlans() {
     }, [])
 
     useEffect(() => {
-        fetchWeeklyLessonPlans()
+        void fetchWeeklyLessonPlans()
     }, [fetchWeeklyLessonPlans])
 
     return {

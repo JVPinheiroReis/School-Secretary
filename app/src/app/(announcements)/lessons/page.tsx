@@ -34,6 +34,27 @@ const PERIOD_LABELS = [
     '6º Horário',
 ]
 
+const DAY_LABELS: Record<string, string> = {
+    '0': 'Domingo',
+    '1': 'Segunda-feira',
+    '2': 'Terça-feira',
+    '3': 'Quarta-feira',
+    '4': 'Quinta-feira',
+    '5': 'Sexta-feira',
+    '6': 'Sábado',
+    sunday: 'Domingo',
+    monday: 'Segunda-feira',
+    tuesday: 'Terça-feira',
+    wednesday: 'Quarta-feira',
+    thursday: 'Quinta-feira',
+    friday: 'Sexta-feira',
+    saturday: 'Sábado',
+}
+
+function formatDayLabel(day: string | number): string {
+    return DAY_LABELS[String(day).toLowerCase()] ?? String(day)
+}
+
 export default function LessonsPage() {
     const [selectedGroup, setSelectedGroup] = useState<number>()
     const { groups, loading: loadingGroups, error: errorGroups } = useGroups()
@@ -118,7 +139,7 @@ export default function LessonsPage() {
                                 {lessons.map(({ day, lessons: dayLessons }) => (
                                     <TableRow key={day}>
                                         <TableCell className="font-semibold text-foreground">
-                                            {day}
+                                            {formatDayLabel(day)}
                                         </TableCell>
                                         {dayLessons.map((lesson, idx) => (
                                             <TableCell
