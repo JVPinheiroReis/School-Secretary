@@ -16,7 +16,7 @@ Sistema fullstack de gestão escolar e secretaria acadêmica. Centraliza o contr
 
 ## Arquitetura e Tecnologias
 
-A aplicação é executada localmente com **mise** gerenciando as versões de runtimes/ferramentas (Python, `uv`, Node.js e Biome) e **Docker Compose** exclusivamente para o banco de dados **PostgreSQL**:
+A aplicação é executada localmente com **mise** gerenciando as versões de runtimes/ferramentas (Python, `uv`, Node.js, `pnpm` e Biome) e **Docker Compose** exclusivamente para o banco de dados **PostgreSQL**:
 
 | Componente | Diretório | Tecnologias Principais | Responsabilidade |
 | :--- | :--- | :--- | :--- |
@@ -39,7 +39,7 @@ School-Secretary/
 ├── docs/               # Documentos de escopo e requisitos do projeto
 ├── scripts/            # Scripts auxiliares de automação
 ├── compose.yaml        # Orquestração do container PostgreSQL
-├── mise.toml           # Versões de Python, uv, Node.js e Biome
+├── mise.toml           # Versões de Python, uv, Node.js, pnpm e Biome
 └── controller.sh       # CLI para gerenciar o ciclo de vida do banco e testes
 ```
 
@@ -59,7 +59,12 @@ School-Secretary/
    ./controller.sh start
    ```
 
-3. **(Opcional) Crie um superusuário (administrador):**
+3. **Acesso inicial local (usuário `root` padrão):**
+   Ao executar `./controller.sh setup`, `./controller.sh start` ou `./controller.sh api` com `DEBUG=True`, um superusuário padrão é criado automaticamente (de forma idempotente) caso ainda não exista:
+   - **E-mail:** `root@colegioexemplo.edu.br` (configurável via `DEV_ROOT_EMAIL` em `api/.env`)
+   - **Senha:** `root123` (configurável via `DEV_ROOT_PASSWORD` em `api/.env`)
+
+   Caso prefira criar outros superusuários manualmente:
    ```bash
    ./controller.sh createsuperuser
    ```
@@ -74,6 +79,7 @@ School-Secretary/
 - `./controller.sh restart` — Reinicia API e Frontend.
 - `./controller.sh api` / `./controller.sh app` — Inicia apenas o Backend ou apenas o Frontend.
 - `./controller.sh db {start|stop|restart|status|logs|reset}` — Controla o container PostgreSQL separadamente.
+- `./controller.sh seed` — Popula o banco local (idempotente, apenas com `DEBUG=True`) com turmas, disciplinas, aulas, eventos, recursos e contas de demonstração (`aluno`, `professor`, `responsavel`, `secretaria` com senha `dev123`).
 - `./controller.sh test [--coverage]` — Executa todos os testes localmente (SQLite em memória, sem Docker).
 - `./controller.sh help` — Lista todos os comandos disponíveis.
 

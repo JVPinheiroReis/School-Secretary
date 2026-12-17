@@ -1,8 +1,9 @@
+import { formatCep, formatCpf, formatDateBr } from '@/lib/formatters'
+import { getRoleLabel } from '@/lib/school'
 import type { StudentProps } from '@/types/student'
 import type { UserProps } from '@/types/user'
 import { UserDetailItem } from './UserDetailItem'
 import { UserDetailSection } from './UserDetailSection'
-import { UserImage } from './UserImage'
 import { UserInfoCardLayout } from './UserInfoCardLayout'
 
 export function StudentInfoCard({
@@ -12,71 +13,80 @@ export function StudentInfoCard({
     data: UserProps
     className?: string
 }) {
-    const profile = data.profile_details as StudentProps
+    const profile = data.profile_details as StudentProps | undefined
+    const displayName = profile?.full_name || data.name
 
     return (
-        <UserInfoCardLayout title="Informações do Aluno" className={className}>
-            <div className="flex flex-col lg:flex-row gap-3">
-                <div className="w-full lg:w-1/2">
-                    <UserImage
-                        photoUrl={profile?.photoUrl}
-                        fullName={profile?.full_name || 'User photo'}
+        <UserInfoCardLayout
+            title="Informações do Aluno"
+            name={displayName}
+            email={data.email}
+            role={data.role}
+            isActive={data.is_active ?? true}
+            photoUrl={profile?.photoUrl}
+            metaLabel={profile?.registration_number ? 'Matrícula' : undefined}
+            metaValue={profile?.registration_number}
+            className={className}
+        >
+            <UserDetailSection title="Vínculo Acadêmico" first>
+                <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <UserDetailItem
+                        label="Matrícula"
+                        value={profile?.registration_number}
+                        mono
                     />
-                </div>
+                    <UserDetailItem
+                        label="Turma"
+                        value={profile?.group_details?.full_name}
+                    />
+                    <UserDetailItem
+                        label="Vínculo"
+                        value={getRoleLabel(data.role)}
+                    />
+                </dl>
+            </UserDetailSection>
 
-                <div className="w-full lg:w-1/2 flex justify-center items-center">
-                    <ul className="space-y-2">
-                        <UserDetailItem
-                            label="Nome"
-                            value={profile?.full_name || data.name}
-                        />
-                        <UserDetailItem
-                            label="Matrícula"
-                            value={profile?.registration_number}
-                        />
-                        <UserDetailItem
-                            label="Telefone"
-                            value={profile?.phone_number}
-                        />
-                        <UserDetailItem label="Email" value={data.email} />
-                        <UserDetailItem label="CPF" value={profile?.cpf} />
-                        <UserDetailItem
-                            label="Data de Nascimento"
-                            value={profile?.birthday}
-                        />
-                        <UserDetailItem
-                            label="Endereço"
-                            value={profile?.address}
-                        />
-                        {profile?.group_details && (
-                            <UserDetailItem
-                                label="Turma"
-                                value={profile.group_details.full_name}
-                            />
-                        )}
-                        <UserDetailItem label="Função" value={data.role} />
-                    </ul>
-                </div>
-            </div>
+            <UserDetailSection title="Dados Pessoais e Contato">
+                <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <UserDetailItem
+                        label="E-mail institucional"
+                        value={data.email}
+                    />
+                    <UserDetailItem
+                        label="Telefone"
+                        value={profile?.phone_number}
+                    />
+                    <UserDetailItem
+                        label="CPF"
+                        value={formatCpf(profile?.cpf)}
+                        mono
+                    />
+                    <UserDetailItem
+                        label="Data de nascimento"
+                        value={formatDateBr(profile?.birthday)}
+                    />
+                    <UserDetailItem
+                        label="CEP / Endereço"
+                        value={formatCep(profile?.address)}
+                    />
+                </dl>
+            </UserDetailSection>
 
-            {/* Additional student-specific info */}
             {profile?.guardians_details &&
                 profile.guardians_details.length > 0 && (
-                    <UserDetailSection title="Responsáveis">
-                        <div className="space-y-2">
+                    <UserDetailSection title="Responsáveis Vinculados">
+                        <div className="divide-y divide-border/70 border-y border-border/70">
                             {profile.guardians_details.map((guardian) => (
                                 <div
                                     key={`${guardian.full_name}-${guardian.phone_number}`}
-                                    className="p-2 border rounded"
+                                    className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"
                                 >
-                                    <div>
-                                        <strong>Nome:</strong>{' '}
+                                    <span className="text-sm font-medium text-foreground">
                                         {guardian.full_name}
-                                    </div>
-                                    <div>
-                                        <strong>Telefone:</strong>{' '}
+                                    </span>
+                                    <span className="text-sm text-muted-foreground tabular-nums">
                                         {guardian.phone_number}
-                                    </div>
+                                    </span>
                                 </div>
                             ))}
                         </div>

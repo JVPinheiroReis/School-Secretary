@@ -2,7 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '@/config'
 import api from '@/services/api'
-import { FakeNotification } from '@/types/notification'
+import { createFakeNotification } from '@/testing/factories'
 import { useNotification } from './useNotification'
 
 vi.mock('@/services/api', () => ({
@@ -13,19 +13,19 @@ vi.mock('@/services/api', () => ({
 }))
 
 describe('useNotification', () => {
-    const originalEnv = process.env.NODE_ENV
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NODE_ENV = 'production'
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterEach(() => {
-        process.env.NODE_ENV = originalEnv
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('fetches notifications successfully', async () => {
-        const mockList = [{ ...FakeNotification, id: 1, read: false }]
+        const mockList = [createFakeNotification({ id: 1, read: false })]
         vi.mocked(api.get).mockResolvedValueOnce({ data: mockList })
 
         const { result } = renderHook(() => useNotification())
@@ -36,7 +36,7 @@ describe('useNotification', () => {
         expect(api.get).toHaveBeenCalledWith(ROUTES.NOTIFICATIONS)
     })
 
-    it('sets error message on API failure in production', async () => {
+    it('sets error message on API failure when mock mode is disabled', async () => {
         vi.mocked(api.get).mockRejectedValueOnce(new Error('Network error'))
 
         const { result } = renderHook(() => useNotification())
@@ -49,8 +49,8 @@ describe('useNotification', () => {
     })
 
     it('marks a notification as read and refetches', async () => {
-        const unread = [{ ...FakeNotification, id: 7, read: false }]
-        const read = [{ ...FakeNotification, id: 7, read: true }]
+        const unread = [createFakeNotification({ id: 7, read: false })]
+        const read = [{ ...unread[0], read: true }]
         vi.mocked(api.get)
             .mockResolvedValueOnce({ data: unread })
             .mockResolvedValueOnce({ data: read })
@@ -68,8 +68,8 @@ describe('useNotification', () => {
     })
 
     it('marks all notifications as read and refetches', async () => {
-        const unread = [{ ...FakeNotification, id: 1, read: false }]
-        const allRead = [{ ...FakeNotification, id: 1, read: true }]
+        const unread = [createFakeNotification({ id: 1, read: false })]
+        const allRead = [{ ...unread[0], read: true }]
         vi.mocked(api.get)
             .mockResolvedValueOnce({ data: unread })
             .mockResolvedValueOnce({ data: allRead })

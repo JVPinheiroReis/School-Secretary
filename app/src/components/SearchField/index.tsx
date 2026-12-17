@@ -1,5 +1,10 @@
+'use client'
+
+import { Search } from 'lucide-react'
 import type React from 'react'
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 interface SearchFieldProps {
     placeholder?: string
@@ -22,20 +27,29 @@ export default function SearchField({
     }
 
     return (
-        <div className="search-form-container">
-            <form className="search-form" onSubmit={handleSubmit}>
-                <input
-                    type="text"
-                    name="search"
-                    placeholder={placeholder}
-                    value={value}
-                    onChange={handleChange}
-                    aria-label="Campo de busca"
-                    className="max-w-[400px] min-w-[200px] w-full"
-                />
-                <button className="btn" type="submit">
+        <div className="w-full max-w-md">
+            <form
+                className="flex w-full items-center gap-2"
+                onSubmit={handleSubmit}
+            >
+                <div className="relative flex-1">
+                    <Search
+                        className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                        strokeWidth={1.75}
+                    />
+                    <Input
+                        type="text"
+                        name="search"
+                        placeholder={placeholder}
+                        value={value}
+                        onChange={handleChange}
+                        aria-label="Campo de busca"
+                        className="bg-card pl-8"
+                    />
+                </div>
+                <Button type="submit" variant="default" size="default">
                     Buscar
-                </button>
+                </Button>
             </form>
         </div>
     )

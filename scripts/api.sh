@@ -16,4 +16,5 @@ echo "--- Aplicando migrações e iniciando Backend (:8000) ---"
 cd "$ROOT_DIR/api"
 uv run python manage.py makemigrations
 uv run python manage.py migrate
+uv run python manage.py ensure_dev_root
 exec uv run python manage.py runserver 8000

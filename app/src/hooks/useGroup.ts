@@ -1,20 +1,12 @@
-import { useCallback } from 'react'
 import { ROUTES } from '@/config'
-import { FakeGroup, type GroupProps } from '@/types/group'
+import { MOCK_GROUPS } from '@/mocks/schoolData'
+import type { GroupProps } from '@/types/group'
 import { useFetchData } from './useFetchData'
 
 const EMPTY_GROUPS: GroupProps[] = []
+const getMockGroups = (): GroupProps[] => MOCK_GROUPS
 
 export function useGroups() {
-    const generateMockGroups = useCallback((): GroupProps[] => {
-        return Array.from({ length: 5 }, (_, i) => ({
-            ...FakeGroup,
-            id: i + 1,
-            full_name: `Turma mock #${i + 1}`,
-            short_name: `TM${i + 1}`,
-        }))
-    }, [])
-
     const {
         data: groups,
         loading,
@@ -24,7 +16,7 @@ export function useGroups() {
         url: ROUTES.GROUPS,
         initialData: EMPTY_GROUPS,
         errorMessage: 'Não foi possível carregar as turmas.',
-        generateMockData: generateMockGroups,
+        getMockData: getMockGroups,
     })
 
     return { groups, loading, error, refetchGroups }

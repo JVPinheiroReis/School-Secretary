@@ -12,8 +12,10 @@ import {
     useState,
 } from 'react'
 import { ROUTES } from '@/config'
+import { isMockModeEnabled } from '@/mocks/config'
+import { MOCK_USER } from '@/mocks/schoolData'
 import api from '@/services/api'
-import { FakeUser, type UserProps } from '@/types/user'
+import type { UserProps } from '@/types/user'
 
 interface UserContextType {
     user: UserProps | null
@@ -45,19 +47,14 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
             const isTestEnv =
                 typeof process !== 'undefined' &&
                 process.env.NODE_ENV === 'test'
-            const isDevOrTestEnv =
-                isTestEnv ||
-                (typeof process !== 'undefined' &&
-                    process.env.NODE_ENV === 'development')
+            const useMocks = isMockModeEnabled()
 
             if (userRef.current && !forceRefetch && !loadingRef.current) {
                 return userRef.current
             }
 
             try {
-                // Check if we have an access token before attempting to fetch user data
-                // Skip this check only in unit test environments to maintain test compatibility
-                if (!isTestEnv && typeof window !== 'undefined') {
+                if (!isTestEnv && !useMocks && typeof window !== 'undefined') {
                     const accessToken = getCookie('access')
                     if (!accessToken) {
                         setUser(null)
@@ -66,8 +63,6 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
                     }
                 }
 
-                // Only set loading to true if this is not a force refetch
-                // This prevents flickering when user data is being revalidated
                 if (!forceRefetch) {
                     setLoading(true)
                 }
@@ -77,19 +72,19 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
 
                 setError(null)
 
-                if (isDevOrTestEnv && !payload) {
-                    setUser(FakeUser)
-                    return FakeUser
+                if (useMocks && !payload) {
+                    setUser(MOCK_USER)
+                    return MOCK_USER
                 }
 
                 setUser(payload)
                 return payload
             } catch (err) {
                 console.error('Error fetching user data:', err)
-                if (isDevOrTestEnv) {
-                    setUser(FakeUser)
+                if (useMocks) {
+                    setUser(MOCK_USER)
                     setError(null)
-                    return FakeUser
+                    return MOCK_USER
                 }
 
                 setUser(null)
@@ -103,19 +98,15 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     )
 
     const refetch = useCallback(async () => {
-        setLoading(true) // Set loading state during refetch
-        // Don't reset user to null during refetch to avoid UI flickering
-        return getUser(true) // force refetch and return the result
+        setLoading(true)
+        return getUser(true)
     }, [getUser])
 
-    // Initialize user data on mount
-    // In test environments, always proceed with normal flow to maintain test compatibility
-    // In browser environments (dev and prod), only fetch if we have an access token
     useEffect(() => {
         const isTestEnv =
             typeof process !== 'undefined' && process.env.NODE_ENV === 'test'
 
-        if (isTestEnv) {
+        if (isTestEnv || isMockModeEnabled()) {
             void getUser(false)
         } else if (typeof window !== 'undefined') {
             const accessToken = getCookie('access')
@@ -130,13 +121,11 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
         }
     }, [getUser])
 
-    // Listen for token refresh events to update user info
     useEffect(() => {
         const handleTokenRefresh = () => {
             if (typeof window !== 'undefined') {
                 const accessToken = getCookie('access')
                 if (accessToken) {
-                    // Token was refreshed, refetch user data
                     void refetch()
                 }
             }
@@ -153,20 +142,17 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
         }
     }, [refetch])
 
-    // Listen for login and logout events to update user state accordingly
     useEffect(() => {
         const handleLoginCompleted = () => {
             if (typeof window !== 'undefined') {
                 const accessToken = getCookie('access')
                 if (accessToken) {
-                    // New login, fetch user data
-                    void getUser(true) // force refetch
+                    void getUser(true)
                 }
             }
         }
 
         const handleLogoutCompleted = () => {
-            // Clear user data on logout
             setUser(null)
             setLoading(false)
             setError(null)

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { createFakeEvent } from '@/types/event'
+import { createFakeEvent } from '@/testing/factories'
 import { EventCard } from './index'
 
 const mockEvent = createFakeEvent()

@@ -1,24 +1,48 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { IBM_Plex_Mono, IBM_Plex_Sans, Source_Serif_4 } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { UserProvider } from '@/contexts/UserContext'
+import { SCHOOL_INFO } from '@/lib/school'
 import AuthLayout from './AuthLayout'
 
-const inter = Inter({ subsets: ['latin'] })
+const ibmPlexSans = IBM_Plex_Sans({
+    subsets: ['latin'],
+    weight: ['400', '500', '600', '700'],
+    variable: '--font-ibm-plex-sans',
+    display: 'swap',
+})
+
+const sourceSerif = Source_Serif_4({
+    subsets: ['latin'],
+    weight: ['500', '600', '700'],
+    variable: '--font-source-serif',
+    display: 'swap',
+})
+
+const ibmPlexMono = IBM_Plex_Mono({
+    subsets: ['latin'],
+    weight: ['400', '500'],
+    variable: '--font-ibm-plex-mono',
+    display: 'swap',
+})
 
 export const metadata: Metadata = {
-    title: 'App da Secretaria Escolar',
-    description: 'Interface para acesso da base de dados da escola.',
+    title: `${SCHOOL_INFO.shortName} · ${SCHOOL_INFO.name}`,
+    description: `Portal oficial da ${SCHOOL_INFO.shortName} do ${SCHOOL_INFO.name}. Acompanhamento acadêmico, calendário, frequência e gestão escolar.`,
 }
 
 export default function RootLayout({
     children,
 }: Readonly<{ children: React.ReactNode }>) {
     return (
-        <html lang="pt-BR" suppressHydrationWarning>
-            <body className={`${inter.className} `}>
+        <html
+            lang="pt-BR"
+            suppressHydrationWarning
+            className={`${ibmPlexSans.variable} ${sourceSerif.variable} ${ibmPlexMono.variable}`}
+        >
+            <body className="min-h-screen bg-background text-foreground font-sans antialiased">
                 <UserProvider>
                     <ThemeProvider>
                         <SidebarProvider>

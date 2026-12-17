@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { isMockModeEnabled } from '@/mocks/config'
 import api from '@/services/api'
 
 interface UseFetchDataOptions<T> {
     url: string
     initialData: T
     errorMessage: string
-    generateMockData: () => T
+    getMockData?: () => T
     isEmpty?: (payload: T | null | undefined) => boolean
     normalizePayload?: (raw: unknown) => T
 }
@@ -19,7 +20,7 @@ export function useFetchData<T>({
     url,
     initialData,
     errorMessage,
-    generateMockData,
+    getMockData,
     isEmpty = defaultIsEmpty,
     normalizePayload = defaultNormalizePayload,
 }: UseFetchDataOptions<T>) {
@@ -35,14 +36,14 @@ export function useFetchData<T>({
             const response = await api.get<T>(url)
             let payload = normalizePayload(response.data)
 
-            if (process.env.NODE_ENV === 'development' && isEmpty(payload)) {
-                payload = generateMockData()
+            if (isMockModeEnabled() && getMockData && isEmpty(payload)) {
+                payload = getMockData()
             }
 
             setData(payload)
         } catch {
-            if (process.env.NODE_ENV === 'development') {
-                setData(generateMockData())
+            if (isMockModeEnabled() && getMockData) {
+                setData(getMockData())
                 setError(null)
             } else {
                 setData(initialData)
@@ -51,14 +52,7 @@ export function useFetchData<T>({
         } finally {
             setLoading(false)
         }
-    }, [
-        url,
-        initialData,
-        errorMessage,
-        generateMockData,
-        isEmpty,
-        normalizePayload,
-    ])
+    }, [url, initialData, errorMessage, getMockData, isEmpty, normalizePayload])
 
     useEffect(() => {
         void fetchData()

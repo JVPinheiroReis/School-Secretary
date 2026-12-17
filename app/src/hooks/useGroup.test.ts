@@ -1,23 +1,23 @@
 import { renderHook, waitFor } from '@testing-library/react'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '@/config'
+import { MOCK_GROUPS } from '@/mocks/schoolData'
 import api from '@/services/api'
-import { createFakeGroup } from '@/types/group'
+import { createFakeGroup } from '@/testing/factories'
 import { useGroups } from './useGroup'
 
-// Mock the API service
 vi.mock('@/services/api')
 
 describe('useGroups', () => {
-    const originalNodeEnv = process.env.NODE_ENV
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
     beforeEach(() => {
-        // Reset mocks before each test
         vi.clearAllMocks()
-        process.env.NODE_ENV = originalNodeEnv // Reset NODE_ENV
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterAll(() => {
-        process.env.NODE_ENV = originalNodeEnv
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('should return initial loading state and empty groups', () => {
@@ -30,7 +30,7 @@ describe('useGroups', () => {
 
     it('should fetch group data successfully', async () => {
         const mockGroups = Array.from({ length: 3 }, () => createFakeGroup())
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: mockGroups })
+        vi.mocked(api.get).mockResolvedValueOnce({ data: mockGroups })
 
         const { result } = renderHook(() => useGroups())
 
@@ -41,21 +41,20 @@ describe('useGroups', () => {
         expect(api.get).toHaveBeenCalledWith(ROUTES.GROUPS)
     })
 
-    it('should handle API error in development by returning mock groups', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return mock groups on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useGroups())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.groups.length).toBe(5)
+        expect(result.current.groups).toEqual(MOCK_GROUPS)
         expect(result.current.error).toBeNull()
     })
 
-    it('should handle API error in production by returning error message', async () => {
-        process.env.NODE_ENV = 'production'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return error message on API failure when mock mode is disabled', async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useGroups())
 
@@ -67,15 +66,15 @@ describe('useGroups', () => {
         )
     })
 
-    it('should handle empty data in development by returning mock groups', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: [] })
+    it('should return mock groups on empty response when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockResolvedValueOnce({ data: [] })
 
         const { result } = renderHook(() => useGroups())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.groups.length).toBe(5)
+        expect(result.current.groups).toEqual(MOCK_GROUPS)
         expect(result.current.error).toBeNull()
     })
 
@@ -83,7 +82,7 @@ describe('useGroups', () => {
         const mockGroups1 = Array.from({ length: 2 }, () => createFakeGroup())
         const mockGroups2 = Array.from({ length: 5 }, () => createFakeGroup())
 
-        ;(api.get as vi.Mock)
+        vi.mocked(api.get)
             .mockResolvedValueOnce({ data: mockGroups1 })
             .mockResolvedValueOnce({ data: mockGroups2 })
 

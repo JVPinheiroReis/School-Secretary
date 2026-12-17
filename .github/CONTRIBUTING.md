@@ -20,8 +20,8 @@ O ambiente utiliza **mise** para gerenciar as versões das ferramentas locais e 
 
 ```bash
 ./controller.sh setup
+./controller.sh seed   # Opcional: popula o banco local com dados escolares e contas demo
 ./controller.sh start
-./controller.sh createsuperuser
 ```
 
 A aplicação ficará acessível em `http://localhost:3000` (frontend) e `http://localhost:8000` (backend). Para mais detalhes, consulte o [Guia de Instalação](../INSTALLATION.md).
@@ -44,12 +44,13 @@ Crie uma branch a partir de `master` utilizando prefixos semânticos:
 - Siga a **PEP 8** e as convenções do Django / Django REST Framework.
 
 #### Frontend (`app/`)
-- Dependências gerenciadas com **`npm`** em [`app/package.json`](../app/package.json).
+- Dependências gerenciadas com **`pnpm`** em [`app/package.json`](../app/package.json).
+- Mantenha [`app/src/types/`](../app/src/types/) apenas com tipos/enums puros (sem `@faker-js/faker`); factories de teste pertencem a [`app/src/testing/factories.ts`](../app/src/testing/factories.ts) e o modo offline opt-in (`NEXT_PUBLIC_USE_MOCKS=true`) fica em [`app/src/mocks/`](../app/src/mocks/).
 - Formatação e lint são feitos com **Biome** e checagem de tipos com **TypeScript**:
   ```bash
   cd app/
-  npm run typecheck
-  npm run check:write
+  pnpm run typecheck
+  pnpm run check:write
   ```
 
 ### Sincronização entre Backend e Frontend
@@ -77,7 +78,7 @@ Para mais detalhes sobre como criar e rodar testes unitários localmente, consul
 Antes de submeter seu PR contra a branch `master`, certifique-se de que:
 
 - [ ] Todos os testes do backend e frontend passam sem erros (`./controller.sh test`).
-- [ ] O código do frontend passa na verificação do TypeScript e Biome (`npm run test` em `app/`).
+- [ ] O código do frontend passa na verificação do TypeScript e Biome (`pnpm run test` em `app/`).
 - [ ] A aplicação sobe normalmente com `./controller.sh start`.
-- [ ] Novas dependências foram registradas corretamente em `api/pyproject.toml` (`uv.lock`) ou `app/package.json` (`package-lock.json`).
+- [ ] Novas dependências foram registradas corretamente em `api/pyproject.toml` (`uv.lock`) ou `app/package.json` (`pnpm-lock.yaml`).
 - [ ] A documentação ([`README.md`](../README.md), [`api/README.md`](../api/README.md) ou [`app/README.md`](../app/README.md)) foi atualizada caso haja mudanças em rotas, variáveis de ambiente ou arquitetura.

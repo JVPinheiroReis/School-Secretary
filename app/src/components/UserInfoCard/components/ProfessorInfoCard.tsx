@@ -1,8 +1,9 @@
+import { formatCep, formatCpf, formatDateBr } from '@/lib/formatters'
+import { getRoleLabel } from '@/lib/school'
 import type { ProfessorProps } from '@/types/professor'
 import type { UserProps } from '@/types/user'
 import { UserDetailItem } from './UserDetailItem'
 import { UserDetailSection } from './UserDetailSection'
-import { UserImage } from './UserImage'
 import { UserInfoCardLayout } from './UserInfoCardLayout'
 
 export function ProfessorInfoCard({
@@ -12,65 +13,72 @@ export function ProfessorInfoCard({
     data: UserProps
     className?: string
 }) {
-    const profile = data.profile_details as ProfessorProps
+    const profile = data.profile_details as ProfessorProps | undefined
+    const displayName = profile?.full_name || data.name
 
     return (
         <UserInfoCardLayout
             title="Informações do Professor"
+            name={displayName}
+            email={data.email}
+            role={data.role}
+            isActive={data.is_active ?? true}
+            photoUrl={profile?.photoUrl}
+            metaLabel={profile?.subject_details ? 'Disciplina' : undefined}
+            metaValue={
+                profile?.subject_details?.short_name ||
+                profile?.subject_details?.full_name
+            }
             className={className}
         >
-            <div className="flex flex-col lg:flex-row gap-3">
-                <div className="w-full lg:w-1/2">
-                    <UserImage
-                        photoUrl={profile?.photoUrl}
-                        fullName={profile?.full_name || 'User photo'}
+            <UserDetailSection title="Dados Pessoais e Contato" first>
+                <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <UserDetailItem
+                        label="E-mail institucional"
+                        value={data.email}
                     />
-                </div>
+                    <UserDetailItem
+                        label="Telefone"
+                        value={profile?.phone_number}
+                    />
+                    <UserDetailItem
+                        label="CPF"
+                        value={formatCpf(profile?.cpf)}
+                        mono
+                    />
+                    <UserDetailItem
+                        label="Data de nascimento"
+                        value={formatDateBr(profile?.birthday)}
+                    />
+                    <UserDetailItem
+                        label="CEP / Endereço"
+                        value={formatCep(profile?.address)}
+                    />
+                    <UserDetailItem
+                        label="Vínculo"
+                        value={getRoleLabel(data.role)}
+                    />
+                </dl>
+            </UserDetailSection>
 
-                <div className="w-full lg:w-1/2 flex justify-center items-center">
-                    <ul className="space-y-2">
-                        <UserDetailItem
-                            label="Nome"
-                            value={profile?.full_name || data.name}
-                        />
-                        <UserDetailItem
-                            label="Telefone"
-                            value={profile?.phone_number}
-                        />
-                        <UserDetailItem label="Email" value={data.email} />
-                        <UserDetailItem label="CPF" value={profile?.cpf} />
-                        <UserDetailItem
-                            label="Data de Nascimento"
-                            value={profile?.birthday}
-                        />
-                        <UserDetailItem
-                            label="Endereço"
-                            value={profile?.address}
-                        />
-                        {profile?.subject_details && (
-                            <UserDetailItem
-                                label="Disciplina"
-                                value={profile.subject_details.full_name}
-                            />
-                        )}
-                        <UserDetailItem label="Função" value={data.role} />
-                    </ul>
-                </div>
-            </div>
-
-            {/* Additional professor-specific info */}
             {profile?.subject_details && (
-                <UserDetailSection title="Informações da Disciplina">
-                    <div className="space-y-1">
-                        <div>
-                            <strong>Nome:</strong>{' '}
-                            {profile.subject_details.full_name}
-                        </div>
-                        <div>
-                            <strong>Código:</strong>{' '}
-                            {profile.subject_details.id}
-                        </div>
-                    </div>
+                <UserDetailSection title="Atuação Docente">
+                    <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-3">
+                        <UserDetailItem
+                            label="Disciplina titular"
+                            value={profile.subject_details.full_name}
+                        />
+                        <UserDetailItem
+                            label="Sigla"
+                            value={profile.subject_details.short_name}
+                            mono
+                        />
+                        <UserDetailItem
+                            label="Código da disciplina"
+                            value={profile.subject_details.id}
+                            mono
+                        />
+                    </dl>
                 </UserDetailSection>
             )}
         </UserInfoCardLayout>

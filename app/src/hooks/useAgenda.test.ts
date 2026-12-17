@@ -1,23 +1,23 @@
 import { renderHook, waitFor } from '@testing-library/react'
-import { ROUTES } from '../config'
-import api from '../services/api'
-import { createFakeAgendaItem } from '../types/agendaItem'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ROUTES } from '@/config'
+import { MOCK_AGENDA } from '@/mocks/schoolData'
+import api from '@/services/api'
+import { createFakeAgendaItem } from '@/testing/factories'
 import { useAgenda } from './useAgenda'
 
-// Mock the API service
 vi.mock('@/services/api')
 
 describe('useAgenda', () => {
-    const originalNodeEnv = process.env.NODE_ENV
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
     beforeEach(() => {
-        // Reset mocks before each test
         vi.clearAllMocks()
-        process.env.NODE_ENV = originalNodeEnv // Reset NODE_ENV
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterAll(() => {
-        process.env.NODE_ENV = originalNodeEnv
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('should return initial loading state', () => {
@@ -32,7 +32,7 @@ describe('useAgenda', () => {
         const mockAgenda = Array.from({ length: 3 }, () =>
             createFakeAgendaItem(),
         )
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: mockAgenda })
+        vi.mocked(api.get).mockResolvedValueOnce({ data: mockAgenda })
 
         const { result } = renderHook(() => useAgenda())
 
@@ -43,21 +43,20 @@ describe('useAgenda', () => {
         expect(api.get).toHaveBeenCalledWith(ROUTES.AGENDA)
     })
 
-    it('should handle API error in development by returning mock agenda', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return realistic mock agenda on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useAgenda())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.data.length).toBe(10)
+        expect(result.current.data).toEqual(MOCK_AGENDA)
         expect(result.current.error).toBeNull()
     })
 
-    it('should handle API error in production by returning error message', async () => {
-        process.env.NODE_ENV = 'production'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return error message on API failure when mock mode is disabled', async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useAgenda())
 
@@ -67,15 +66,26 @@ describe('useAgenda', () => {
         expect(result.current.error).toBe('Não foi possível carregar a agenda.')
     })
 
-    it('should handle empty data in development by returning mock agenda', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: [] })
+    it('should return mock agenda on empty response only when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockResolvedValueOnce({ data: [] })
 
         const { result } = renderHook(() => useAgenda())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.data.length).toBe(10)
+        expect(result.current.data).toEqual(MOCK_AGENDA)
+        expect(result.current.error).toBeNull()
+    })
+
+    it('should keep empty array honestly when API returns empty and mock mode is disabled', async () => {
+        vi.mocked(api.get).mockResolvedValueOnce({ data: [] })
+
+        const { result } = renderHook(() => useAgenda())
+
+        await waitFor(() => expect(result.current.loading).toBe(false))
+
+        expect(result.current.data).toEqual([])
         expect(result.current.error).toBeNull()
     })
 
@@ -87,7 +97,7 @@ describe('useAgenda', () => {
             createFakeAgendaItem(),
         )
 
-        ;(api.get as vi.Mock)
+        vi.mocked(api.get)
             .mockResolvedValueOnce({ data: mockAgenda1 })
             .mockResolvedValueOnce({ data: mockAgenda2 })
 

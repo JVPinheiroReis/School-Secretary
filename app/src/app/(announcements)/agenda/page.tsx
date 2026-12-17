@@ -1,76 +1,176 @@
 'use client'
 
+import type { ColumnDef } from '@tanstack/react-table'
+import { CalendarDays, TableIcon } from 'lucide-react'
+import { useMemo } from 'react'
 import { FullScreenError } from '@/components/FullScreenError'
 import { FullScreenLoading } from '@/components/FullScreenLoading'
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card'
+    AcademicCalendar,
+    type SchoolCalendarEntry,
+} from '@/components/school/AcademicCalendar'
+import { PageHeader } from '@/components/school/PageHeader'
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+    SchoolDataTable,
+    SortableColumnHeader,
+} from '@/components/school/SchoolDataTable'
+import { Card, CardContent } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAgenda } from '@/hooks/useAgenda'
+import { SCHOOL_INFO } from '@/lib/school'
+import type { AgendaItemProps } from '@/types/agendaItem'
 
 export default function AgendaPage() {
     const { data, loading, error } = useAgenda()
 
+    const subjectOptions = useMemo(() => {
+        const names = new Set<string>()
+        for (const item of data) {
+            if (item.subject_details?.full_name) {
+                names.add(item.subject_details.full_name)
+            }
+        }
+        return Array.from(names)
+            .sort()
+            .map((name) => ({ label: name, value: name }))
+    }, [data])
+
+    const calendarEntries = useMemo<SchoolCalendarEntry[]>(
+        () =>
+            data.map((item) => ({
+                id: item.id,
+                title: item.subject_details?.short_name
+                    ? `[${item.subject_details.short_name}] ${item.title}`
+                    : item.title,
+                startDate: item.date,
+                time: item.time,
+                description: item.description,
+                category: item.title.toLowerCase().includes('prova')
+                    ? 'exam'
+                    : 'activity',
+            })),
+        [data],
+    )
+
+    const columns = useMemo<ColumnDef<AgendaItemProps>[]>(
+        () => [
+            {
+                accessorKey: 'title',
+                header: ({ column }) => (
+                    <SortableColumnHeader
+                        label="Atividade"
+                        onClick={() =>
+                            column.toggleSorting(column.getIsSorted() === 'asc')
+                        }
+                    />
+                ),
+                cell: ({ row }) => (
+                    <div className="max-w-xs whitespace-normal">
+                        <p className="font-medium text-foreground">
+                            {row.original.title}
+                        </p>
+                        {row.original.description && (
+                            <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                                {row.original.description}
+                            </p>
+                        )}
+                    </div>
+                ),
+            },
+            {
+                id: 'subject',
+                accessorFn: (row) => row.subject_details?.full_name ?? 'Geral',
+                header: 'Disciplina',
+                cell: ({ row }) => (
+                    <span className="font-medium text-foreground">
+                        {row.original.subject_details?.full_name || 'Geral'}
+                    </span>
+                ),
+            },
+            {
+                accessorKey: 'date',
+                header: ({ column }) => (
+                    <SortableColumnHeader
+                        label="Data"
+                        onClick={() =>
+                            column.toggleSorting(column.getIsSorted() === 'asc')
+                        }
+                    />
+                ),
+                cell: ({ row }) => (
+                    <span className="tabular-nums font-medium">
+                        {row.original.date}
+                    </span>
+                ),
+            },
+            {
+                accessorKey: 'time',
+                header: 'Horário',
+                cell: ({ row }) => (
+                    <span className="tabular-nums text-muted-foreground">
+                        {row.original.time || '—'}
+                    </span>
+                ),
+            },
+        ],
+        [],
+    )
+
     if (loading) return <FullScreenLoading />
     if (error) return <FullScreenError error={error} />
-    if (data.length === 0)
-        return (
-            <FullScreenError error="Nenhuma informação encontrada na agenda." />
-        )
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Agenda</CardTitle>
-                    <CardDescription>
-                        Confira os próximos eventos e atividades.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="overflow-x-auto">
-                        <Table className="w-full">
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Título</TableHead>
-                                    <TableHead>Descrição</TableHead>
-                                    <TableHead>Data</TableHead>
-                                    <TableHead>Hora</TableHead>
-                                    <TableHead>Matéria</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {data.map((item) => (
-                                    <TableRow key={item.id}>
-                                        <TableCell className="font-medium whitespace-normal max-w-20">
-                                            {item.title}
-                                        </TableCell>
-                                        <TableCell className="whitespace-normal max-w-36">
-                                            {item.description}
-                                        </TableCell>
-                                        <TableCell>{item.date}</TableCell>
-                                        <TableCell>{item.time}</TableCell>
-                                        <TableCell>
-                                            {item.subject_details?.full_name}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                </CardContent>
-            </Card>
+            <PageHeader
+                eyebrow="Acadêmico"
+                badge={`${SCHOOL_INFO.academicYear} · ${SCHOOL_INFO.currentTerm}`}
+                title="Atividades e Agenda"
+                description="Acompanhe avaliações, entregas de trabalhos e atividades programadas por disciplina."
+            />
+
+            {data.length === 0 ? (
+                <Card variant="institutional">
+                    <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                        Nenhuma informação encontrada na agenda.
+                    </CardContent>
+                </Card>
+            ) : (
+                <Tabs defaultValue="table">
+                    <TabsList>
+                        <TabsTrigger value="table">
+                            <TableIcon className="size-3.5" />
+                            <span>Tabela</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="calendar">
+                            <CalendarDays className="size-3.5" />
+                            <span>Calendário</span>
+                        </TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="table">
+                        <Card variant="institutional">
+                            <CardContent>
+                                <SchoolDataTable
+                                    columns={columns}
+                                    data={data}
+                                    searchPlaceholder="Buscar atividade ou disciplina..."
+                                    filterColumnId="subject"
+                                    filterLabel="Disciplina"
+                                    filterOptions={subjectOptions}
+                                    exportFilename="agenda-escolar"
+                                />
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    <TabsContent value="calendar">
+                        <AcademicCalendar
+                            entries={calendarEntries}
+                            emptyMessage="Nenhuma atividade agendada no calendário."
+                        />
+                    </TabsContent>
+                </Tabs>
+            )}
         </div>
     )
 }

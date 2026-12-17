@@ -23,13 +23,14 @@ ensure_envs false
 echo "--- Sincronizando dependências do Backend (uv) ---"
 (cd "$ROOT_DIR/api" && uv sync --locked)
 
-echo "--- Instalando dependências do Frontend (npm) ---"
-(cd "$ROOT_DIR/app" && npm install)
+echo "--- Instalando dependências do Frontend (pnpm) ---"
+(cd "$ROOT_DIR/app" && pnpm install --frozen-lockfile)
 
 ensure_db
 
 echo "--- Aplicando migrações do Django ---"
 (cd "$ROOT_DIR/api" && uv run python manage.py makemigrations && uv run python manage.py migrate)
+ensure_dev_root
 
 echo ""
 echo "Setup concluído! Execute './controller.sh start' para iniciar a aplicação."

@@ -1,25 +1,14 @@
-import { useCallback } from 'react'
 import { ROUTES } from '@/config'
-import {
-    createFakeResource,
-    createFakeResourceLoan,
-    type ResourceLoanProps,
-    type ResourceProps,
-} from '@/types/resources'
+import { MOCK_RESOURCE_LOANS, MOCK_RESOURCES } from '@/mocks/schoolData'
+import type { ResourceLoanProps, ResourceProps } from '@/types/resources'
 import { useFetchData } from './useFetchData'
 
 const EMPTY_RESOURCES: ResourceProps[] = []
 const EMPTY_LOANS: ResourceLoanProps[] = []
+const getMockResources = (): ResourceProps[] => MOCK_RESOURCES
+const getMockResourceLoans = (): ResourceLoanProps[] => MOCK_RESOURCE_LOANS
 
 export function useResources() {
-    const generateMockResources = useCallback((): ResourceProps[] => {
-        return Array.from({ length: 5 }, (_, i) => ({
-            ...createFakeResource(),
-            id: i + 1,
-            name: `Recurso mock #${i + 1}`,
-        }))
-    }, [])
-
     const {
         data: resources,
         loading,
@@ -29,20 +18,13 @@ export function useResources() {
         url: ROUTES.RESOURCES,
         initialData: EMPTY_RESOURCES,
         errorMessage: 'Não foi possível carregar os recursos.',
-        generateMockData: generateMockResources,
+        getMockData: getMockResources,
     })
 
     return { resources, loading, error, refetchResources }
 }
 
 export function useResourceLoans() {
-    const generateMockResourceLoans = useCallback((): ResourceLoanProps[] => {
-        return Array.from({ length: 5 }, (_, i) => ({
-            ...createFakeResourceLoan(),
-            id: i + 1,
-        }))
-    }, [])
-
     const {
         data: resourceLoans,
         loading,
@@ -52,7 +34,7 @@ export function useResourceLoans() {
         url: ROUTES.RESOURCE_LOANS,
         initialData: EMPTY_LOANS,
         errorMessage: 'Não foi possível carregar os empréstimos de recursos.',
-        generateMockData: generateMockResourceLoans,
+        getMockData: getMockResourceLoans,
     })
 
     return {

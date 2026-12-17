@@ -1,8 +1,5 @@
-import { faker } from '@faker-js/faker'
-import {
-    createFakeItineraryCompact,
-    type ItineraryCompactProps,
-} from './itinerary'
+import type { ItineraryCompactProps } from './itinerary'
+import type { LessonProps } from './lesson'
 
 export interface GroupProps {
     id: number
@@ -18,38 +15,13 @@ export type GroupPostProps = Omit<
     'id' | 'created_at' | 'itinerary_details'
 >
 
-export function createFakeGroup(): GroupProps {
-    return {
-        id: faker.number.int(),
-        full_name: faker.lorem.words(3),
-        short_name: faker.lorem.words(2),
-        itinerary: faker.number.int(),
-        itinerary_details: createFakeItineraryCompact(),
-        created_at: faker.date.past().toISOString(),
-    }
-}
-
-export const FakeGroup: GroupProps = createFakeGroup()
-
 export interface GroupCompactProps {
     id: number
     short_name: string
     full_name: string
 }
 
-export function createFakeGroupCompact(): GroupCompactProps {
-    return {
-        id: faker.number.int(),
-        short_name: faker.lorem.words(2),
-        full_name: faker.lorem.words(3),
-    }
-}
-
-export const FakeGroupCompact: GroupCompactProps = createFakeGroupCompact()
-
-import type { LessonProps } from './lesson'
-
 export interface DailyLessonsViewProps {
-    day: number
+    day: string | number
     lessons: (LessonProps | null)[]
 }

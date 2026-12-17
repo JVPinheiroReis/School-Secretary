@@ -1,23 +1,23 @@
 import { renderHook, waitFor } from '@testing-library/react'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '@/config'
+import { MOCK_STUDENT } from '@/mocks/schoolData'
 import api from '@/services/api'
-import { createFakeStudent, FakeStudent } from '@/types/student'
+import { createFakeStudent } from '@/testing/factories'
 import { useStudent } from './useStudent'
 
-// Mock the API service
 vi.mock('@/services/api')
 
 describe('useStudent', () => {
-    const originalNodeEnv = process.env.NODE_ENV
+    const originalUseMocks = process.env.NEXT_PUBLIC_USE_MOCKS
 
     beforeEach(() => {
-        // Reset mocks before each test
         vi.clearAllMocks()
-        process.env.NODE_ENV = originalNodeEnv // Reset NODE_ENV
+        delete process.env.NEXT_PUBLIC_USE_MOCKS
     })
 
     afterAll(() => {
-        process.env.NODE_ENV = originalNodeEnv
+        process.env.NEXT_PUBLIC_USE_MOCKS = originalUseMocks
     })
 
     it('should return initial loading state', () => {
@@ -30,7 +30,7 @@ describe('useStudent', () => {
 
     it('should fetch student data successfully', async () => {
         const mockStudent = createFakeStudent()
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: mockStudent })
+        vi.mocked(api.get).mockResolvedValueOnce({ data: mockStudent })
 
         const { result } = renderHook(() => useStudent())
 
@@ -41,21 +41,20 @@ describe('useStudent', () => {
         expect(api.get).toHaveBeenCalledWith(ROUTES.STUDENTS)
     })
 
-    it('should handle API error in development by returning FakeStudent', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return MOCK_STUDENT on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useStudent())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.data).toEqual(FakeStudent)
+        expect(result.current.data).toEqual(MOCK_STUDENT)
         expect(result.current.error).toBeNull()
     })
 
-    it('should handle API error in production by returning error message', async () => {
-        process.env.NODE_ENV = 'production'
-        ;(api.get as vi.Mock).mockRejectedValueOnce(new Error('API Error'))
+    it('should return error message on API failure when mock mode is disabled', async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(new Error('API Error'))
 
         const { result } = renderHook(() => useStudent())
 
@@ -67,15 +66,15 @@ describe('useStudent', () => {
         )
     })
 
-    it('should handle empty data in development by returning FakeStudent', async () => {
-        process.env.NODE_ENV = 'development'
-        ;(api.get as vi.Mock).mockResolvedValueOnce({ data: null })
+    it('should return MOCK_STUDENT on empty response when NEXT_PUBLIC_USE_MOCKS=true', async () => {
+        process.env.NEXT_PUBLIC_USE_MOCKS = 'true'
+        vi.mocked(api.get).mockResolvedValueOnce({ data: null })
 
         const { result } = renderHook(() => useStudent())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
 
-        expect(result.current.data).toEqual(FakeStudent)
+        expect(result.current.data).toEqual(MOCK_STUDENT)
         expect(result.current.error).toBeNull()
     })
 
@@ -83,7 +82,7 @@ describe('useStudent', () => {
         const mockStudent1 = createFakeStudent()
         const mockStudent2 = createFakeStudent()
 
-        ;(api.get as vi.Mock)
+        vi.mocked(api.get)
             .mockResolvedValueOnce({ data: mockStudent1 })
             .mockResolvedValueOnce({ data: mockStudent2 })
 

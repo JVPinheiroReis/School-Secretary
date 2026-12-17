@@ -29,6 +29,7 @@ Banco de dados (PostgreSQL via Docker):
   db reset             Recria o banco do zero (remove o volume de dados)
 
 Utilitários:
+  seed                 Popula o banco local com turmas, aulas, eventos e contas demo (idempotente)
   createsuperuser      Cria um superusuário Django (garante o banco de pé antes)
   genenvs [--force]    Gera arquivos .env a partir dos .env.example
   help                 Exibe esta ajuda

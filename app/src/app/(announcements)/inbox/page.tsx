@@ -1,7 +1,10 @@
 'use client'
 
+import { CheckCheck, Inbox } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { FullScreenError } from '@/components/FullScreenError'
 import { FullScreenLoading } from '@/components/FullScreenLoading'
+import { PageHeader } from '@/components/school/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,6 +14,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useNotification } from '@/hooks/useNotification'
 
 const notificationTypeLabels: Record<string, string> = {
@@ -21,98 +25,139 @@ const notificationTypeLabels: Record<string, string> = {
     EVENT: 'Evento',
     ASSIGNMENT: 'Trabalho',
     EXAM: 'Prova',
-    PAYMENT: 'Pagamento',
-    GENERAL: 'Geral',
+    PAYMENT: 'Financeiro',
+    GENERAL: 'Comunicado',
 }
 
-const notificationTypeColors: Record<string, string> = {
-    GRADE: 'bg-blue-500',
-    ABSENCE: 'bg-orange-500',
-    WARNING: 'bg-yellow-500',
-    SUSPENSION: 'bg-red-500',
-    EVENT: 'bg-green-500',
-    ASSIGNMENT: 'bg-purple-500',
-    EXAM: 'bg-pink-500',
-    PAYMENT: 'bg-cyan-500',
-    GENERAL: 'bg-gray-500',
+type BadgeVariant =
+    'institutional' | 'approved' | 'recovery' | 'failed' | 'info' | 'neutral'
+
+const notificationTypeVariants: Record<string, BadgeVariant> = {
+    GRADE: 'info',
+    ABSENCE: 'recovery',
+    WARNING: 'recovery',
+    SUSPENSION: 'failed',
+    EVENT: 'approved',
+    ASSIGNMENT: 'institutional',
+    EXAM: 'institutional',
+    PAYMENT: 'info',
+    GENERAL: 'neutral',
 }
 
 export default function InboxPage() {
     const { data, loading, error, markAsRead, markAllAsRead } =
         useNotification()
+    const [tab, setTab] = useState<'all' | 'unread'>('all')
+
+    const unreadCount = useMemo(
+        () => data.filter((n) => !n.read).length,
+        [data],
+    )
+
+    const visibleNotifications = useMemo(
+        () => (tab === 'unread' ? data.filter((n) => !n.read) : data),
+        [data, tab],
+    )
 
     if (loading) return <FullScreenLoading />
     if (error) return <FullScreenError error={error} />
 
-    const unreadCount = data.filter((n) => !n.read).length
-
     return (
         <div className="space-y-6">
-            <div className="flex flex-col md:flex-row justify-between items-center mb-6">
-                <div className="title-container">
-                    <h1 className="title">Caixa de Entrada</h1>
-                    <p className="text-muted-foreground">
-                        {unreadCount > 0
-                            ? `Você tem ${unreadCount} notificação${unreadCount > 1 ? 'ões' : ''} não lida${unreadCount > 1 ? 's' : ''}`
-                            : 'Todas as notificações foram lidas'}
-                    </p>
-                </div>
-                {unreadCount > 0 && (
-                    <Button onClick={markAllAsRead} variant="outline">
-                        Marcar todas como lidas
-                    </Button>
-                )}
-            </div>
+            <PageHeader
+                eyebrow="Comunicação Institucional"
+                badge={unreadCount > 0 ? `${unreadCount} não lidas` : 'Em dia'}
+                title="Caixa de Entrada"
+                description={
+                    unreadCount > 0
+                        ? `Você possui ${unreadCount} notificação${unreadCount > 1 ? 'ões' : ''} pendente${unreadCount > 1 ? 's' : ''} de leitura.`
+                        : 'Todas as notificações oficiais foram lidas.'
+                }
+                actions={
+                    unreadCount > 0 ? (
+                        <Button
+                            onClick={markAllAsRead}
+                            variant="outline"
+                            size="sm"
+                        >
+                            <CheckCheck className="size-4" strokeWidth={1.75} />
+                            <span>Marcar todas como lidas</span>
+                        </Button>
+                    ) : undefined
+                }
+            />
 
-            {data.length === 0 ? (
-                <Card>
-                    <CardContent className="py-8">
-                        <p className="text-center text-muted-foreground">
-                            Nenhuma notificação encontrada.
+            <Tabs
+                value={tab}
+                onValueChange={(value) => setTab(value as 'all' | 'unread')}
+            >
+                <TabsList>
+                    <TabsTrigger value="all">Todas ({data.length})</TabsTrigger>
+                    <TabsTrigger value="unread">
+                        Não lidas ({unreadCount})
+                    </TabsTrigger>
+                </TabsList>
+            </Tabs>
+
+            {visibleNotifications.length === 0 ? (
+                <Card variant="institutional">
+                    <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
+                        <Inbox
+                            className="size-8 text-muted-foreground/60"
+                            strokeWidth={1.5}
+                        />
+                        <p className="text-sm text-muted-foreground">
+                            {tab === 'unread'
+                                ? 'Nenhuma notificação pendente de leitura.'
+                                : 'Nenhuma notificação encontrada.'}
                         </p>
                     </CardContent>
                 </Card>
             ) : (
-                <div className="space-y-4">
-                    {data.map((notification) => (
+                <div className="space-y-3">
+                    {visibleNotifications.map((notification) => (
                         <Card
                             key={notification.id}
-                            className={`${
+                            variant="default"
+                            className={
                                 !notification.read
                                     ? 'border-l-4 border-l-primary'
-                                    : 'opacity-75'
-                            }`}
+                                    : 'opacity-80'
+                            }
                         >
-                            <CardHeader>
-                                <div className="flex justify-between items-start">
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2 mb-2">
+                            <CardHeader className="pb-2">
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                    <div className="space-y-1.5">
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <Badge
-                                                className={`${
-                                                    notificationTypeColors[
+                                                variant={
+                                                    notificationTypeVariants[
                                                         notification
                                                             .notification_type
-                                                    ] || 'bg-gray-500'
-                                                } text-white`}
+                                                    ] || 'neutral'
+                                                }
                                             >
                                                 {notificationTypeLabels[
                                                     notification
                                                         .notification_type
-                                                ] || 'Geral'}
+                                                ] || 'Comunicado'}
                                             </Badge>
                                             {!notification.read && (
-                                                <Badge variant="outline">
+                                                <Badge variant="institutional">
                                                     Nova
                                                 </Badge>
                                             )}
+                                            <span className="text-xs text-muted-foreground tabular-nums">
+                                                {new Date(
+                                                    notification.created_at,
+                                                ).toLocaleString('pt-BR')}
+                                            </span>
                                         </div>
-                                        <CardTitle className="text-lg">
+                                        <CardTitle className="text-base">
                                             {notification.title}
                                         </CardTitle>
-                                        <CardDescription>
-                                            {new Date(
-                                                notification.created_at,
-                                            ).toLocaleString('pt-BR')}
+                                        <CardDescription className="sr-only">
+                                            Comunicado escolar
                                         </CardDescription>
                                     </div>
                                     {!notification.read && (
@@ -121,7 +166,7 @@ export default function InboxPage() {
                                                 markAsRead(notification.id)
                                             }
                                             variant="ghost"
-                                            size="sm"
+                                            size="xs"
                                         >
                                             Marcar como lida
                                         </Button>
@@ -129,7 +174,7 @@ export default function InboxPage() {
                                 </div>
                             </CardHeader>
                             <CardContent>
-                                <p className="text-sm whitespace-pre-wrap break-words">
+                                <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground/90">
                                     {notification.message}
                                 </p>
                             </CardContent>

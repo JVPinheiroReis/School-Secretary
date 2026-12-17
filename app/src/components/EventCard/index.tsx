@@ -1,5 +1,6 @@
 import { Calendar, Clock, MapPin } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
     Card,
     CardContent,
@@ -16,57 +17,76 @@ interface EventCardProps {
 
 export function EventCard({ event, onClick }: EventCardProps) {
     return (
-        <Card className="w-full max-w-md shadow-md rounded-2xl">
+        <Card variant="institutional" className="w-full">
             <CardHeader>
-                <CardTitle className="text-xl font-bold">
-                    {event.title}
-                </CardTitle>
-                {event.start_date && (
-                    <Badge variant="secondary" className="w-fit mt-2">
-                        {event.start_date}
-                        {event.end_date ? ` — ${event.end_date}` : ''}
-                    </Badge>
-                )}
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                    <CardTitle className="font-serif text-lg">
+                        {event.title}
+                    </CardTitle>
+                    {event.start_date && (
+                        <Badge variant="institutional" className="tabular-nums">
+                            {event.start_date}
+                            {event.end_date ? ` — ${event.end_date}` : ''}
+                        </Badge>
+                    )}
+                </div>
             </CardHeader>
-            <CardContent className="space-y-2">
-                {event.start_date && (
-                    <div className="flex items-center text-sm text-muted-foreground">
-                        <Calendar className="w-4 h-4 mr-2" />
-                        {event.start_date}
-                        {event.end_date && ` - ${event.end_date}`}
-                    </div>
-                )}
+            <CardContent className="space-y-2.5">
+                <div className="space-y-1.5 text-xs text-muted-foreground">
+                    {event.start_date && (
+                        <div className="flex items-center gap-2 tabular-nums">
+                            <Calendar
+                                className="size-3.5 shrink-0 text-primary"
+                                strokeWidth={1.75}
+                            />
+                            <span>
+                                {event.start_date}
+                                {event.end_date && ` - ${event.end_date}`}
+                            </span>
+                        </div>
+                    )}
 
-                {(event.start_time || event.end_time) && (
-                    <div className="flex items-center text-sm text-muted-foreground">
-                        <Clock className="w-4 h-4 mr-2" />
-                        {event.start_time}
-                        {event.end_time && ` - ${event.end_time}`}
-                    </div>
-                )}
+                    {(event.start_time || event.end_time) && (
+                        <div className="flex items-center gap-2 tabular-nums">
+                            <Clock
+                                className="size-3.5 shrink-0 text-primary"
+                                strokeWidth={1.75}
+                            />
+                            <span>
+                                {event.start_time}
+                                {event.end_time && ` - ${event.end_time}`}
+                            </span>
+                        </div>
+                    )}
 
-                {event.location && (
-                    <div className="flex items-center text-sm text-muted-foreground">
-                        <MapPin className="w-4 h-4 mr-2" />
-                        {event.location}
-                    </div>
-                )}
+                    {event.location && (
+                        <div className="flex items-center gap-2">
+                            <MapPin
+                                className="size-3.5 shrink-0 text-primary"
+                                strokeWidth={1.75}
+                            />
+                            <span>{event.location}</span>
+                        </div>
+                    )}
+                </div>
 
                 {event.description && (
-                    <p className="text-sm mt-2 text-foreground/80">
+                    <p className="pt-1 text-sm leading-relaxed text-foreground/85">
                         {event.description}
                     </p>
                 )}
             </CardContent>
-            <CardFooter className="flex justify-end">
-                <button
-                    type="button"
-                    onClick={() => onClick?.(event)}
-                    className="px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition"
-                >
-                    Ver detalhes
-                </button>
-            </CardFooter>
+            {onClick && (
+                <CardFooter className="flex justify-end">
+                    <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => onClick(event)}
+                    >
+                        Ver detalhes
+                    </Button>
+                </CardFooter>
+            )}
         </Card>
     )
 }

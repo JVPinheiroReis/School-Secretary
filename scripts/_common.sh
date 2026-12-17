@@ -172,7 +172,23 @@ ensure_api_deps() {
 
 ensure_app_deps() {
     if [ ! -d "$ROOT_DIR/app/node_modules" ]; then
-        echo "--- Instalando dependências do Frontend (npm) ---"
-        (cd "$ROOT_DIR/app" && npm install)
+        echo "--- Instalando dependências do Frontend (pnpm) ---"
+        (cd "$ROOT_DIR/app" && pnpm install --frozen-lockfile)
     fi
+}
+
+get_env_value() {
+    local file="$1"
+    local key="$2"
+    local fallback="$3"
+    local value=""
+    if [ -f "$file" ]; then
+        value=$(grep -E "^${key}=" "$file" | tail -n 1 | cut -d '=' -f 2- | tr -d '"\r')
+    fi
+    echo "${value:-$fallback}"
+}
+
+ensure_dev_root() {
+    echo "--- Garantindo usuário root padrão de desenvolvimento ---"
+    (cd "$ROOT_DIR/api" && uv run python manage.py ensure_dev_root)
 }

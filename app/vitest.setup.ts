@@ -5,7 +5,15 @@ vi.mock("next/navigation", () => ({
     useRouter: () => ({
         push: vi.fn(),
     }),
+    usePathname: () => "/dashboard",
 }));
+
+class ResizeObserverMock {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+global.ResizeObserver = ResizeObserverMock;
 
 vi.mock("axios", () => ({
     default: {

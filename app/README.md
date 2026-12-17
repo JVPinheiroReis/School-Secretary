@@ -1,6 +1,6 @@
 # Documentação do Frontend (`app/`)
 
-Interface web construída com **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS 4** e componentes **Radix UI**.
+Interface web construída com **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS 4**, primitivos **Radix UI / shadcn/ui**, **TanStack Table**, **React Hook Form + Zod**, **Schedule-X**, **Recharts 3** e **cmdk**.
 
 ---
 
@@ -13,12 +13,16 @@ app/src/
 │   ├── (announcements)/ # Mural de avisos, agenda, eventos, aulas e notificações
 │   ├── (marketing)/    # Páginas institucionais (/about)
 │   └── healthcheck/    # Endpoint de verificação de saúde do container
-├── components/         # Componentes visuais reutilizáveis e UI (Radix/Tailwind)
+├── components/         # Componentes visuais reutilizáveis
+│   ├── ui/             # Primitivos shadcn/ui customizados com variantes institucionais
+│   └── school/         # Blocos de domínio escolar (DataTable, Calendário, KPIs, Documentos, Ctrl+K)
 ├── contexts/           # Contextos globais React (ex.: UserContext)
 ├── hooks/              # Custom hooks para consumo de dados da API
-├── lib/                # Utilitários de estilização (clsx / tailwind-merge)
+├── lib/                # Identidade institucional (school.ts), formatadores BR (formatters.ts) e utilitários (utils.ts)
+├── mocks/              # Modo demo offline opt-in (NEXT_PUBLIC_USE_MOCKS=true) sem Faker
 ├── services/           # Cliente HTTP Axios (api.ts) e serviços de autenticação
-├── types/              # Definições de tipos e interfaces TypeScript
+├── testing/            # Factories @faker-js/faker exclusivas para testes unitários (factories.ts)
+├── types/              # Definições puras de tipos e enums TypeScript (sem código de runtime)
 ├── utils/              # Funções utilitárias (ex.: download de arquivos/PDFs)
 ├── config.ts           # Centralização das URLs da API e rotas de navegação
 └── proxy.ts            # Proteção de rotas privadas e redirecionamento de sessão (Next.js 16)
@@ -28,7 +32,7 @@ app/src/
 
 ## 2. Páginas da Aplicação
 
-Em execução local (`npm run dev`), o frontend responde em `http://localhost:3000/` e se comunica diretamente com o backend em `http://localhost:8000/`.
+Em execução local (`pnpm run dev`), o frontend responde em `http://localhost:3000/` e se comunica diretamente com o backend em `http://localhost:8000/`.
 
 | Rota | Arquivo Principal | Acesso | Descrição |
 | :--- | :--- | :--- | :--- |
@@ -72,6 +76,11 @@ O frontend possui rotas internas de servidor para intermediar a autenticação c
 3. **Custom Hooks ([`src/hooks/`](./src/hooks/))**:
    - A busca de dados nas páginas e componentes é encapsulada em hooks dedicados (`useStudent`, `useEvent`, `useAgenda`, `useGroup`, `useProfessor`, `useResource`, `useNotification`, `useWeeklyLessonPlan`, etc.).
 
+4. **Mocks, Modo Offline e Factories de Teste**:
+   - **Padrão (`NEXT_PUBLIC_USE_MOCKS=false`)**: os hooks consomem diretamente a API Django e refletem estados vazios e erros reais. Para desenvolvimento local com dados realistas, prefira popular o banco com `./controller.sh seed`.
+   - **Modo demo offline (`NEXT_PUBLIC_USE_MOCKS=true` em `app/.env`)**: quando ativado explicitamente, os hooks retornam dados determinísticos em português de [`src/mocks/schoolData.ts`](./src/mocks/schoolData.ts) (sem `@faker-js/faker`), permitindo trabalhar no frontend mesmo sem o backend em execução.
+   - **Tipos puros vs. Factories**: arquivos em [`src/types/`](./src/types/) contêm apenas interfaces e enums puros (sem imports de `@faker-js/faker`). Factories aleatórias para testes unitários ficam isoladas em [`src/testing/factories.ts`](./src/testing/factories.ts).
+
 ---
 
 ## 5. Scripts Disponíveis (`package.json`)
@@ -80,11 +89,11 @@ Execute a partir do diretório `app/`:
 
 | Comando | Descrição |
 | :--- | :--- |
-| `npm run dev` | Inicia o servidor de desenvolvimento do Next.js na porta `3000`. |
-| `npm run build` | Compila a aplicação para produção. |
-| `npm run start` | Inicia o servidor Next.js em modo de produção (após `build`). |
-| `npm run test` | Executa checagem de tipos (`tsc`), correção automática de formatação/lint (`biome check --write`) e testes unitários (`vitest`). |
-| `npm run test:coverage` | Executa toda a suíte de validação com relatório de cobertura de código (`@vitest/coverage-v8`). |
-| `npm run typecheck` | Valida a tipagem TypeScript sem emitir arquivos (`tsc --noEmit`). |
-| `npm run check` | Verifica formatação e regras de lint em `src/` com **Biome**. |
-| `npm run check:write` | Corrige automaticamente formatação e lint em `src/` com **Biome**. |
+| `pnpm run dev` | Inicia o servidor de desenvolvimento do Next.js na porta `3000`. |
+| `pnpm run build` | Compila a aplicação para produção. |
+| `pnpm run start` | Inicia o servidor Next.js em modo de produção (após `build`). |
+| `pnpm run test` | Executa checagem de tipos (`tsc`), correção automática de formatação/lint (`biome check --write`) e testes unitários (`vitest`). |
+| `pnpm run test:coverage` | Executa toda a suíte de validação com relatório de cobertura de código (`@vitest/coverage-v8`). |
+| `pnpm run typecheck` | Valida a tipagem TypeScript sem emitir arquivos (`tsc --noEmit`). |
+| `pnpm run check` | Verifica formatação e regras de lint em `src/` com **Biome**. |
+| `pnpm run check:write` | Corrige automaticamente formatação e lint em `src/` com **Biome**. |

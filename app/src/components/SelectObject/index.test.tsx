@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { createFakeSelectOption } from '@/types/routeObject'
+import { createFakeSelectOption } from '@/testing/factories'
 import SelectObject from './index'
 
 const mockOptions = [createFakeSelectOption(), createFakeSelectOption()]
