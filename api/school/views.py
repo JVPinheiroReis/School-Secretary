@@ -32,11 +32,14 @@ from .models import (
     Lesson,
     Notification,
     NotificationPreference,
+    ParentMeetingSlot,
     Professor,
     Room,
     RoomReservation,
     SchoolRecord,
     Subject,
+    SupportTicket,
+    SupportTicketMessage,
     WeeklyLessonPlan,
 )
 from .serializers import (
@@ -50,11 +53,14 @@ from .serializers import (
     LessonSerializer,
     NotificationPreferenceSerializer,
     NotificationSerializer,
+    ParentMeetingSlotSerializer,
     ProfessorSerializer,
     RoomReservationSerializer,
     RoomSerializer,
     SchoolRecordSerializer,
     SubjectSerializer,
+    SupportTicketMessageSerializer,
+    SupportTicketSerializer,
     WeeklyLessonPlanSerializer,
 )
 
@@ -836,3 +842,140 @@ def global_search(request):
             )
 
     return Response(results)
+
+
+class ParentMeetingSlotViewSet(viewsets.ModelViewSet):
+    queryset = (
+        ParentMeetingSlot.objects.select_related("host", "booked_by", "student")
+        .all()
+        .order_by("date", "start_time")
+    )
+    serializer_class = ParentMeetingSlotSerializer
+
+    def get_permissions(self):
+        if self.action in ["list", "retrieve", "book", "cancel"]:
+            self.permission_classes = [IsAuthenticated]
+        else:
+            self.permission_classes = [IsProfessor]
+        return super().get_permissions()
+
+    def perform_create(self, serializer):
+        serializer.save(host=self.request.user, status="AVAILABLE")
+
+    @action(detail=True, methods=["post"], url_path="book")
+    def book(self, request, pk=None):
+        slot = self.get_object()
+        if slot.status != "AVAILABLE":
+            return Response(
+                {"error": "This meeting slot is no longer available."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        student = None
+        if getattr(request.user, "role", None) == "GUARDIAN":
+            guardian = getattr(request.user, "guardian_profile", None)
+            student = guardian.student if guardian else None
+        elif request.data.get("student_id"):
+            student = Student.objects.filter(id=request.data.get("student_id")).first()
+
+        slot.booked_by = request.user
+        slot.student = student
+        slot.topic = str(request.data.get("topic", "")).strip()
+        slot.status = "BOOKED"
+        slot.save(update_fields=["booked_by", "student", "topic", "status"])
+        return Response(self.get_serializer(slot).data)
+
+    @action(detail=True, methods=["post"], url_path="cancel")
+    def cancel(self, request, pk=None):
+        slot = self.get_object()
+        is_allowed = (
+            request.user.is_staff
+            or request.user.is_superuser
+            or slot.host_id == request.user.id
+            or slot.booked_by_id == request.user.id
+        )
+        if not is_allowed:
+            raise PermissionDenied("You cannot cancel this meeting reservation.")
+        slot.booked_by = None
+        slot.student = None
+        slot.topic = ""
+        slot.status = "AVAILABLE"
+        slot.save(update_fields=["booked_by", "student", "topic", "status"])
+        return Response(self.get_serializer(slot).data)
+
+
+class SupportTicketViewSet(viewsets.ModelViewSet):
+    queryset = (
+        SupportTicket.objects.select_related("requester", "student")
+        .prefetch_related("messages__sender")
+        .all()
+        .order_by("-updated_at")
+    )
+    serializer_class = SupportTicketSerializer
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["protocol", "subject", "requester__name", "status", "category"]
+
+    def get_permissions(self):
+        if self.action in ["update_status", "destroy"]:
+            self.permission_classes = [IsStaff]
+        else:
+            self.permission_classes = [IsAuthenticated]
+        return super().get_permissions()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            return qs
+        return qs.filter(requester=user)
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        student = serializer.validated_data.get("student")
+        if student is None:
+            if getattr(user, "role", None) == "STUDENT":
+                student = getattr(user, "student_profile", None)
+            elif getattr(user, "role", None) == "GUARDIAN":
+                guardian = getattr(user, "guardian_profile", None)
+                student = guardian.student if guardian else None
+        ticket = serializer.save(requester=user, student=student)
+        initial_body = str(self.request.data.get("message", "")).strip()
+        if initial_body:
+            SupportTicketMessage.objects.create(
+                ticket=ticket, sender=user, body=initial_body
+            )
+
+    @action(detail=True, methods=["post"], url_path="reply")
+    def reply(self, request, pk=None):
+        ticket = self.get_object()
+        body = str(request.data.get("body", "")).strip()
+        if not body:
+            return Response(
+                {"error": "Message body is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        msg = SupportTicketMessage.objects.create(
+            ticket=ticket, sender=request.user, body=body
+        )
+        if request.user.is_staff or request.user.is_superuser:
+            if ticket.status == "OPEN":
+                ticket.status = "IN_PROGRESS"
+                ticket.save(update_fields=["status", "updated_at"])
+        else:
+            ticket.save(update_fields=["updated_at"])
+        return Response(
+            SupportTicketMessageSerializer(msg).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=True, methods=["post"], url_path="update-status")
+    def update_status(self, request, pk=None):
+        ticket = self.get_object()
+        new_status = str(request.data.get("status", "")).upper()
+        if new_status not in ("OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"):
+            return Response(
+                {"error": "Invalid ticket status."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ticket.status = new_status
+        ticket.save(update_fields=["status", "updated_at"])
+        return Response(self.get_serializer(ticket).data)

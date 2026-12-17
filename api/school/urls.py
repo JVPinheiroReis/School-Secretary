@@ -11,11 +11,13 @@ from .views import (
     ItineraryViewSet,
     LessonViewSet,
     NotificationViewSet,
+    ParentMeetingSlotViewSet,
     ProfessorViewSet,
     RoomReservationViewSet,
     RoomViewSet,
     SchoolRecordViewSet,
     SubjectViewSet,
+    SupportTicketViewSet,
     WeeklyLessonPlanViewSet,
     global_search,
 )
@@ -42,6 +44,8 @@ router.register(
     r"room-reservations", RoomReservationViewSet, basename="room-reservation"
 )
 router.register(r"notifications", NotificationViewSet, basename="notification")
+router.register(r"meeting-slots", ParentMeetingSlotViewSet, basename="meeting-slot")
+router.register(r"tickets", SupportTicketViewSet, basename="support-ticket")
 
 urlpatterns = [
     path("global-search/", global_search, name="global-search"),

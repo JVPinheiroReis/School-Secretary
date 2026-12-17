@@ -150,6 +150,21 @@ export const ROUTE_CATALOG: Record<string, RouteMeta> = {
         href: NAVIGATION.ENROLLMENTS,
         blockedRoles: [UserRole.PROFESSOR],
     },
+    [NAVIGATION.MEETINGS]: {
+        title: 'Reuniões de Pais',
+        section: 'Comunicação',
+        description:
+            'Agendamento de atendimento individual com professores e coordenação',
+        href: NAVIGATION.MEETINGS,
+        blockedRoles: [UserRole.STUDENT],
+    },
+    [NAVIGATION.TICKETS]: {
+        title: 'Chamados à Secretaria',
+        section: 'Comunicação',
+        description:
+            'Protocolo interno para solicitações de documentos e dúvidas',
+        href: NAVIGATION.TICKETS,
+    },
     [NAVIGATION.AUDIT]: {
         title: 'Trilha de Auditoria',
         section: 'Administração',

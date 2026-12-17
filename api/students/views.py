@@ -1,7 +1,9 @@
 import csv
+import hashlib
 import io
 import uuid
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
@@ -9,7 +11,7 @@ from django.utils import timezone
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from school.models import Group
 from school.scope import (
@@ -30,11 +32,13 @@ from utils.reports import (
 from utils.subject_utils import get_subject_names
 
 from .models import (
+    AbsenceJustification,
     Contract,
     Enrollment,
     EnrollmentDocument,
     Grade,
     Guardian,
+    IssuedDeclaration,
     Presence,
     Student,
     Suspension,
@@ -42,11 +46,13 @@ from .models import (
     Warning,
 )
 from .serializers import (
+    AbsenceJustificationSerializer,
     ContractSerializer,
     EnrollmentDocumentSerializer,
     EnrollmentSerializer,
     GradeSerializer,
     GuardianSerializer,
+    IssuedDeclarationSerializer,
     PresenceSerializer,
     StudentSerializer,
     SuspensionSerializer,
@@ -981,3 +987,214 @@ class EnrollmentDocumentViewSet(viewsets.ModelViewSet):
                 serializer.save()
                 return
         raise PermissionDenied("Not authorized to upload documents for this enrollment.")
+
+
+class AbsenceJustificationViewSet(viewsets.ModelViewSet):
+    queryset = (
+        AbsenceJustification.objects.select_related("student", "reviewed_by")
+        .all()
+        .order_by("-created_at")
+    )
+    serializer_class = AbsenceJustificationSerializer
+
+    def get_permissions(self):
+        if self.action in ["approve", "reject", "destroy"]:
+            self.permission_classes = [IsStaff]
+        else:
+            self.permission_classes = [IsAuthenticated]
+        return super().get_permissions()
+
+    def get_queryset(self):
+        return _filter_student_related_queryset(
+            super().get_queryset(), self.request.user, allow_professor=True
+        )
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        student = serializer.validated_data["student"]
+        if user.is_staff or user.is_superuser:
+            serializer.save()
+            return
+        role = getattr(user, "role", None)
+        if role == "STUDENT" and student.user_id == user.id:
+            serializer.save()
+            return
+        if role == "GUARDIAN":
+            guardian = getattr(user, "guardian_profile", None)
+            if guardian and guardian.student_id == student.id:
+                serializer.save()
+                return
+        raise PermissionDenied("You can only submit justifications for your own student.")
+
+    @action(detail=True, methods=["post"], url_path="approve")
+    def approve(self, request, pk=None):
+        justification = self.get_object()
+        justification.status = "APPROVED"
+        justification.reviewed_by = request.user
+        justification.review_notes = str(request.data.get("review_notes", "")).strip()
+        justification.save(update_fields=["status", "reviewed_by", "review_notes"])
+
+        # Excuse the absence for that student & date
+        Presence.objects.update_or_create(
+            student=justification.student,
+            date=justification.date,
+            defaults={"presence": True},
+        )
+        return Response(self.get_serializer(justification).data)
+
+    @action(detail=True, methods=["post"], url_path="reject")
+    def reject(self, request, pk=None):
+        justification = self.get_object()
+        justification.status = "REJECTED"
+        justification.reviewed_by = request.user
+        justification.review_notes = str(request.data.get("review_notes", "")).strip()
+        justification.save(update_fields=["status", "reviewed_by", "review_notes"])
+        return Response(self.get_serializer(justification).data)
+
+
+class IssuedDeclarationViewSet(viewsets.ModelViewSet):
+    queryset = (
+        IssuedDeclaration.objects.select_related("student", "student__group", "issued_by")
+        .all()
+        .order_by("-issued_at")
+    )
+    serializer_class = IssuedDeclarationSerializer
+
+    def get_permissions(self):
+        if self.action == "verify":
+            self.permission_classes = [AllowAny]
+        elif self.action in ["list", "retrieve", "create", "download"]:
+            self.permission_classes = [IsAuthenticated]
+        else:
+            self.permission_classes = [IsStaff]
+        return super().get_permissions()
+
+    def get_queryset(self):
+        if self.action == "verify":
+            return super().get_queryset()
+        return _filter_student_related_queryset(
+            super().get_queryset(), self.request.user, allow_professor=True
+        )
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        student = serializer.validated_data["student"]
+        role = getattr(user, "role", None)
+        allowed = user.is_staff or user.is_superuser
+        if role == "STUDENT" and student.user_id == user.id:
+            allowed = True
+        elif role == "GUARDIAN":
+            guardian = getattr(user, "guardian_profile", None)
+            if guardian and guardian.student_id == student.id:
+                allowed = True
+        if not allowed:
+            raise PermissionDenied("Not authorized to issue declarations for this student.")
+
+        decl_type = serializer.validated_data["declaration_type"]
+        year = timezone.localdate().year
+        raw = f"{student.id}:{decl_type}:{timezone.now().isoformat()}:{uuid.uuid4().hex}"
+        verification_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+
+        total_days = Presence.objects.filter(student=student, date__year=year).count()
+        presences = Presence.objects.filter(
+            student=student, date__year=year, presence=True
+        ).count()
+        attendance_pct = round((presences / total_days) * 100, 1) if total_days > 0 else 100.0
+        unpaid_count = Tuition.objects.filter(
+            student=student, reference_month__year=year
+        ).exclude(status="PAID").count()
+
+        metadata = {
+            "year": year,
+            "group": student.group.full_name if student.group else "Sem turma",
+            "attendance_rate": attendance_pct,
+            "total_days": total_days,
+            "financial_clear": unpaid_count == 0,
+        }
+        serializer.save(
+            verification_hash=verification_hash,
+            issued_by=user,
+            metadata=metadata,
+        )
+
+    @action(detail=True, methods=["get"], url_path="download")
+    def download(self, request, pk=None):
+        declaration = self.get_object()
+        student = declaration.student
+        meta = declaration.metadata or {}
+        year = meta.get("year", timezone.localdate().year)
+        group_name = meta.get("group") or (student.group.full_name if student.group else "Turma Regular")
+
+        if declaration.declaration_type == "ATTENDANCE":
+            title = "Declaração de Frequência Escolar"
+            body_text = (
+                f"Declaramos para os devidos fins que o(a) estudante {student.full_name}, "
+                f"matrícula nº {student.registration_number}, regularmente matriculado(a) na turma {group_name}, "
+                f"apresenta frequência escolar de {meta.get('attendance_rate', 100)}% no ano letivo de {year}."
+            )
+        elif declaration.declaration_type == "ANNUAL_CLEARANCE":
+            title = "Declaração de Quitação Anual de Débitos"
+            status_text = (
+                "encontra-se em situação de plena quitação financeira"
+                if meta.get("financial_clear", True)
+                else "possui parcelas pendentes em acompanhamento pela secretaria"
+            )
+            body_text = (
+                f"Declaramos para os fins da Lei nº 12.007/2009 que o(a) estudante {student.full_name}, "
+                f"matrícula nº {student.registration_number}, {status_text} referente ao ano letivo de {year}."
+            )
+        else:
+            title = "Declaração de Matrícula"
+            body_text = (
+                f"Declaramos para os devidos fins que {student.full_name}, matrícula nº {student.registration_number}, "
+                f"encontra-se regularmente matriculado(a) nesta instituição de ensino na turma {group_name} "
+                f"no ano letivo de {year}."
+            )
+
+        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:3000").rstrip("/")
+        verify_url = f"{frontend_url}/verify/{declaration.verification_hash}"
+        qr_data_uri = generate_qr_svg_data_uri(verify_url)
+
+        return pdfgen(
+            "official_declaration.html",
+            {
+                "declaration": declaration,
+                "student": student,
+                "title": title,
+                "body_text": body_text,
+                "issued_at": declaration.issued_at,
+                "verify_url": verify_url,
+                "qr_data_uri": qr_data_uri,
+            },
+            f"Declaracao_{declaration.declaration_type}_{declaration.verification_hash[:8]}.pdf",
+        )
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path=r"verify/(?P<verification_hash>[a-fA-F0-9]+)",
+        permission_classes=[AllowAny],
+    )
+    def verify(self, request, verification_hash=None):
+        declaration = (
+            IssuedDeclaration.objects.select_related("student", "student__group")
+            .filter(verification_hash=verification_hash)
+            .first()
+        )
+        if not declaration:
+            return Response(
+                {"valid": False, "error": "Document not found or invalid verification hash."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            {
+                "valid": True,
+                "declaration_type": declaration.declaration_type,
+                "student_name": declaration.student.full_name,
+                "registration_number": declaration.student.registration_number,
+                "group": declaration.student.group.full_name if declaration.student.group else None,
+                "issued_at": declaration.issued_at.isoformat(),
+                "verification_hash": declaration.verification_hash,
+                "metadata": declaration.metadata,
+            }
+        )

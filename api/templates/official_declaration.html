@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }} - {{ student.full_name }}</title>
+    <style>
+        body { font-family: Helvetica, Arial, sans-serif; color: #1e293b; font-size: 12px; margin: 28px; }
+        .header { border-bottom: 2px solid #1e3a6d; padding-bottom: 12px; margin-bottom: 24px; }
+        .school { font-size: 18px; font-weight: bold; color: #1e3a6d; margin: 0; }
+        .doc-title { font-size: 16px; font-weight: bold; text-align: center; margin: 20px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+        .content { font-size: 13px; line-height: 1.7; text-align: justify; margin: 18px 0; }
+        .verify-box { border: 1px solid #cbd5e1; padding: 12px; margin-top: 28px; }
+        .verify-box table { width: 100%; }
+        .verify-code { font-family: Courier, monospace; font-size: 10px; color: #334155; }
+        .footer { margin-top: 24px; font-size: 10px; color: #64748b; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <p class="school">Colégio Exemplo — Secretaria Escolar</p>
+        <p style="font-size: 10px; color: #64748b; margin: 4px 0 0 0;">Rua das Escolas, 123 — Centro · secretaria@colegioexemplo.edu.br</p>
+    </div>
+
+    <div class="doc-title">{{ title }}</div>
+
+    <p class="content">{{ body_text }}</p>
+
+    <p style="margin-top: 24px;">Emitido eletronicamente em {{ issued_at|date:"d/m/Y H:i" }}.</p>
+
+    <div class="verify-box">
+        <table>
+            <tr>
+                <td style="width: 110px; vertical-align: middle;">
+                    <img src="{{ qr_data_uri }}" width="96" height="96" alt="QR Code de validação" />
+                </td>
+                <td style="vertical-align: middle; padding-left: 12px;">
+                    <p style="margin: 0 0 6px 0; font-weight: bold; color: #1e3a6d;">Validação de Autenticidade</p>
+                    <p style="margin: 0 0 6px 0; font-size: 11px;">
+                        A autenticidade desta declaração pode ser confirmada em:<br/>
+                        <strong>{{ verify_url }}</strong>
+                    </p>
+                    <p class="verify-code" style="margin: 0;">Código Hash: {{ declaration.verification_hash }}</p>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="footer">
+        Documento gerado digitalmente pelo sistema School Secretary. Dispensada assinatura física mediante validação eletrônica.
+    </div>
+</body>
+</html>

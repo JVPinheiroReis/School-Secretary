@@ -1,11 +1,13 @@
 from rest_framework import routers
 
 from .views import (
+    AbsenceJustificationViewSet,
     ContractViewSet,
     EnrollmentDocumentViewSet,
     EnrollmentViewSet,
     GradeViewSet,
     GuardianViewSet,
+    IssuedDeclarationViewSet,
     PresenceViewSet,
     StudentViewSet,
     SuspensionViewSet,
@@ -26,6 +28,16 @@ router.register(
     r"enrollment-documents",
     EnrollmentDocumentViewSet,
     basename="enrollment-documents",
+)
+router.register(
+    r"absence-justifications",
+    AbsenceJustificationViewSet,
+    basename="absence-justifications",
+)
+router.register(
+    r"declarations",
+    IssuedDeclarationViewSet,
+    basename="declarations",
 )
 router.register(r"", StudentViewSet, basename="students")
 

@@ -6,11 +6,13 @@ from school.models import (
 from school.serializers import GroupCompactSerializer, SubjectCompactSerializer
 
 from .models import (
+    AbsenceJustification,
     Contract,
     Enrollment,
     EnrollmentDocument,
     Grade,
     Guardian,
+    IssuedDeclaration,
     Presence,
     Student,
     Suspension,
@@ -118,6 +120,26 @@ class EnrollmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Enrollment
         fields = "__all__"
+
+
+class AbsenceJustificationSerializer(serializers.ModelSerializer):
+    student_details = StudentCompactSerializer(source="student", read_only=True)
+    reviewed_by_name = serializers.CharField(source="reviewed_by.name", read_only=True)
+
+    class Meta:
+        model = AbsenceJustification
+        fields = "__all__"
+        read_only_fields = ["status", "reviewed_by", "review_notes"]
+
+
+class IssuedDeclarationSerializer(serializers.ModelSerializer):
+    student_details = StudentCompactSerializer(source="student", read_only=True)
+    issued_by_name = serializers.CharField(source="issued_by.name", read_only=True)
+
+    class Meta:
+        model = IssuedDeclaration
+        fields = "__all__"
+        read_only_fields = ["verification_hash", "issued_by", "issued_at", "metadata"]
 
 
 class StudentSerializer(serializers.ModelSerializer):

@@ -4,7 +4,9 @@ import {
     AlertOctagon,
     BookOpenCheck,
     CalendarCheck2,
+    FileBadge2,
     FileDown,
+    FileUp,
     Plus,
     ShieldAlert,
     Trash2,
@@ -13,6 +15,10 @@ import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import {
+    AbsenceJustificationsPanel,
+    OfficialDeclarationsPanel,
+} from '@/components/academic/JustificationsAndDeclarationsPanels'
 import { FullScreenError } from '@/components/FullScreenError'
 import { FullScreenLoading } from '@/components/FullScreenLoading'
 import { GradesTableCard } from '@/components/GradesTableCard'
@@ -549,6 +555,23 @@ function AcademicRecordContent() {
                                 />
                                 <span>Ocorrências ({totalOccurrences})</span>
                             </TabsTrigger>
+                            <TabsTrigger
+                                value="justifications"
+                                className="gap-1.5"
+                            >
+                                <FileUp className="size-4" strokeWidth={1.75} />
+                                <span>Justificativas</span>
+                            </TabsTrigger>
+                            <TabsTrigger
+                                value="declarations"
+                                className="gap-1.5"
+                            >
+                                <FileBadge2
+                                    className="size-4"
+                                    strokeWidth={1.75}
+                                />
+                                <span>Declarações QR</span>
+                            </TabsTrigger>
                         </TabsList>
 
                         <TabsContent value="grades">
@@ -862,6 +885,19 @@ function AcademicRecordContent() {
                                     )}
                                 </CardContent>
                             </Card>
+                        </TabsContent>
+
+                        <TabsContent value="justifications">
+                            <AbsenceJustificationsPanel
+                                studentId={resolvedStudentId}
+                                onUpdated={() => void refetchReport()}
+                            />
+                        </TabsContent>
+
+                        <TabsContent value="declarations">
+                            <OfficialDeclarationsPanel
+                                studentId={resolvedStudentId}
+                            />
                         </TabsContent>
                     </Tabs>
                 </>

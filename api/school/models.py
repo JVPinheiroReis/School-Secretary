@@ -654,3 +654,153 @@ class NotificationPreference(models.Model):
 
     def __str__(self):
         return f"Preferences - {self.user.email}"
+
+
+MEETING_STATUS_CHOICES = [
+    ("AVAILABLE", "Available"),
+    ("BOOKED", "Booked"),
+    ("CANCELLED", "Cancelled"),
+]
+
+
+class ParentMeetingSlot(models.Model):
+    from django.conf import settings
+
+    host = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Host",
+        related_name="hosted_meeting_slots",
+    )
+    date = models.DateField(verbose_name="Date")
+    start_time = models.TimeField(verbose_name="Start time")
+    end_time = models.TimeField(verbose_name="End time")
+    location = models.CharField(
+        verbose_name="Location", max_length=200, default="Sala da Coordenação"
+    )
+    booked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Booked by",
+        related_name="booked_meeting_slots",
+    )
+    student = models.ForeignKey(
+        "students.Student",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Student",
+        related_name="parent_meetings",
+    )
+    topic = models.TextField(verbose_name="Topic", blank=True, default="")
+    status = models.CharField(
+        verbose_name="Status",
+        max_length=20,
+        choices=MEETING_STATUS_CHOICES,
+        default="AVAILABLE",
+    )
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Parent Meeting Slot"
+        verbose_name_plural = "Parent Meeting Slots"
+        ordering = ["date", "start_time"]
+
+    def __str__(self):
+        return f"Meeting ({self.date} {self.start_time}) - {self.host.name}"
+
+
+TICKET_CATEGORY_CHOICES = [
+    ("DOCUMENT", "Document Request"),
+    ("FINANCIAL", "Financial"),
+    ("ACADEMIC", "Academic"),
+    ("OTHER", "Other"),
+]
+
+TICKET_STATUS_CHOICES = [
+    ("OPEN", "Open"),
+    ("IN_PROGRESS", "In Progress"),
+    ("RESOLVED", "Resolved"),
+    ("CLOSED", "Closed"),
+]
+
+
+class SupportTicket(models.Model):
+    from django.conf import settings
+
+    protocol = models.CharField(
+        verbose_name="Protocol", max_length=32, unique=True, blank=True
+    )
+    requester = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Requester",
+        related_name="support_tickets",
+    )
+    student = models.ForeignKey(
+        "students.Student",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Student",
+        related_name="support_tickets",
+    )
+    category = models.CharField(
+        verbose_name="Category",
+        max_length=20,
+        choices=TICKET_CATEGORY_CHOICES,
+        default="DOCUMENT",
+    )
+    subject = models.CharField(verbose_name="Subject", max_length=200)
+    status = models.CharField(
+        verbose_name="Status",
+        max_length=20,
+        choices=TICKET_STATUS_CHOICES,
+        default="OPEN",
+    )
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+    updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
+
+    class Meta:
+        verbose_name = "Support Ticket"
+        verbose_name_plural = "Support Tickets"
+        ordering = ["-updated_at"]
+
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+        super().save(*args, **kwargs)
+        if is_new and not self.protocol:
+            year = timezone.localdate().year
+            self.protocol = f"SEC-{year}-{self.pk:04d}"
+            SupportTicket.objects.filter(pk=self.pk).update(protocol=self.protocol)
+
+    def __str__(self):
+        return f"{self.protocol} - {self.subject}"
+
+
+class SupportTicketMessage(models.Model):
+    from django.conf import settings
+
+    ticket = models.ForeignKey(
+        SupportTicket,
+        on_delete=models.CASCADE,
+        verbose_name="Ticket",
+        related_name="messages",
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Sender",
+    )
+    body = models.TextField(verbose_name="Message")
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Support Ticket Message"
+        verbose_name_plural = "Support Ticket Messages"
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"Message on {self.ticket.protocol} by {self.sender.name}"

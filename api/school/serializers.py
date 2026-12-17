@@ -11,11 +11,14 @@ from .models import (
     Lesson,
     Notification,
     NotificationPreference,
+    ParentMeetingSlot,
     Professor,
     Room,
     RoomReservation,
     SchoolRecord,
     Subject,
+    SupportTicket,
+    SupportTicketMessage,
     WeeklyLessonPlan,
 )
 
@@ -224,3 +227,37 @@ class NotificationPreferenceSerializer(serializers.ModelSerializer):
     class Meta:
         model = NotificationPreference
         exclude = ["user"]
+
+
+class ParentMeetingSlotSerializer(serializers.ModelSerializer):
+    host_name = serializers.CharField(source="host.name", read_only=True)
+    host_role = serializers.CharField(source="host.role", read_only=True)
+    booked_by_name = serializers.CharField(source="booked_by.name", read_only=True)
+    student_name = serializers.CharField(source="student.full_name", read_only=True)
+
+    class Meta:
+        model = ParentMeetingSlot
+        fields = "__all__"
+        read_only_fields = ["host", "booked_by", "status"]
+
+
+class SupportTicketMessageSerializer(serializers.ModelSerializer):
+    sender_name = serializers.CharField(source="sender.name", read_only=True)
+    sender_role = serializers.CharField(source="sender.role", read_only=True)
+
+    class Meta:
+        model = SupportTicketMessage
+        fields = "__all__"
+        read_only_fields = ["ticket", "sender"]
+
+
+class SupportTicketSerializer(serializers.ModelSerializer):
+    requester_name = serializers.CharField(source="requester.name", read_only=True)
+    requester_email = serializers.CharField(source="requester.email", read_only=True)
+    student_name = serializers.CharField(source="student.full_name", read_only=True)
+    messages = SupportTicketMessageSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = SupportTicket
+        fields = "__all__"
+        read_only_fields = ["protocol", "requester", "status"]

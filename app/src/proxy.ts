@@ -17,6 +17,8 @@ const protectedRoutes = [
     '/rooms',
     '/finance',
     '/enrollments',
+    '/meetings',
+    '/tickets',
     '/audit',
 ]
 const loginRoute = '/'
