@@ -3,18 +3,18 @@ name = "api"
 version = "0.1.0"
 description = "School Secretary API"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
-    "django==5.1.7",
-    "django-cors-headers==4.7.0",
-    "djangorestframework==3.16.0",
-    "djangorestframework-simplejwt==5.5.1",
-    "faker>=37.11.0",
-    "gunicorn==23.0.0",
-    "pillow==11.1.0",
-    "psycopg2-binary==2.9.10",
-    "python-dotenv==1.1.1",
-    "validate-docbr==1.10.0",
-    "whitenoise>=6.11.0",
-    "xhtml2pdf==0.2.17",
+    "django>=6.1,<6.2",
+    "django-cors-headers>=4.9.0",
+    "djangorestframework>=3.18.3",
+    "djangorestframework-simplejwt>=5.5.1",
+    "faker>=40.70.0",
+    "gunicorn>=27.0.1",
+    "pillow>=13.0.0",
+    "psycopg2-binary>=2.9.13",
+    "python-dotenv>=1.2.4",
+    "validate-docbr>=2.0.1",
+    "whitenoise>=6.12.0",
+    "xhtml2pdf>=0.2.29",
 ]
