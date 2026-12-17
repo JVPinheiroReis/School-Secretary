@@ -275,6 +275,14 @@ class Lesson(models.Model):
         verbose_name_plural = "Lessons"
 
 
+AGENDA_CATEGORY_CHOICES = [
+    ("ACTIVITY", "Activity"),
+    ("EXAM", "Exam"),
+    ("ASSIGNMENT", "Assignment"),
+    ("HOLIDAY", "Holiday"),
+]
+
+
 class AgendaItem(models.Model):
     title = models.CharField(verbose_name="Title", max_length=200)
     subject = models.ForeignKey(
@@ -283,11 +291,28 @@ class AgendaItem(models.Model):
         verbose_name="Subject",
         related_name="agenda_item",
         null=True,
-        blank=False,
+        blank=True,
+    )
+    category = models.CharField(
+        verbose_name="Category",
+        max_length=20,
+        choices=AGENDA_CATEGORY_CHOICES,
+        default="ACTIVITY",
     )
     description = models.TextField(verbose_name="Description", blank=True, null=True)
     date = models.DateField(verbose_name="Date")
     time = models.TimeField(verbose_name="Time", blank=True, null=True)
+    attachment = models.FileField(
+        verbose_name="Attachment",
+        upload_to="agenda/",
+        blank=True,
+        null=True,
+    )
+    external_link = models.URLField(
+        verbose_name="External link",
+        blank=True,
+        default="",
+    )
     created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
     updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
 
@@ -298,6 +323,54 @@ class AgendaItem(models.Model):
 
     def __str__(self):
         return self.title
+
+
+SUBMISSION_STATUS_CHOICES = [
+    ("SUBMITTED", "Submitted"),
+    ("GRADED", "Graded"),
+]
+
+
+class AssignmentSubmission(models.Model):
+    agenda_item = models.ForeignKey(
+        AgendaItem,
+        on_delete=models.CASCADE,
+        verbose_name="Agenda item",
+        related_name="submissions",
+    )
+    student = models.ForeignKey(
+        "students.Student",
+        on_delete=models.CASCADE,
+        verbose_name="Student",
+        related_name="assignment_submissions",
+    )
+    file = models.FileField(
+        verbose_name="Submission file",
+        upload_to="submissions/",
+        blank=True,
+        null=True,
+    )
+    link = models.URLField(verbose_name="Submission link", blank=True, default="")
+    notes = models.TextField(verbose_name="Student notes", blank=True, default="")
+    status = models.CharField(
+        verbose_name="Status",
+        max_length=20,
+        choices=SUBMISSION_STATUS_CHOICES,
+        default="SUBMITTED",
+    )
+    score = models.FloatField(verbose_name="Score", blank=True, null=True)
+    feedback = models.TextField(verbose_name="Teacher feedback", blank=True, default="")
+    submitted_at = models.DateTimeField(verbose_name="Submitted at", auto_now_add=True)
+    updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
+
+    class Meta:
+        verbose_name = "Assignment Submission"
+        verbose_name_plural = "Assignment Submissions"
+        unique_together = ["agenda_item", "student"]
+        ordering = ["-submitted_at"]
+
+    def __str__(self):
+        return f"{self.student.full_name} - {self.agenda_item.title}"
 
 
 class WeeklyLessonPlan(models.Model):
@@ -526,6 +599,16 @@ class Notification(models.Model):
     title = models.CharField(verbose_name="Title", max_length=200)
     message = models.TextField(verbose_name="Message")
     read = models.BooleanField(verbose_name="Read", default=False)
+    read_at = models.DateTimeField(verbose_name="Read at", blank=True, null=True)
+    channels = models.CharField(
+        verbose_name="Delivery channels", max_length=100, default="IN_APP"
+    )
+    requires_confirmation = models.BooleanField(
+        verbose_name="Requires read confirmation", default=False
+    )
+    batch_key = models.CharField(
+        verbose_name="Broadcast batch key", max_length=64, blank=True, default=""
+    )
     created_at = models.DateTimeField(
         verbose_name="Created at",
         default=timezone.now,
@@ -539,3 +622,35 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.recipient}"
+
+
+class NotificationPreference(models.Model):
+    from django.conf import settings
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="User",
+        related_name="notification_preference",
+    )
+    email_enabled = models.BooleanField(verbose_name="Email channel", default=True)
+    web_push_enabled = models.BooleanField(verbose_name="Web Push channel", default=True)
+    whatsapp_enabled = models.BooleanField(verbose_name="WhatsApp channel", default=False)
+    whatsapp_number = models.CharField(
+        verbose_name="WhatsApp number", max_length=20, blank=True, default=""
+    )
+    notify_grades = models.BooleanField(verbose_name="Grade alerts", default=True)
+    notify_absences = models.BooleanField(verbose_name="Absence alerts", default=True)
+    notify_occurrences = models.BooleanField(
+        verbose_name="Disciplinary alerts", default=True
+    )
+    notify_agenda = models.BooleanField(verbose_name="Agenda alerts", default=True)
+    notify_events = models.BooleanField(verbose_name="Event alerts", default=True)
+    updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
+
+    class Meta:
+        verbose_name = "Notification Preference"
+        verbose_name_plural = "Notification Preferences"
+
+    def __str__(self):
+        return f"Preferences - {self.user.email}"

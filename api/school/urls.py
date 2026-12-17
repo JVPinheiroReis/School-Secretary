@@ -2,6 +2,7 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     AgendaItemViewSet,
+    AssignmentSubmissionViewSet,
     BookViewSet,
     EventRegistrationViewSet,
     EventViewSet,
@@ -26,6 +27,9 @@ router.register(r"schoolrecords", SchoolRecordViewSet, basename="schoolrecord")
 router.register(r"books", BookViewSet, basename="book")
 router.register(r"lessons", LessonViewSet, basename="lesson")
 router.register(r"agenda", AgendaItemViewSet, basename="agendaitem")
+router.register(
+    r"submissions", AssignmentSubmissionViewSet, basename="assignmentsubmission"
+)
 router.register(r"weekly-plans", WeeklyLessonPlanViewSet, basename="weeklylessonplan")
 router.register(r"events", EventViewSet, basename="event")
 router.register(

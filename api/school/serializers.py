@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from .models import (
     AgendaItem,
+    AssignmentSubmission,
     Book,
     Event,
     EventRegistration,
@@ -9,6 +10,7 @@ from .models import (
     Itinerary,
     Lesson,
     Notification,
+    NotificationPreference,
     Professor,
     Room,
     RoomReservation,
@@ -113,10 +115,25 @@ class LessonSerializer(serializers.ModelSerializer):
 
 class AgendaItemSerializer(serializers.ModelSerializer):
     subject_details = SubjectCompactSerializer(source="subject", read_only=True)
+    submissions_count = serializers.SerializerMethodField()
 
     class Meta:
         model = AgendaItem
         fields = "__all__"
+
+    def get_submissions_count(self, obj):
+        return obj.submissions.count()
+
+
+class AssignmentSubmissionSerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(source="student.full_name", read_only=True)
+    agenda_title = serializers.CharField(source="agenda_item.title", read_only=True)
+
+    class Meta:
+        model = AssignmentSubmission
+        fields = "__all__"
+        validators = []
+        extra_kwargs = {"student": {"required": False}}
 
 
 class WeeklyLessonPlanSerializer(serializers.ModelSerializer):
@@ -196,7 +213,14 @@ class RoomReservationSerializer(serializers.ModelSerializer):
 
 class NotificationSerializer(serializers.ModelSerializer):
     recipient_name = serializers.CharField(source="recipient.name", read_only=True)
+    recipient_email = serializers.CharField(source="recipient.email", read_only=True)
 
     class Meta:
         model = Notification
         fields = "__all__"
+
+
+class NotificationPreferenceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = NotificationPreference
+        exclude = ["user"]
