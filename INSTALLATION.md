@@ -91,7 +91,7 @@ O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scr
 | `./controller.sh stop` | Para e remove o container do banco de dados (`docker compose down`). |
 | `./controller.sh restart` | Executa `stop` seguido de `start`. |
 | `./controller.sh createsuperuser` | Cria um usuário administrador interativamente via `uv run python manage.py createsuperuser`. |
-| `./controller.sh test` | Sobe um PostgreSQL isolado (`compose.test.yaml`, porta `5433`), executa os testes do frontend e backend localmente e remove o container ao final. |
+| `./controller.sh test` | Executa a suíte completa de testes do frontend e backend localmente (utiliza SQLite em memória, sem precisar do Docker). |
 
 ---
 

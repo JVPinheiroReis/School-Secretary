@@ -39,7 +39,6 @@ School-Secretary/
 ├── docs/               # Documentos de escopo e requisitos do projeto
 ├── scripts/            # Scripts auxiliares de automação
 ├── compose.yaml        # Orquestração do container PostgreSQL
-├── compose.test.yaml   # Container PostgreSQL isolado para testes
 ├── mise.toml           # Versões de Python, uv, Node.js e Biome
 └── controller.sh       # CLI para gerenciar o ciclo de vida do banco e testes
 ```
@@ -89,7 +88,7 @@ School-Secretary/
 #### Outros comandos úteis do `controller.sh`
 - `./controller.sh stop` — Encerra o container do PostgreSQL.
 - `./controller.sh restart` — Reinicia o container do PostgreSQL.
-- `./controller.sh test` — Sobe um PostgreSQL isolado de testes e executa as suítes do frontend e backend localmente.
+- `./controller.sh test` — Executa a suíte completa de testes (frontend e backend com SQLite em memória, sem depender do Docker).
 
 > Para mais detalhes de configuração e variáveis de ambiente, consulte o [Guia de Instalação](./INSTALLATION.md).
 

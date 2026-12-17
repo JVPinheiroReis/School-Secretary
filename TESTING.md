@@ -8,7 +8,7 @@ Este documento descreve como executar a suíte de testes, as verificações est�
 
 ### Suíte Completa (`controller.sh test`)
 
-Para executar todos os testes (Frontend e Backend) com um banco PostgreSQL temporário e isolado (definido em [`compose.test.yaml`](./compose.test.yaml)):
+Para executar todos os testes (Frontend e Backend) de uma vez, sem precisar do Docker em execução:
 
 ```bash
 ./controller.sh test
@@ -18,11 +18,9 @@ Para executar todos os testes (Frontend e Backend) com um banco PostgreSQL tempo
 ```
 
 O script [`scripts/test.sh`](./scripts/test.sh) realiza automaticamente:
-1. Limpeza de volumes e container de banco de teste anterior.
-2. Inicialização do container PostgreSQL de testes (porta `5433`) aguardando o *healthcheck*.
-3. Execução da checagem de tipos, linter e testes unitários do Frontend (`app/`).
-4. Sincronização das dependências (`uv sync --locked`) e execução dos testes automatizados do Backend (`api/`) conectados ao PostgreSQL de testes.
-5. Remoção automática do container e volumes ao finalizar.
+1. Carregamento do ambiente gerenciado pelo `mise` (`node`, `npm`, `python`, `uv`, `biome`).
+2. Execução da checagem de tipos, linter e testes unitários do Frontend (`app/`).
+3. Sincronização das dependências (`uv sync --locked`) e execução dos testes automatizados do Backend (`api/`) com **SQLite em memória** ([`test_settings.py`](./api/School-Secretary/test_settings.py)).
 
 ---
 
