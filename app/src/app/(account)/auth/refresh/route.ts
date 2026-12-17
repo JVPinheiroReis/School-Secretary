@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { getCookie } from 'cookies-next'
 import { type NextRequest, NextResponse } from 'next/server'
 import { ROUTES_INTERNAL } from '@/config'
 
@@ -7,11 +6,11 @@ const DJANGO_REFRESH_URL = ROUTES_INTERNAL.REFRESH
 
 export async function POST(req: NextRequest) {
     try {
-        const refreshToken = await getCookie('refresh', { req })
+        const refreshToken = req.cookies.get('refresh')?.value
 
         if (!refreshToken) {
-            return new NextResponse(
-                JSON.stringify({ error: 'Refresh token not found.' }),
+            return NextResponse.json(
+                { error: 'Refresh token not found.' },
                 { status: 401 },
             )
         }
@@ -22,10 +21,13 @@ export async function POST(req: NextRequest) {
 
         const { access } = response.data
 
-        return new NextResponse(JSON.stringify({ access }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
+        const res = NextResponse.json({ access }, { status: 200 })
+        res.cookies.set('access', access, {
+            path: '/',
+            sameSite: 'lax',
+            maxAge: 60 * 60,
         })
+        return res
     } catch (error: unknown) {
         console.error('Erro na rota /api/auth/refresh:', error)
         // Type guard to handle axios error properties

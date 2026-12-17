@@ -1,20 +1,15 @@
 import axios from 'axios'
-import { deleteCookie, getCookie, setCookie } from 'cookies-next'
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as healthcheckGET } from '@/app/healthcheck/route'
+import { ROUTES_INTERNAL } from '@/config'
 import { POST as loginPOST } from './login/route'
 import { POST as logoutPOST } from './logout/route'
 import { POST as refreshPOST } from './refresh/route'
 
 vi.mock('axios')
-vi.mock('cookies-next', () => ({
-    setCookie: vi.fn(),
-    getCookie: vi.fn(),
-    deleteCookie: vi.fn(),
-}))
 
-describe('Next.js internal route handlers', () => {
+describe('Next.js internal route handlers (real NextRequest/NextResponse cookies)', () => {
     beforeEach(() => {
         vi.clearAllMocks()
     })
@@ -24,7 +19,7 @@ describe('Next.js internal route handlers', () => {
         expect(res.status).toBe(200)
     })
 
-    it('POST /auth/login sets access and refresh cookies on success', async () => {
+    it('POST /auth/login sets real access and refresh cookies on NextResponse', async () => {
         vi.mocked(axios.post).mockResolvedValueOnce({
             data: { access: 'acc-tok', refresh: 'ref-tok' },
         })
@@ -36,16 +31,8 @@ describe('Next.js internal route handlers', () => {
 
         const res = await loginPOST(req)
         expect(res.status).toBe(200)
-        expect(setCookie).toHaveBeenCalledWith(
-            'access',
-            'acc-tok',
-            expect.objectContaining({ path: '/', sameSite: 'lax' }),
-        )
-        expect(setCookie).toHaveBeenCalledWith(
-            'refresh',
-            'ref-tok',
-            expect.objectContaining({ httpOnly: true, path: '/' }),
-        )
+        expect(res.cookies.get('access')?.value).toBe('acc-tok')
+        expect(res.cookies.get('refresh')?.value).toBe('ref-tok')
     })
 
     it('POST /auth/login propagates error status and detail', async () => {
@@ -72,44 +59,38 @@ describe('Next.js internal route handlers', () => {
     })
 
     it('POST /auth/refresh returns 401 when refresh cookie is missing', async () => {
-        vi.mocked(getCookie).mockResolvedValueOnce(undefined)
         const req = new NextRequest('http://localhost:3000/auth/refresh', {
             method: 'POST',
         })
 
         const res = await refreshPOST(req)
         expect(res.status).toBe(401)
+        expect(axios.post).not.toHaveBeenCalled()
     })
 
-    it('POST /auth/refresh returns new access token when refresh cookie is valid', async () => {
-        vi.mocked(getCookie).mockResolvedValueOnce('valid-refresh')
+    it('POST /auth/refresh reads real refresh cookie string and sends it to Django', async () => {
         vi.mocked(axios.post).mockResolvedValueOnce({
             data: { access: 'new-access' },
         })
         const req = new NextRequest('http://localhost:3000/auth/refresh', {
             method: 'POST',
+            headers: { cookie: 'refresh=valid-refresh-jwt' },
         })
 
         const res = await refreshPOST(req)
         expect(res.status).toBe(200)
+        expect(axios.post).toHaveBeenCalledWith(ROUTES_INTERNAL.REFRESH, {
+            refresh: 'valid-refresh-jwt',
+        })
         const body = await res.json()
         expect(body.access).toBe('new-access')
+        expect(res.cookies.get('access')?.value).toBe('new-access')
     })
 
     it('POST /auth/logout clears access and refresh cookies', async () => {
-        const req = new NextRequest('http://localhost:3000/auth/logout', {
-            method: 'POST',
-        })
-
-        const res = await logoutPOST(req)
+        const res = await logoutPOST()
         expect(res.status).toBe(200)
-        expect(deleteCookie).toHaveBeenCalledWith(
-            'access',
-            expect.objectContaining({ path: '/' }),
-        )
-        expect(deleteCookie).toHaveBeenCalledWith(
-            'refresh',
-            expect.objectContaining({ path: '/' }),
-        )
+        expect(res.cookies.get('access')?.value).toBe('')
+        expect(res.cookies.get('refresh')?.value).toBe('')
     })
 })

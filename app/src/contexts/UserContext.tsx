@@ -36,10 +36,9 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
 
     const getUser = useCallback(
         async (forceRefetch: boolean = false): Promise<UserProps | null> => {
-            const currentIsDevOrTestEnv =
+            const isTestEnv =
                 typeof process !== 'undefined' &&
-                (process.env.NODE_ENV === 'test' ||
-                    process.env.NODE_ENV === 'development')
+                process.env.NODE_ENV === 'test'
 
             if (user && !forceRefetch && loading === false) {
                 // If user data already exists and we're not forcing a refetch, return it without making a new request
@@ -48,12 +47,10 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
 
             try {
                 // Check if we have an access token before attempting to fetch user data
-                // Only skip the API call in browser environments where there's no access token
-                // Skip this check in test environments to maintain test compatibility
-                if (!currentIsDevOrTestEnv && typeof window !== 'undefined') {
+                // Skip this check only in unit test environments to maintain test compatibility
+                if (!isTestEnv && typeof window !== 'undefined') {
                     const accessToken = getCookie('access')
                     if (!accessToken) {
-                        // If no access token in browser, don't make API call, just return null
                         setUser(null)
                         setLoading(false)
                         return null
@@ -62,39 +59,33 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
 
                 // Only set loading to true if this is not a force refetch
                 // This prevents flickering when user data is being revalidated
-                if (forceRefetch) {
-                    // Don't change the loading state when forcing refetch for smoother UX
-                } else {
+                if (!forceRefetch) {
                     setLoading(true)
                 }
 
                 const response = await api.get<UserProps>(`${ROUTES.USER_INFO}`)
                 const payload = response.data || null
 
-                setError(null) // Move setError(null) here, after successful API call
+                setError(null)
 
-                if (currentIsDevOrTestEnv && !payload) {
-                    // In development or test, use the exported FakeUser for consistency
+                if (isTestEnv && !payload) {
                     setUser(FakeUser)
                     return FakeUser
-                } else {
-                    setUser(payload)
-                    return payload
                 }
+
+                setUser(payload)
+                return payload
             } catch (err) {
                 console.error('Error fetching user data:', err)
-                // In development or test environments, use the exported FakeUser for consistency
-                if (currentIsDevOrTestEnv) {
+                if (isTestEnv) {
                     setUser(FakeUser)
                     setError(null)
                     return FakeUser
-                } else {
-                    setUser(null)
-                    setError(
-                        'Não foi possível carregar as informações do usuário.',
-                    )
-                    return null
                 }
+
+                setUser(null)
+                setError('Não foi possível carregar as informações do usuário.')
+                return null
             } finally {
                 setLoading(false)
             }
@@ -110,31 +101,22 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
 
     // Initialize user data on mount
     // In test environments, always proceed with normal flow to maintain test compatibility
-    // In browser environments, only fetch if we have an access token to prevent infinite redirects
+    // In browser environments (dev and prod), only fetch if we have an access token
     useEffect(() => {
-        // Check if we're running in a test or development environment
-        const isDevOrTestEnv =
-            typeof process !== 'undefined' &&
-            (process.env.NODE_ENV === 'test' ||
-                process.env.NODE_ENV === 'development')
+        const isTestEnv =
+            typeof process !== 'undefined' && process.env.NODE_ENV === 'test'
 
-        if (isDevOrTestEnv) {
-            // In test or development environment, always proceed with normal flow
+        if (isTestEnv) {
             void getUser(false)
         } else if (typeof window !== 'undefined') {
-            // In browser environment, check for access token
             const accessToken = getCookie('access')
             if (accessToken) {
-                // If access token exists, fetch user data
                 void getUser(false)
             } else {
-                // If no access token in browser, set state directly to avoid API call
-                // This prevents infinite redirects
                 setUser(null)
                 setLoading(false)
             }
         } else {
-            // In other non-browser environments (like SSR), proceed with normal flow
             void getUser(false)
         }
     }, [getUser])

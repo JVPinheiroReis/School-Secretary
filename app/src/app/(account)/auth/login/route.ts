@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { setCookie } from 'cookies-next'
 import { type NextRequest, NextResponse } from 'next/server'
 import { ROUTES_INTERNAL } from '@/config'
 
@@ -24,25 +23,18 @@ export async function POST(req: NextRequest) {
 
         const { access, refresh } = response.data
 
-        const res = new NextResponse(
-            JSON.stringify({ message: 'Login bem-sucedido' }),
-            {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' },
-            },
+        const res = NextResponse.json(
+            { message: 'Login bem-sucedido' },
+            { status: 200 },
         )
 
-        await setCookie('access', access, {
-            req,
-            res,
+        res.cookies.set('access', access, {
             path: '/',
             sameSite: 'lax',
             maxAge: 60 * 60,
         })
 
-        await setCookie('refresh', refresh, {
-            req,
-            res,
+        res.cookies.set('refresh', refresh, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             path: '/',

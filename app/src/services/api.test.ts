@@ -18,7 +18,11 @@ describe('api axios interceptors', () => {
         vi.clearAllMocks()
         Object.defineProperty(window, 'location', {
             configurable: true,
-            value: { ...originalLocation, href: '/dashboard' },
+            value: {
+                ...originalLocation,
+                pathname: '/dashboard',
+                href: '/dashboard',
+            },
         })
     })
 
@@ -112,7 +116,7 @@ describe('api axios interceptors', () => {
         consoleSpy.mockRestore()
     })
 
-    it('redirects to login on 403 Forbidden', async () => {
+    it('redirects to login on 403 Forbidden when not on login page', async () => {
         const consoleSpy = vi
             .spyOn(console, 'error')
             .mockImplementation(() => {})
@@ -125,6 +129,31 @@ describe('api axios interceptors', () => {
 
         await expect(api.get('/forbidden')).rejects.toBeDefined()
         expect(window.location.href).toBe('/')
+        consoleSpy.mockRestore()
+    })
+
+    it('does not redirect loop when refresh fails while already on login page', async () => {
+        const consoleSpy = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {})
+        Object.defineProperty(window, 'location', {
+            configurable: true,
+            value: {
+                ...originalLocation,
+                pathname: '/',
+                href: 'http://localhost:3000/',
+            },
+        })
+        vi.spyOn(axios, 'post').mockRejectedValueOnce(new Error('401'))
+
+        api.defaults.adapter = async (config) =>
+            Promise.reject({
+                response: { status: 401 },
+                config,
+            })
+
+        await expect(api.get('/users/me/')).rejects.toThrow('401')
+        expect(window.location.href).toBe('http://localhost:3000/')
         consoleSpy.mockRestore()
     })
 })
