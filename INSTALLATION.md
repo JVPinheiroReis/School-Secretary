@@ -24,9 +24,15 @@ Ele executa automaticamente:
 1. Instalação dos runtimes (`python`, `uv`, `node`, `pnpm`, `biome`) via `mise install`.
 2. Geração dos arquivos `.env` faltantes em `api/`, `app/` e `db/` a partir dos `.env.example` (sem sobrescrever arquivos já customizados).
 3. Instalação das dependências do Backend (`uv sync --locked`) e do Frontend (`pnpm install --frozen-lockfile`).
-4. Inicialização do container PostgreSQL (somente se ainda não estiver rodando) e aplicação das migrações do Django.
+4. Inicialização do container PostgreSQL (somente se ainda não estiver rodando), aplicação das migrações do Django e criação automática do superusuário padrão `root` (`root@colegioexemplo.edu.br` / `root123`, apenas quando `DEBUG=True`).
 
-Para criar uma conta de superusuário (administrador):
+Para popular o banco local com dados escolares realistas (turmas, disciplinas, aulas, eventos, recursos e contas demo `secretaria`, `professor`, `aluno` e `responsavel` com senha `dev123`):
+
+```bash
+./controller.sh seed
+```
+
+Caso queira criar outros superusuários manualmente:
 
 ```bash
 ./controller.sh createsuperuser
@@ -90,6 +96,6 @@ O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scr
 
 Cada módulo possui seu próprio `.env.example`:
 
-- **[`api/.env.example`](./api/.env.example)**: Configurações do Django (`DJANGO_SECRET_KEY`, `DEBUG`, `DJANGO_ALLOWED_HOSTS`), conexão com o banco (`DATABASE_HOST=localhost`, `DATABASE_PORT=5432`), CORS/CSRF (`localhost:3000` e `localhost:8000`) e `SCRIPT_NAME=/`. Carregado automaticamente via `python-dotenv`.
-- **[`app/.env.example`](./app/.env.example)**: Porta do servidor Node (`PORT=3000`) e URLs da API (`NEXT_PUBLIC_PUBLIC_API_HOST=http://localhost:8000/` e `NEXT_PUBLIC_PRIVATE_API_HOST=http://localhost:8000/`).
+- **[`api/.env.example`](./api/.env.example)**: Configurações do Django (`DJANGO_SECRET_KEY`, `DEBUG`, `DJANGO_ALLOWED_HOSTS`), conexão com o banco (`DATABASE_HOST=localhost`, `DATABASE_PORT=5432`), CORS/CSRF (`localhost:3000` e `localhost:8000`), `SCRIPT_NAME=/` e credenciais do superusuário local (`DEV_ROOT_EMAIL`, `DEV_ROOT_NAME`, `DEV_ROOT_PASSWORD`). Carregado automaticamente via `python-dotenv`.
+- **[`app/.env.example`](./app/.env.example)**: Porta do servidor Node (`PORT=3000`), URLs da API (`NEXT_PUBLIC_PUBLIC_API_HOST=http://localhost:8000/` e `NEXT_PUBLIC_PRIVATE_API_HOST=http://localhost:8000/`) e modo offline opt-in (`NEXT_PUBLIC_USE_MOCKS=false`).
 - **[`db/.env.example`](./db/.env.example)**: Credenciais e diretório de dados do PostgreSQL (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `PGPORT`).

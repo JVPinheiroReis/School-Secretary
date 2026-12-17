@@ -1,6 +1,6 @@
 # Documentação do Frontend (`app/`)
 
-Interface web construída com **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS 4** e componentes **Radix UI**.
+Interface web construída com **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS 4**, primitivos **Radix UI / shadcn/ui**, **TanStack Table**, **React Hook Form + Zod**, **Schedule-X**, **Recharts 3** e **cmdk**.
 
 ---
 
@@ -13,12 +13,16 @@ app/src/
 │   ├── (announcements)/ # Mural de avisos, agenda, eventos, aulas e notificações
 │   ├── (marketing)/    # Páginas institucionais (/about)
 │   └── healthcheck/    # Endpoint de verificação de saúde do container
-├── components/         # Componentes visuais reutilizáveis e UI (Radix/Tailwind)
+├── components/         # Componentes visuais reutilizáveis
+│   ├── ui/             # Primitivos shadcn/ui customizados com variantes institucionais
+│   └── school/         # Blocos de domínio escolar (DataTable, Calendário, KPIs, Documentos, Ctrl+K)
 ├── contexts/           # Contextos globais React (ex.: UserContext)
 ├── hooks/              # Custom hooks para consumo de dados da API
-├── lib/                # Utilitários de estilização (clsx / tailwind-merge)
+├── lib/                # Identidade institucional (school.ts) e utilitários (utils.ts)
+├── mocks/              # Modo demo offline opt-in (NEXT_PUBLIC_USE_MOCKS=true) sem Faker
 ├── services/           # Cliente HTTP Axios (api.ts) e serviços de autenticação
-├── types/              # Definições de tipos e interfaces TypeScript
+├── testing/            # Factories @faker-js/faker exclusivas para testes unitários (factories.ts)
+├── types/              # Definições puras de tipos e enums TypeScript (sem código de runtime)
 ├── utils/              # Funções utilitárias (ex.: download de arquivos/PDFs)
 ├── config.ts           # Centralização das URLs da API e rotas de navegação
 └── proxy.ts            # Proteção de rotas privadas e redirecionamento de sessão (Next.js 16)
@@ -71,6 +75,11 @@ O frontend possui rotas internas de servidor para intermediar a autenticação c
 
 3. **Custom Hooks ([`src/hooks/`](./src/hooks/))**:
    - A busca de dados nas páginas e componentes é encapsulada em hooks dedicados (`useStudent`, `useEvent`, `useAgenda`, `useGroup`, `useProfessor`, `useResource`, `useNotification`, `useWeeklyLessonPlan`, etc.).
+
+4. **Mocks, Modo Offline e Factories de Teste**:
+   - **Padrão (`NEXT_PUBLIC_USE_MOCKS=false`)**: os hooks consomem diretamente a API Django e refletem estados vazios e erros reais. Para desenvolvimento local com dados realistas, prefira popular o banco com `./controller.sh seed`.
+   - **Modo demo offline (`NEXT_PUBLIC_USE_MOCKS=true` em `app/.env`)**: quando ativado explicitamente, os hooks retornam dados determinísticos em português de [`src/mocks/schoolData.ts`](./src/mocks/schoolData.ts) (sem `@faker-js/faker`), permitindo trabalhar no frontend mesmo sem o backend em execução.
+   - **Tipos puros vs. Factories**: arquivos em [`src/types/`](./src/types/) contêm apenas interfaces e enums puros (sem imports de `@faker-js/faker`). Factories aleatórias para testes unitários ficam isoladas em [`src/testing/factories.ts`](./src/testing/factories.ts).
 
 ---
 

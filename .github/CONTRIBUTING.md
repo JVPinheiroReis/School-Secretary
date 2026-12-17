@@ -20,8 +20,8 @@ O ambiente utiliza **mise** para gerenciar as versões das ferramentas locais e 
 
 ```bash
 ./controller.sh setup
+./controller.sh seed   # Opcional: popula o banco local com dados escolares e contas demo
 ./controller.sh start
-./controller.sh createsuperuser
 ```
 
 A aplicação ficará acessível em `http://localhost:3000` (frontend) e `http://localhost:8000` (backend). Para mais detalhes, consulte o [Guia de Instalação](../INSTALLATION.md).
@@ -45,6 +45,7 @@ Crie uma branch a partir de `master` utilizando prefixos semânticos:
 
 #### Frontend (`app/`)
 - Dependências gerenciadas com **`pnpm`** em [`app/package.json`](../app/package.json).
+- Mantenha [`app/src/types/`](../app/src/types/) apenas com tipos/enums puros (sem `@faker-js/faker`); factories de teste pertencem a [`app/src/testing/factories.ts`](../app/src/testing/factories.ts) e o modo offline opt-in (`NEXT_PUBLIC_USE_MOCKS=true`) fica em [`app/src/mocks/`](../app/src/mocks/).
 - Formatação e lint são feitos com **Biome** e checagem de tipos com **TypeScript**:
   ```bash
   cd app/

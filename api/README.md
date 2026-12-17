@@ -123,3 +123,14 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 - **Geração de PDFs**: Centralizada em [`api/utils/pdfgen.py`](./utils/pdfgen.py), renderizando templates HTML localizados em [`api/templates/`](./templates/).
 - **Parâmetro de Busca Comum**:
   - `?search=<termo>` — Filtra resultados nos campos configurados em `search_fields` de cada ViewSet.
+
+---
+
+## 4. Comandos de Gerenciamento Locais (`manage.py`)
+
+Comandos idempotentes voltados ao ambiente de desenvolvimento (bloqueados automaticamente quando `DEBUG=False`, salvo uso explícito de `--force`):
+
+| Comando | Descrição |
+| :--- | :--- |
+| `uv run python manage.py ensure_dev_root` | Garante a criação do superusuário `root` local (`DEV_ROOT_EMAIL` / `DEV_ROOT_PASSWORD`, padrão `root@colegioexemplo.edu.br` / `root123`). Executado automaticamente por `./controller.sh setup`, `start` e `api`. |
+| `uv run python manage.py seed_dev_data` | Popula o banco local com turmas, disciplinas, grade de aulas, notas, presenças, eventos, agenda, salas, recursos, notificações, planejamentos e 4 contas demo (`secretaria`, `professor`, `aluno` e `responsavel` `@colegioexemplo.edu.br`, senha `dev123`). Atalho: `./controller.sh seed`. |

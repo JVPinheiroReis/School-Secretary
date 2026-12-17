@@ -74,6 +74,7 @@ Os testes ficam dentro da pasta `tests/` de cada app Django e de `utils/`, divid
 - `api/{app}/tests/test_serializers.py` — Validação de payloads e serialização de dados.
 - `api/{app}/tests/test_views.py` — Testes de integração dos endpoints REST, matriz de permissões por papel (RBAC), isolamento de queryset e ações customizadas (`@action`).
 - `api/utils/tests/test_utils.py` — Testes parametrizados (`subTest`) de validadores (CPF, CEP, telefone) e utilitários de data.
+- `api/users/test_commands.py` e `api/school/tests/test_seed_command.py` — Testes de idempotência e proteção de ambiente (`DEBUG=False`) dos comandos `ensure_dev_root` e `seed_dev_data`.
 
 > **Convenção:** Todo arquivo de teste deve começar com o prefixo `test_` (ex.: `test_views.py`) para ser descoberto automaticamente pelo `manage.py test`.
 
@@ -86,6 +87,8 @@ Os arquivos de teste ficam **colocalizados** junto ao módulo que testam, utiliz
 - **Serviços e Interceptors HTTP**: `app/src/services/api.test.ts`, `app/src/services/auth.test.ts`
 - **Proxy e Route Handlers Next.js**: `app/src/proxy.test.ts`, `app/src/app/(account)/auth/routes.test.ts`
 - **Utilitários e Páginas**: `app/src/utils/download-file.test.ts`, `app/src/app/(account)/dashboard/page.test.tsx`
+
+> **Factories e Mocks em Testes:** Use [`app/src/testing/factories.ts`](./app/src/testing/factories.ts) (`createFakeUser`, `createFakeEvent`, etc., com suporte a `overrides`) para gerar dados em testes unitários. Não importe `@faker-js/faker` dentro de `app/src/types/` ou código de produção. Os testes de hooks validam tanto o modo padrão (API real, expondo erros e listas vazias) quanto o modo demo explícito (`NEXT_PUBLIC_USE_MOCKS=true`, servido por [`app/src/mocks/schoolData.ts`](./app/src/mocks/schoolData.ts)).
 
 ---
 
