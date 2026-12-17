@@ -39,15 +39,20 @@ export default function AuthLayout({
     }, [])
 
     if (isClient && !hasAccessToken) {
-        return <main className="flex flex-1 flex-col">{children}</main>
+        return (
+            <div className="flex min-h-screen w-full flex-1 flex-col bg-background">
+                <main className="flex flex-1 flex-col">{children}</main>
+                <Toaster />
+            </div>
+        )
     }
 
     return (
         <>
             <AppSidebar />
-            <SidebarInset>
+            <SidebarInset className="bg-background">
                 <SiteHeader />
-                <main className="flex flex-1 flex-col gap-4 p-4">
+                <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
                     {children}
                 </main>
                 <Toaster />
