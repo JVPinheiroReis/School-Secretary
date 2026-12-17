@@ -39,8 +39,9 @@ export function StaffPanelCard() {
     return (
         <RolePanelCardLayout title="Painel Administrativo">
             <ButtonGridCard
+                embedded
                 header="Ações Administrativas"
-                description="Funcionalidades administrativas"
+                description="Atalhos diretos para gestão da secretaria"
                 data={staffActions}
                 handleClick={handleClick}
             />

@@ -52,14 +52,13 @@ export function StudentPanelCard() {
 
     return (
         <RolePanelCardLayout title="Painel do Estudante">
-            <div className="space-y-6">
-                <ButtonGridCard
-                    header="Ações do Estudante"
-                    description="Funcionalidades disponíveis para estudantes"
-                    data={studentActions}
-                    handleClick={handleClick}
-                />
-            </div>
+            <ButtonGridCard
+                embedded
+                header="Ações do Estudante"
+                description="Acesso rápido às suas consultas e documentos"
+                data={studentActions}
+                handleClick={handleClick}
+            />
         </RolePanelCardLayout>
     )
 }

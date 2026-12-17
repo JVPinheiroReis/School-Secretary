@@ -52,8 +52,9 @@ export function GuardianPanelCard() {
     return (
         <RolePanelCardLayout title="Painel do Responsável">
             <ButtonGridCard
+                embedded
                 header="Ações do Responsável"
-                description="Funcionalidades disponíveis para responsáveis"
+                description="Acompanhamento acadêmico e documentos"
                 data={guardianActions}
                 handleClick={handleClick}
             />

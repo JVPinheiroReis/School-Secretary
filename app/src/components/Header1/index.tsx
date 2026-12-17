@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils'
+
 export function Header1({
     text,
     className,
@@ -7,7 +9,10 @@ export function Header1({
 }) {
     return (
         <h1
-            className={`scroll-m-20 text-4xl font-bold tracking-tight text-balance ${className}`}
+            className={cn(
+                'scroll-m-20 text-4xl font-bold tracking-tight text-balance',
+                className,
+            )}
         >
             {text}
         </h1>

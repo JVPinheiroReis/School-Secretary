@@ -37,8 +37,9 @@ export function ProfessorPanelCard() {
     return (
         <RolePanelCardLayout title="Painel do Professor">
             <ButtonGridCard
+                embedded
                 header="Ações do Professor"
-                description="Funcionalidades disponíveis para professores"
+                description="Atalhos para rotina docente e turmas"
                 data={professorActions}
                 handleClick={handleClick}
             />
