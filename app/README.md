@@ -39,6 +39,9 @@ Em execução local (`pnpm run dev`), o frontend responde em `http://localhost:3
 | `/` | `app/(account)/page.tsx` | Público | Tela de login do sistema. Redireciona usuários autenticados para `/dashboard`. |
 | `/dashboard` | `app/(account)/dashboard/page.tsx` | Privado | Painel principal adaptado ao papel do usuário (`STUDENT`, `GUARDIAN`, `PROFESSOR`, `STAFF`). |
 | `/profile` | `app/(account)/profile/page.tsx` | Privado | Visualização dos dados cadastrais e perfil do usuário logado. |
+| `/diary` | `app/(account)/diary/page.tsx` | Privado (`PROFESSOR`/`STAFF`/`SUPERUSER`) | Diário de classe com lançamento/edição de notas bimestrais e registro de chamada por turma. |
+| `/performance` | `app/(account)/performance/page.tsx` | Privado (`PROFESSOR`/`STAFF`/`SUPERUSER`) | Gráficos de desempenho por turma, correlação presença × notas, painel de atenção pedagógica e monitoramento de faltas (> 25%). |
+| `/academic-record` | `app/(account)/academic-record/page.tsx` | Privado | Histórico acadêmico unificado (boletim, frequência, PDFs oficiais) e gestão de advertências/suspensões para `STAFF`/`SUPERUSER`. |
 | `/week-planning` | `app/(account)/week-planning/page.tsx` | Privado | Consulta e gerenciamento de planejamentos semanais de aula. |
 | `/resources` | `app/(account)/resources/page.tsx` | Privado | Listagem de recursos escolares e controle de empréstimos. |
 | `/agenda` | `app/(announcements)/agenda/page.tsx` | Privado | Agenda escolar com tarefas e compromissos das turmas. |
@@ -74,7 +77,7 @@ O frontend possui rotas internas de servidor para intermediar a autenticação c
    - Os interceptors anexados injetam automaticamente o token JWT (`Authorization: Bearer ...`) e tentam renovar a sessão caso recebam `401 Unauthorized`.
 
 3. **Custom Hooks ([`src/hooks/`](./src/hooks/))**:
-   - A busca de dados nas páginas e componentes é encapsulada em hooks dedicados (`useStudent`, `useEvent`, `useAgenda`, `useGroup`, `useProfessor`, `useResource`, `useNotification`, `useWeeklyLessonPlan`, etc.).
+   - A busca e mutação de dados nas páginas e componentes são encapsuladas em hooks dedicados (`useStudent`, `useStudents`, `useSubjects`, `useGrades`, `usePresences`, `useAbsenceReport`, `useWarnings`, `useSuspensions`, `useGroupPerformanceReport`, `useStudentsNeedingAttention`, `useStudentAcademicReport`, `useEvent`, `useAgenda`, `useGroup`, `useProfessor`, `useResource`, `useNotification`, `useWeeklyLessonPlan`, etc.).
 
 4. **Mocks, Modo Offline e Factories de Teste**:
    - **Padrão (`NEXT_PUBLIC_USE_MOCKS=false`)**: os hooks consomem diretamente a API Django e refletem estados vazios e erros reais. Para desenvolvimento local com dados realistas, prefira popular o banco com `./controller.sh seed`.

@@ -24,16 +24,16 @@ Baseado em [`docs/ESCOPO REAL DO PROJETO.pdf`](./docs/ESCOPO%20REAL%20DO%20PROJE
 - [x] Visualização de notas por disciplina/bimestre no painel do aluno e download de boletim em PDF (`download-grades`).
 - [x] Download de relatório de frequência/presença em PDF (`download-presence`) para aluno e responsável.
 - [x] Consulta de grade de horários/aulas por turma (`/lessons`).
-- [ ] `[Parcial]` Lançamento e edição de notas no Frontend para o professor (hoje apenas via API e Django Admin).
-- [ ] `[Parcial]` Registro de chamada (presença/falta) no Frontend para o professor (hoje apenas via API e Django Admin).
-- [ ] `[Parcial]` Gráficos e relatórios de desempenho por aluno e por turma no Frontend (endpoint `/school/groups/{id}/performance-report/` e Recharts já existem, mas falta tela dedicada).
-- [ ] `[Parcial]` Análise do impacto da presença na performance acadêmica com visualização gráfica.
-- [ ] `[Parcial]` Painel de identificação de alunos/áreas que precisam de atenção (endpoint `/students/students-needing-attention/` pronto na API, falta tela no Frontend).
-- [ ] `[Parcial]` Alerta automático de faltas excessivas (> 25%) direcionado à coordenação (`STAFF`) com visualização dedicada (endpoint `/students/presences/absence-report/` e comando `send_notifications` existem na API, falta automação contínua e tela).
+- [x] Lançamento e edição de notas no Frontend (`/diary`) para professor, secretaria e direção.
+- [x] Registro de chamada (presença/falta) no Frontend (`/diary`) para professor, secretaria e direção.
+- [x] Gráficos e relatórios de desempenho por aluno e por turma no Frontend (`/performance`, com Recharts).
+- [x] Análise do impacto da presença na performance acadêmica com visualização gráfica (`/performance`).
+- [x] Painel de identificação de alunos/áreas que precisam de atenção (`/performance`).
+- [ ] `[Parcial]` Alerta automático contínuo de faltas excessivas (> 25%) direcionado à coordenação (`STAFF`) — monitoramento visual dedicado pronto em `/performance` e comando `send_notifications` disponível na API; falta apenas agendamento recorrente automático em background.
 
 ### Histórico Acadêmico e Ocorrências
-- [ ] `[Parcial]` Tela unificada de histórico acadêmico no Frontend exibindo notas, faltas, advertências e suspensões (endpoint `/students/{id}/academic-report/` e PDF `/download-academic-report/` prontos na API).
-- [ ] `[Parcial]` Gestão de advertências e suspensões no Frontend para secretaria/coordenação (hoje apenas via API e Django Admin).
+- [x] Tela unificada de histórico acadêmico no Frontend (`/academic-record`) exibindo notas, faltas, advertências, suspensões e download de PDFs oficiais.
+- [x] Gestão de advertências e suspensões no Frontend (`/academic-record`) para secretaria e direção (`STAFF`/`SUPERUSER`).
 
 ### Agenda Escolar, Eventos e Comunicação
 - [x] Listagem da agenda escolar (`/agenda`) e mural de eventos (`/events`).

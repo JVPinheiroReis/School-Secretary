@@ -133,4 +133,4 @@ Comandos idempotentes voltados ao ambiente de desenvolvimento (bloqueados automa
 | Comando | Descrição |
 | :--- | :--- |
 | `uv run python manage.py ensure_dev_root` | Garante a criação do superusuário `root` local (`DEV_ROOT_EMAIL` / `DEV_ROOT_PASSWORD`, padrão `root@colegioexemplo.edu.br` / `root123`). Executado automaticamente por `./controller.sh setup`, `start` e `api`. |
-| `uv run python manage.py seed_dev_data` | Popula o banco local com turmas, disciplinas, grade de aulas, notas, presenças, eventos, agenda, salas, recursos, notificações, planejamentos e 4 contas demo (`secretaria`, `professor`, `aluno` e `responsavel` `@colegioexemplo.edu.br`, senha `dev123`). Atalho: `./controller.sh seed`. |
+| `uv run python manage.py seed_dev_data` | Popula o banco local com turmas, disciplinas, grade de aulas, múltiplos alunos (incluindo cenário de alerta de faltas > 25% e advertência), notas, presenças, eventos, agenda, salas, recursos, notificações, planejamentos e contas demo (`secretaria`, `professor`, `aluno` e `responsavel` `@colegioexemplo.edu.br`, senha `dev123`). Atalho: `./controller.sh seed`. |
