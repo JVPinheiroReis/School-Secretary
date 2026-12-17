@@ -60,6 +60,20 @@ run_docker() {
     "${DOCKER_CMD[@]}" "$@"
 }
 
+get_db_port() {
+    local port=""
+    if [ -f "$ROOT_DIR/api/.env" ]; then
+        port=$(grep -E '^DATABASE_PORT=' "$ROOT_DIR/api/.env" | tail -n 1 | cut -d '=' -f 2 | tr -d '"\r ')
+    fi
+    echo "${port:-5432}"
+}
+
+is_db_port_open() {
+    local port
+    port=$(get_db_port)
+    (exec 3<>"/dev/tcp/127.0.0.1/$port") >/dev/null 2>&1
+}
+
 is_db_running() {
     resolve_docker
     local running
@@ -69,6 +83,14 @@ is_db_running() {
 
 ensure_db() {
     ensure_envs false
+    local port
+    port=$(get_db_port)
+
+    if is_db_port_open; then
+        echo "--- Banco de dados já está rodando em localhost:$port (pulando Docker) ---"
+        return 0
+    fi
+
     resolve_docker
     if is_db_running; then
         echo "--- Banco de dados PostgreSQL já está rodando (pulando inicialização) ---"
@@ -77,7 +99,7 @@ ensure_db() {
 
     echo "--- Iniciando banco de dados PostgreSQL ---"
     (cd "$ROOT_DIR" && run_docker compose up -d --wait)
-    echo "--- Banco de dados pronto na porta ${PGPORT:-5432} ---"
+    echo "--- Banco de dados pronto na porta $port ---"
 }
 
 ensure_api_deps() {
