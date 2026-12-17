@@ -24,6 +24,12 @@ function createRoutes(base: string) {
         LOGIN: `${usersUrl}token/`,
         REFRESH: `${usersUrl}token/refresh/`,
         LOGOUT: `${usersUrl}token/logout/`,
+        CHANGE_PASSWORD: `${usersUrl}change-password/`,
+        PASSWORD_RESET: `${usersUrl}password-reset/`,
+        PASSWORD_RESET_CONFIRM: `${usersUrl}password-reset/confirm/`,
+        TWO_FACTOR_SETUP: `${usersUrl}2fa/setup/`,
+        TWO_FACTOR_VERIFY: `${usersUrl}2fa/verify/`,
+        TWO_FACTOR_DISABLE: `${usersUrl}2fa/disable/`,
 
         // SCHOOL app subpaths
         GROUPS: `${schoolUrl}groups/`,
@@ -80,10 +86,13 @@ const createNavigation = () => {
         // Main pages
         DASHBOARD: `/dashboard`,
         LOGIN: `/`,
+        FORGOT_PASSWORD: `/forgot-password`,
+        RESET_PASSWORD: `/reset-password`,
         AUTH_LOGIN: `/auth/login`,
         AUTH_REFRESH: `/auth/refresh`,
         AUTH_LOGOUT: `/auth/logout`,
         PROFILE: `/profile`,
+        USERS: `/users`,
         DIARY: `/diary`,
         PERFORMANCE: `/performance`,
         ACADEMIC_RECORD: `/academic-record`,

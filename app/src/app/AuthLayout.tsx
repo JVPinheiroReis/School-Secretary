@@ -1,6 +1,7 @@
 'use client'
 
 import { getCookie } from 'cookies-next'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { AppSidebar } from '@/components/AppSidebar'
 import SiteHeader from '@/components/SiteHeader'
@@ -12,8 +13,14 @@ export default function AuthLayout({
 }: {
     children: React.ReactNode
 }) {
+    const pathname = usePathname()
     const [isClient, setIsClient] = useState(false)
     const [hasAccessToken, setHasAccessToken] = useState(false)
+
+    const isStandaloneRoute =
+        pathname?.startsWith('/forgot-password') ||
+        pathname?.startsWith('/reset-password') ||
+        pathname?.startsWith('/verify/')
 
     useEffect(() => {
         setIsClient(true)
@@ -38,7 +45,7 @@ export default function AuthLayout({
         }
     }, [])
 
-    if (isClient && !hasAccessToken) {
+    if (isStandaloneRoute || (isClient && !hasAccessToken)) {
         return (
             <div className="flex min-h-screen w-full flex-1 flex-col bg-background">
                 <main className="flex flex-1 flex-col">{children}</main>

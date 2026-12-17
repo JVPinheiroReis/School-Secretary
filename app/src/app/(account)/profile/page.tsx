@@ -17,15 +17,16 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SecuritySettingsCard } from '@/components/user/SecuritySettingsCard'
 import { useUser } from '@/hooks/useUser'
 import { formatAccountId } from '@/lib/formatters'
 import { getRoleLabel, SCHOOL_INFO } from '@/lib/school'
 
 const ProfilePage: React.FC = () => {
-    const { data: userInfo, loading, error } = useUser()
-    const [activeTab, setActiveTab] = useState<'overview' | 'document'>(
-        'overview',
-    )
+    const { data: userInfo, loading, error, refetch } = useUser()
+    const [activeTab, setActiveTab] = useState<
+        'overview' | 'security' | 'document'
+    >('overview')
 
     if (error && !userInfo) {
         return <FullScreenError error={error} />
@@ -69,11 +70,12 @@ const ProfilePage: React.FC = () => {
             <Tabs
                 value={activeTab}
                 onValueChange={(value) =>
-                    setActiveTab(value as 'overview' | 'document')
+                    setActiveTab(value as 'overview' | 'security' | 'document')
                 }
             >
                 <TabsList>
                     <TabsTrigger value="overview">Dados Cadastrais</TabsTrigger>
+                    <TabsTrigger value="security">Segurança</TabsTrigger>
                     <TabsTrigger value="document">
                         Ficha Oficial (Impressão)
                     </TabsTrigger>
@@ -187,6 +189,22 @@ const ProfilePage: React.FC = () => {
                             <CardContent className="py-10 text-center text-sm text-muted-foreground">
                                 Nenhuma informação de perfil disponível no
                                 momento.
+                            </CardContent>
+                        </Card>
+                    )}
+                </TabsContent>
+
+                <TabsContent value="security">
+                    {userInfo ? (
+                        <SecuritySettingsCard
+                            user={userInfo}
+                            onUpdated={() => void refetch()}
+                        />
+                    ) : (
+                        <Card>
+                            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                                Carregue seu perfil para gerenciar senha e
+                                segurança.
                             </CardContent>
                         </Card>
                     )}

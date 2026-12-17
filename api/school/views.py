@@ -4,6 +4,7 @@ from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from school.scope import get_professor_scope, is_strict_professor
 from users.permissions import IsProfessor, IsStaff
 from utils.date import get_day_name
 from utils.reports import (
@@ -78,6 +79,13 @@ class SubjectViewSet(viewsets.ModelViewSet):
             self.permission_classes = [IsStaff]
         return super().get_permissions()
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if is_strict_professor(self.request.user):
+            _, subject_ids = get_professor_scope(self.request.user)
+            return qs.filter(id__in=subject_ids)
+        return qs
+
 
 class ItineraryViewSet(viewsets.ModelViewSet):
     queryset = Itinerary.objects.all().order_by("full_name")
@@ -117,6 +125,13 @@ class GroupViewSet(viewsets.ModelViewSet):
         else:
             self.permission_classes = [IsStaff]
         return super().get_permissions()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if is_strict_professor(self.request.user):
+            group_ids, _ = get_professor_scope(self.request.user)
+            return qs.filter(id__in=group_ids)
+        return qs
 
     @action(detail=True, methods=["get"], url_path="get-lessons")
     def get_lessons(self, request, pk=None):
@@ -224,6 +239,12 @@ class LessonViewSet(viewsets.ModelViewSet):
         else:
             self.permission_classes = [IsStaff]
         return super().get_permissions()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if is_strict_professor(self.request.user):
+            return qs.filter(professor__user=self.request.user)
+        return qs
 
 
 class AgendaItemViewSet(viewsets.ModelViewSet):

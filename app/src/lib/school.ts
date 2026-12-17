@@ -57,6 +57,13 @@ export const ROUTE_CATALOG: Record<string, RouteMeta> = {
         description: 'Dados cadastrais, vínculos escolares e documentos',
         href: NAVIGATION.PROFILE,
     },
+    [NAVIGATION.USERS]: {
+        title: 'Gestão de Usuários',
+        section: 'Administração',
+        description: 'Cadastro, papéis e controle de contas do portal',
+        href: NAVIGATION.USERS,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN, UserRole.PROFESSOR],
+    },
     [NAVIGATION.INBOX]: {
         title: 'Notificações',
         section: 'Comunicação',

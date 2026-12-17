@@ -5,6 +5,11 @@ from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from school.scope import (
+    assert_professor_scope,
+    get_professor_scope,
+    is_strict_professor,
+)
 from users.permissions import IsProfessor, IsStaff
 from utils.pdfgen import pdfgen
 from utils.reports import (
@@ -44,7 +49,8 @@ def _filter_student_related_queryset(queryset, user, allow_professor=True):
         return queryset
     role = getattr(user, "role", None)
     if allow_professor and role == "PROFESSOR":
-        return queryset
+        group_ids, _ = get_professor_scope(user)
+        return queryset.filter(student__group_id__in=group_ids)
     if role == "STUDENT":
         return queryset.filter(student__user=user)
     if role == "GUARDIAN":
@@ -101,8 +107,11 @@ class StudentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         user = self.request.user
-        if user.is_staff or user.is_superuser or getattr(user, "role", None) == "PROFESSOR":
+        if user.is_staff or user.is_superuser:
             return queryset
+        if getattr(user, "role", None) == "PROFESSOR":
+            group_ids, _ = get_professor_scope(user)
+            return queryset.filter(group_id__in=group_ids)
         if getattr(user, "role", None) == "STUDENT":
             return queryset.filter(user=user)
         if getattr(user, "role", None) == "GUARDIAN":
@@ -232,9 +241,33 @@ class GradeViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def get_queryset(self):
-        return _filter_student_related_queryset(
+        qs = _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
         )
+        if is_strict_professor(self.request.user):
+            _, subject_ids = get_professor_scope(self.request.user)
+            qs = qs.filter(subject_id__in=subject_ids)
+        return qs
+
+    def perform_create(self, serializer):
+        student = serializer.validated_data.get("student")
+        subject = serializer.validated_data.get("subject")
+        assert_professor_scope(
+            self.request.user,
+            group_id=student.group_id if student else None,
+            subject_id=subject.id if subject else None,
+        )
+        serializer.save()
+
+    def perform_update(self, serializer):
+        student = serializer.validated_data.get("student", serializer.instance.student)
+        subject = serializer.validated_data.get("subject", serializer.instance.subject)
+        assert_professor_scope(
+            self.request.user,
+            group_id=student.group_id if student else None,
+            subject_id=subject.id if subject else None,
+        )
+        serializer.save()
 
 
 class GuardianViewSet(viewsets.ModelViewSet):
@@ -344,11 +377,32 @@ class PresenceViewSet(viewsets.ModelViewSet):
             super().get_queryset(), self.request.user, allow_professor=True
         )
 
+    def perform_create(self, serializer):
+        student = serializer.validated_data.get("student")
+        assert_professor_scope(
+            self.request.user,
+            group_id=student.group_id if student else None,
+        )
+        serializer.save()
+
+    def perform_update(self, serializer):
+        student = serializer.validated_data.get("student", serializer.instance.student)
+        assert_professor_scope(
+            self.request.user,
+            group_id=student.group_id if student else None,
+        )
+        serializer.save()
+
     @action(detail=False, methods=["get"], url_path="absence-report")
     def absence_report(self, request):
         """Generate absence report and identify students with >25% absences"""
+        students_qs = Student.objects.all()
+        if is_strict_professor(request.user):
+            group_ids, _ = get_professor_scope(request.user)
+            students_qs = students_qs.filter(group_id__in=group_ids)
+
         students_stats = (
-            Student.objects.annotate(
+            students_qs.annotate(
                 total_days=Count("presence"),
                 absences=Count("presence", filter=Q(presence__presence=False)),
             )

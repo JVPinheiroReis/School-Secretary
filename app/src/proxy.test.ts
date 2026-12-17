@@ -16,6 +16,7 @@ describe('proxy', () => {
     it.each([
         '/dashboard',
         '/profile',
+        '/users',
         '/inbox',
         '/agenda',
         '/events',

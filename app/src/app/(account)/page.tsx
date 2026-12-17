@@ -16,7 +16,7 @@ import { Badge } from '@/components/ui/badge'
 import { NAVIGATION } from '@/config'
 import { useUser } from '@/contexts/UserContext'
 import { SCHOOL_INFO } from '@/lib/school'
-import { login } from '@/services/auth'
+import { AuthLoginError, login } from '@/services/auth'
 
 const INSTITUTIONAL_PILLARS = [
     {
@@ -43,6 +43,7 @@ export default function LoginPage() {
     const router = useRouter()
     const { user, loading } = useUser()
     const [error, setError] = useState<string>('')
+    const [requiresTwoFactor, setRequiresTwoFactor] = useState(false)
     const [submitting, setSubmitting] = useState(false)
 
     useEffect(() => {
@@ -63,8 +64,11 @@ export default function LoginPage() {
         setError('')
         setSubmitting(true)
         try {
-            await login(values.email, values.password)
+            await login(values.email, values.password, values.totpCode)
         } catch (err) {
+            if (err instanceof AuthLoginError && err.twoFactorRequired) {
+                setRequiresTwoFactor(true)
+            }
             setError((err as Error).message || 'Erro ao realizar login')
         } finally {
             setSubmitting(false)
@@ -192,6 +196,7 @@ export default function LoginPage() {
                         onValidSubmit={handleValidSubmit}
                         error={error}
                         loading={submitting}
+                        requiresTwoFactor={requiresTwoFactor}
                     />
 
                     <p className="text-center text-xs leading-relaxed text-muted-foreground">

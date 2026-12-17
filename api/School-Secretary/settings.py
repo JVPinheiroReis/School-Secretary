@@ -178,6 +178,14 @@ MEDIA_URL = f"{FORCE_SCRIPT_NAME.rstrip('/')}/media/"
 STATIC_ROOT = BASE_DIR / "static"
 MEDIA_ROOT = BASE_DIR / "media"
 
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL", "secretaria@colegioexemplo.edu.br"
+)
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000")
+
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 # Default primary key field type

@@ -47,6 +47,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     is_staff = models.BooleanField(verbose_name="Staff member", default=False)
     is_active = models.BooleanField(verbose_name="Active", default=True)
+    two_factor_enabled = models.BooleanField(
+        verbose_name="Two-factor authentication enabled", default=False
+    )
+    two_factor_secret = models.CharField(
+        verbose_name="Two-factor secret", max_length=64, blank=True, default=""
+    )
 
     objects = UserManager()
 
