@@ -1,8 +1,11 @@
+import uuid
+
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from school.scope import (
@@ -12,6 +15,7 @@ from school.scope import (
 )
 from users.permissions import IsProfessor, IsStaff
 from utils.pdfgen import pdfgen
+from utils.qrcode_svg import generate_qr_svg_data_uri
 from utils.reports import (
     generate_efficiency_analysis,
     generate_financial_report,
@@ -23,6 +27,7 @@ from utils.subject_utils import get_subject_names
 from .models import (
     Contract,
     Enrollment,
+    EnrollmentDocument,
     Grade,
     Guardian,
     Presence,
@@ -33,6 +38,7 @@ from .models import (
 )
 from .serializers import (
     ContractSerializer,
+    EnrollmentDocumentSerializer,
     EnrollmentSerializer,
     GradeSerializer,
     GuardianSerializer,
@@ -517,6 +523,9 @@ class TuitionViewSet(viewsets.ModelViewSet):
             "payment_history",
             "financial_report",
             "download_financial_report",
+            "checkout",
+            "pay",
+            "download_receipt",
         ]:
             self.permission_classes = [IsAuthenticated]
         else:
@@ -614,10 +623,100 @@ class TuitionViewSet(viewsets.ModelViewSet):
             filename,
         )
 
+    @action(detail=True, methods=["post"], url_path="checkout")
+    def checkout(self, request, pk=None):
+        """Generate simulated Pix QR or Boleto digitable line for tuition settlement."""
+        tuition = self.get_object()
+        if tuition.status == "PAID":
+            return Response(
+                {"error": "Tuition is already paid."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        method = str(request.data.get("payment_method", "PIX")).upper()
+        if method not in ("PIX", "BOLETO"):
+            return Response(
+                {"error": "Supported checkout methods are PIX and BOLETO."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tx_code = f"{method}-{tuition.id:05d}-{uuid.uuid4().hex[:8].upper()}"
+        if method == "PIX":
+            pix_payload = (
+                f"00020126360014BR.GOV.BCB.PIX011400000000000100"
+                f"5204000053039865406{tuition.amount:.2f}5802BR5915COLEGIOEXEMPLO"
+                f"62070503{tx_code[:8]}"
+            )
+            return Response(
+                {
+                    "payment_method": "PIX",
+                    "transaction_code": tx_code,
+                    "pix_code": pix_payload,
+                    "qr_data_uri": generate_qr_svg_data_uri(pix_payload[:120]),
+                    "amount": float(tuition.amount),
+                }
+            )
+
+        digitable_line = (
+            f"34191.79001 01043.510047 91020.150008 1 "
+            f"{tuition.due_date.strftime('%Y%m%d')}{int(tuition.amount * 100):010d}"
+        )
+        return Response(
+            {
+                "payment_method": "BOLETO",
+                "transaction_code": tx_code,
+                "digitable_line": digitable_line,
+                "amount": float(tuition.amount),
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="pay")
+    def pay(self, request, pk=None):
+        """Confirm simulated payment settlement and generate receipt code."""
+        tuition = self.get_object()
+        if tuition.status == "PAID":
+            return Response(self.get_serializer(tuition).data)
+
+        method = str(request.data.get("payment_method", "PIX")).upper()
+        if method not in ("PIX", "BOLETO", "CARD", "CASH"):
+            method = "PIX"
+        tx_code = str(request.data.get("transaction_code", "")).strip()
+        if not tx_code:
+            tx_code = f"{method}-{tuition.id:05d}-{uuid.uuid4().hex[:8].upper()}"
+
+        today = timezone.localdate()
+        tuition.status = "PAID"
+        tuition.payment_date = today
+        tuition.payment_method = method
+        tuition.transaction_code = tx_code
+        tuition.receipt_code = f"REC-{today.year}-{tuition.id:05d}"
+        tuition.save()
+        return Response(self.get_serializer(tuition).data)
+
+    @action(detail=True, methods=["get"], url_path="download-receipt")
+    def download_receipt(self, request, pk=None):
+        """Download official PDF payment receipt for a paid tuition."""
+        tuition = self.get_object()
+        if tuition.status != "PAID":
+            return Response(
+                {"error": "Receipt is only available for paid tuitions."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        context = {
+            "tuition": tuition,
+            "student": tuition.student,
+            "now": timezone.now(),
+        }
+        return pdfgen(
+            "payment_receipt.html",
+            context,
+            f"Recibo_{tuition.receipt_code or tuition.id}.pdf",
+        )
+
 
 class EnrollmentViewSet(viewsets.ModelViewSet):
     queryset = (
         Enrollment.objects.select_related("student", "group")
+        .prefetch_related("documents")
         .all()
         .order_by("-year", "-enrollment_date")
     )
@@ -632,7 +731,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     ]
 
     def get_permissions(self):
-        if self.action in ["list", "retrieve"]:
+        if self.action in ["list", "retrieve", "create"]:
             self.permission_classes = [IsAuthenticated]
         else:
             self.permission_classes = [IsStaff]
@@ -642,3 +741,69 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         return _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
         )
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            serializer.save()
+            return
+        if getattr(user, "role", None) == "GUARDIAN":
+            guardian = getattr(user, "guardian_profile", None)
+            student = serializer.validated_data.get("student")
+            if not guardian or not student or guardian.student_id != student.id:
+                raise PermissionDenied(
+                    "Guardians can only submit enrollments for their linked student."
+                )
+            serializer.save(status="PENDING")
+            return
+        raise PermissionDenied("Only staff or guardians can create enrollments.")
+
+    @action(detail=True, methods=["post"], url_path="approve")
+    def approve(self, request, pk=None):
+        enrollment = self.get_object()
+        enrollment.status = "APPROVED"
+        enrollment.save(update_fields=["status"])
+        if enrollment.student and enrollment.group:
+            enrollment.student.group = enrollment.group
+            enrollment.student.save(update_fields=["group"])
+        return Response(self.get_serializer(enrollment).data)
+
+    @action(detail=True, methods=["post"], url_path="reject")
+    def reject(self, request, pk=None):
+        enrollment = self.get_object()
+        enrollment.status = "REJECTED"
+        enrollment.save(update_fields=["status"])
+        return Response(self.get_serializer(enrollment).data)
+
+
+class EnrollmentDocumentViewSet(viewsets.ModelViewSet):
+    queryset = EnrollmentDocument.objects.select_related(
+        "enrollment", "enrollment__student"
+    ).all()
+    serializer_class = EnrollmentDocumentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            return qs
+        role = getattr(user, "role", None)
+        if role == "GUARDIAN":
+            return qs.filter(enrollment__student__guardians__user=user).distinct()
+        if role == "STUDENT":
+            return qs.filter(enrollment__student__user=user)
+        return qs.none()
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        enrollment = serializer.validated_data["enrollment"]
+        if user.is_staff or user.is_superuser:
+            serializer.save()
+            return
+        if getattr(user, "role", None) == "GUARDIAN":
+            guardian = getattr(user, "guardian_profile", None)
+            if guardian and guardian.student_id == enrollment.student_id:
+                serializer.save()
+                return
+        raise PermissionDenied("Not authorized to upload documents for this enrollment.")

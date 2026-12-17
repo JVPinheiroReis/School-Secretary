@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Recibo de Pagamento - {{ tuition.receipt_code }}</title>
+    <style>
+        body { font-family: Helvetica, Arial, sans-serif; color: #1e293b; font-size: 12px; margin: 24px; }
+        .header { border-bottom: 2px solid #1e3a6d; padding-bottom: 12px; margin-bottom: 20px; }
+        .title { font-size: 18px; font-weight: bold; color: #1e3a6d; margin: 0; }
+        .subtitle { font-size: 11px; color: #64748b; margin-top: 4px; }
+        .box { border: 1px solid #cbd5e1; padding: 14px; margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; }
+        th { color: #475569; font-size: 11px; text-transform: uppercase; width: 35%; }
+        .amount { font-size: 16px; font-weight: bold; color: #15803d; }
+        .footer { margin-top: 32px; font-size: 10px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <p class="title">Colégio Exemplo — Recibo Oficial de Pagamento</p>
+        <p class="subtitle">Secretaria Escolar · Código do Recibo: {{ tuition.receipt_code|default:tuition.id }}</p>
+    </div>
+
+    <div class="box">
+        <table>
+            <tr>
+                <th>Estudante</th>
+                <td>{{ student.full_name }} (Matrícula: {{ student.registration_number }})</td>
+            </tr>
+            <tr>
+                <th>Mês de Referência</th>
+                <td>{{ tuition.reference_month|date:"m/Y" }}</td>
+            </tr>
+            <tr>
+                <th>Data de Vencimento</th>
+                <td>{{ tuition.due_date|date:"d/m/Y" }}</td>
+            </tr>
+            <tr>
+                <th>Data de Pagamento</th>
+                <td>{{ tuition.payment_date|date:"d/m/Y" }}</td>
+            </tr>
+            <tr>
+                <th>Forma de Pagamento</th>
+                <td>{{ tuition.payment_method|default:"PIX" }}</td>
+            </tr>
+            <tr>
+                <th>Código da Transação</th>
+                <td>{{ tuition.transaction_code|default:"-" }}</td>
+            </tr>
+            <tr>
+                <th>Valor Quitado</th>
+                <td class="amount">R$ {{ tuition.amount }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <p>Declaramos para os devidos fins que recebemos a importância acima referente à mensalidade escolar especificada, dando plena e geral quitação.</p>
+
+    <div class="footer">
+        Emitido eletronicamente em {{ now|date:"d/m/Y H:i" }} pelo sistema School Secretary.
+    </div>
+</body>
+</html>

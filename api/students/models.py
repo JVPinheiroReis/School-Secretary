@@ -281,6 +281,13 @@ PAYMENT_STATUS_CHOICES = [
     ("CANCELLED", "Cancelled"),
 ]
 
+PAYMENT_METHOD_CHOICES = [
+    ("PIX", "Pix"),
+    ("BOLETO", "Boleto"),
+    ("CARD", "Card"),
+    ("CASH", "Cash"),
+]
+
 
 class Tuition(models.Model):
     student = models.ForeignKey(
@@ -305,6 +312,25 @@ class Tuition(models.Model):
         max_length=20,
         choices=PAYMENT_STATUS_CHOICES,
         default="PENDING",
+    )
+    payment_method = models.CharField(
+        verbose_name="Payment method",
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES,
+        blank=True,
+        default="",
+    )
+    transaction_code = models.CharField(
+        verbose_name="Transaction code",
+        max_length=120,
+        blank=True,
+        default="",
+    )
+    receipt_code = models.CharField(
+        verbose_name="Receipt code",
+        max_length=64,
+        blank=True,
+        default="",
     )
     reference_month = models.DateField(verbose_name="Reference month")
     created_at = models.DateTimeField(
@@ -370,3 +396,41 @@ class Enrollment(models.Model):
     class Meta:
         verbose_name = "Enrollment"
         verbose_name_plural = "Enrollments"
+
+
+ENROLLMENT_DOCUMENT_TYPE_CHOICES = [
+    ("RG", "ID Document (RG)"),
+    ("RESIDENCE_PROOF", "Proof of Residence"),
+    ("ACADEMIC_HISTORY", "Academic History"),
+    ("OTHER", "Other"),
+]
+
+
+class EnrollmentDocument(models.Model):
+    enrollment = models.ForeignKey(
+        Enrollment,
+        on_delete=models.CASCADE,
+        verbose_name="Enrollment",
+        related_name="documents",
+    )
+    document_type = models.CharField(
+        verbose_name="Document type",
+        max_length=30,
+        choices=ENROLLMENT_DOCUMENT_TYPE_CHOICES,
+    )
+    file = models.FileField(
+        verbose_name="Document file",
+        upload_to="enrollments/",
+    )
+    uploaded_at = models.DateTimeField(
+        verbose_name="Uploaded at",
+        auto_now_add=True,
+    )
+
+    class Meta:
+        verbose_name = "Enrollment Document"
+        verbose_name_plural = "Enrollment Documents"
+        ordering = ["-uploaded_at"]
+
+    def __str__(self):
+        return f"{self.get_document_type_display()} - Enrollment #{self.enrollment_id}"

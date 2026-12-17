@@ -134,6 +134,22 @@ export const ROUTE_CATALOG: Record<string, RouteMeta> = {
         href: NAVIGATION.ROOMS,
         blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
     },
+    [NAVIGATION.FINANCE]: {
+        title: 'Financeiro',
+        section: 'Secretaria',
+        description:
+            'Controle de mensalidades, pagamentos Pix/Boleto, recibos e relatório financeiro em PDF',
+        href: NAVIGATION.FINANCE,
+        blockedRoles: [UserRole.PROFESSOR],
+    },
+    [NAVIGATION.ENROLLMENTS]: {
+        title: 'Matrículas e Contratos',
+        section: 'Secretaria',
+        description:
+            'Matrícula e rematrícula online com envio de documentos e contratos educacionais em PDF',
+        href: NAVIGATION.ENROLLMENTS,
+        blockedRoles: [UserRole.PROFESSOR],
+    },
     [NAVIGATION.ABOUT]: {
         title: 'Sobre a Instituição',
         section: 'Institucional',

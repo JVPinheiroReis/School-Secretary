@@ -8,6 +8,7 @@ from school.serializers import GroupCompactSerializer, SubjectCompactSerializer
 from .models import (
     Contract,
     Enrollment,
+    EnrollmentDocument,
     Grade,
     Guardian,
     Presence,
@@ -103,9 +104,16 @@ class TuitionSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+class EnrollmentDocumentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EnrollmentDocument
+        fields = "__all__"
+
+
 class EnrollmentSerializer(serializers.ModelSerializer):
     student_details = StudentCompactSerializer(source="student", read_only=True)
     group_details = GroupCompactSerializer(source="group", read_only=True)
+    documents = EnrollmentDocumentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Enrollment

@@ -15,6 +15,8 @@ const protectedRoutes = [
     '/week-planning',
     '/resources',
     '/rooms',
+    '/finance',
+    '/enrollments',
 ]
 const loginRoute = '/'
 
