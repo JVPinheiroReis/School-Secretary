@@ -1,4 +1,4 @@
-FROM python:3.13.15-alpine
+FROM python:3.14-alpine
 
 WORKDIR /api
 
