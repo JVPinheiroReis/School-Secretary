@@ -11,7 +11,6 @@ import {
     DashboardActivityFeed,
     DashboardSummaryBar,
 } from '@/components/school/DashboardInsights'
-import { UserInfoCard } from '@/components/UserInfoCard'
 import { Button } from '@/components/ui/button'
 import { NAVIGATION } from '@/config'
 import { useUser } from '@/hooks/useUser'
@@ -53,9 +52,8 @@ export default function DashboardPage() {
             <DashboardSummaryBar userInfo={userInfo} />
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="space-y-6 lg:col-span-7">
+                <div className="lg:col-span-7">
                     <RolePanelCards />
-                    <UserInfoCard data={userInfo} />
                 </div>
                 <div className="lg:col-span-5">
                     <DashboardActivityFeed />
