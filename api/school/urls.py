@@ -1,3 +1,4 @@
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .views import (
@@ -16,6 +17,7 @@ from .views import (
     SchoolRecordViewSet,
     SubjectViewSet,
     WeeklyLessonPlanViewSet,
+    global_search,
 )
 
 router = DefaultRouter()
@@ -41,4 +43,7 @@ router.register(
 )
 router.register(r"notifications", NotificationViewSet, basename="notification")
 
-urlpatterns = router.urls
+urlpatterns = [
+    path("global-search/", global_search, name="global-search"),
+    path("", include(router.urls)),
+]

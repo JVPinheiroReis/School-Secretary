@@ -1,5 +1,8 @@
+import csv
+import io
 import uuid
 
+from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -8,6 +11,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from school.models import Group
 from school.scope import (
     assert_professor_scope,
     get_professor_scope,
@@ -16,6 +20,7 @@ from school.scope import (
 from users.permissions import IsProfessor, IsStaff
 from utils.pdfgen import pdfgen
 from utils.qrcode_svg import generate_qr_svg_data_uri
+from utils.spreadsheets import build_csv_response, build_xlsx_response
 from utils.reports import (
     generate_efficiency_analysis,
     generate_financial_report,
@@ -219,6 +224,172 @@ class StudentViewSet(viewsets.ModelViewSet):
         analysis = generate_efficiency_analysis(None, year)
         return Response(analysis)
 
+    @action(detail=False, methods=["post"], url_path="import-csv")
+    def import_csv(self, request):
+        """Bulk-import students from an uploaded CSV file."""
+        upload = request.FILES.get("file")
+        if not upload:
+            return Response(
+                {"error": "CSV file is required under field 'file'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            decoded = upload.read().decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return Response(
+                {"error": "File must be UTF-8 encoded CSV."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        reader = csv.DictReader(io.StringIO(decoded))
+        User = get_user_model()
+        created = 0
+        errors = []
+        for idx, row in enumerate(reader, start=2):
+            email = (row.get("email") or "").strip().lower()
+            full_name = (row.get("full_name") or row.get("name") or "").strip()
+            reg_num = (row.get("registration_number") or "").strip()
+            cpf = "".join(ch for ch in (row.get("cpf") or "") if ch.isdigit())
+            phone = (row.get("phone_number") or "(11) 90000-0000").strip()
+            birthday = (row.get("birthday") or "2010-01-01").strip()
+            address = "".join(ch for ch in (row.get("address") or "01310100") if ch.isdigit())
+            group_id = (row.get("group_id") or "").strip()
+            password = (row.get("password") or "dev123").strip()
+
+            if not email or not full_name or not reg_num or not cpf:
+                errors.append(
+                    {"row": idx, "error": "Missing required fields (email, full_name, registration_number, cpf)."}
+                )
+                continue
+            if User.objects.filter(email__iexact=email).exists():
+                errors.append({"row": idx, "error": f"Email {email} already exists."})
+                continue
+            if Student.objects.filter(registration_number=reg_num).exists():
+                errors.append({"row": idx, "error": f"Registration {reg_num} already exists."})
+                continue
+
+            group = Group.objects.filter(id=int(group_id)).first() if group_id.isdigit() else None
+            try:
+                user = User.objects.create_user(
+                    email=email,
+                    password=password,
+                    name=full_name,
+                    role=User.Role.STUDENT,
+                )
+                student = Student(
+                    user=user,
+                    full_name=full_name,
+                    registration_number=reg_num,
+                    phone_number=phone,
+                    cpf=cpf,
+                    birthday=birthday,
+                    address=address,
+                    group=group,
+                )
+                student.full_clean()
+                student.save()
+                created += 1
+            except Exception as exc:
+                User.objects.filter(email__iexact=email).delete()
+                errors.append({"row": idx, "error": str(exc)})
+
+        return Response(
+            {"created": created, "errors": errors},
+            status=status.HTTP_201_CREATED if created > 0 else status.HTTP_200_OK,
+        )
+
+    @action(detail=False, methods=["get"], url_path="export")
+    def export_data(self, request):
+        """Export students, grades, presences, or tuitions as CSV or Excel (.xlsx)."""
+        dataset = str(request.query_params.get("dataset", "students")).lower()
+        export_format = str(request.query_params.get("export_format", "csv")).lower()
+        year_param = request.query_params.get("year")
+        year = int(year_param) if year_param and year_param.isdigit() else None
+
+        if dataset == "grades":
+            qs = Grade.objects.select_related("student", "subject").order_by(
+                "student__full_name", "subject__full_name", "bimester"
+            )
+            if year:
+                qs = qs.filter(year=year)
+            headers = ["Matrícula", "Estudante", "Disciplina", "Ano", "Bimestre", "Nota"]
+            rows = [
+                [
+                    g.student.registration_number if g.student else "",
+                    g.student.full_name if g.student else "",
+                    g.subject.full_name if g.subject else "",
+                    g.year,
+                    g.bimester,
+                    g.value,
+                ]
+                for g in qs
+            ]
+            sheet_name = "Boletins"
+        elif dataset == "presences":
+            qs = Presence.objects.select_related("student").order_by("-date", "student__full_name")
+            if year:
+                qs = qs.filter(date__year=year)
+            headers = ["Matrícula", "Estudante", "Data", "Presença"]
+            rows = [
+                [
+                    p.student.registration_number if p.student else "",
+                    p.student.full_name if p.student else "",
+                    p.date.isoformat(),
+                    "Presente" if p.presence else "Falta",
+                ]
+                for p in qs
+            ]
+            sheet_name = "Frequencia"
+        elif dataset == "tuitions":
+            qs = Tuition.objects.select_related("student").order_by("-due_date")
+            if year:
+                qs = qs.filter(reference_month__year=year)
+            headers = [
+                "Matrícula",
+                "Estudante",
+                "Referência",
+                "Vencimento",
+                "Pagamento",
+                "Valor",
+                "Status",
+                "Método",
+            ]
+            rows = [
+                [
+                    t.student.registration_number,
+                    t.student.full_name,
+                    t.reference_month.isoformat(),
+                    t.due_date.isoformat(),
+                    t.payment_date.isoformat() if t.payment_date else "",
+                    float(t.amount),
+                    t.status,
+                    t.payment_method,
+                ]
+                for t in qs
+            ]
+            sheet_name = "Financeiro"
+        else:
+            qs = Student.objects.select_related("group", "user").order_by("full_name")
+            headers = ["Matrícula", "Nome", "E-mail", "CPF", "Telefone", "Turma"]
+            rows = [
+                [
+                    s.registration_number,
+                    s.full_name,
+                    s.user.email,
+                    s.cpf,
+                    s.phone_number,
+                    s.group.full_name if s.group else "",
+                ]
+                for s in qs
+            ]
+            sheet_name = "Estudantes"
+
+        filename = f"school-secretary-{dataset}"
+        if export_format == "xlsx":
+            return build_xlsx_response(filename, sheet_name, headers, rows)
+        return build_csv_response(filename, headers, rows)
+
 
 class GradeViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -253,6 +424,9 @@ class GradeViewSet(viewsets.ModelViewSet):
         if is_strict_professor(self.request.user):
             _, subject_ids = get_professor_scope(self.request.user)
             qs = qs.filter(subject_id__in=subject_ids)
+        year = self.request.query_params.get("year")
+        if year and year.isdigit():
+            qs = qs.filter(year=int(year))
         return qs
 
     def perform_create(self, serializer):

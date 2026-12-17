@@ -30,6 +30,7 @@ describe('proxy', () => {
         '/rooms',
         '/finance',
         '/enrollments',
+        '/audit',
     ])(
         'redirects unauthenticated requests to %s to login with "from" param',
         (path) => {

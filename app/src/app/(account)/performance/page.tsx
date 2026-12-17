@@ -4,6 +4,7 @@ import {
     AlertTriangle,
     BarChart3,
     ExternalLink,
+    FileSpreadsheet,
     TrendingUp,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -23,6 +24,7 @@ import {
 } from 'recharts'
 import { FullScreenError } from '@/components/FullScreenError'
 import { FullScreenLoading } from '@/components/FullScreenLoading'
+import { EfficiencyTabPanel } from '@/components/performance/EfficiencyTabPanel'
 import { PageHeader } from '@/components/school/PageHeader'
 import { Button } from '@/components/ui/button'
 import {
@@ -249,6 +251,13 @@ export default function PerformancePage() {
                                 : 0}
                             )
                         </span>
+                    </TabsTrigger>
+                    <TabsTrigger value="efficiency" className="gap-1.5">
+                        <FileSpreadsheet
+                            className="size-4"
+                            strokeWidth={1.75}
+                        />
+                        <span>Eficiência e Exportação</span>
                     </TabsTrigger>
                 </TabsList>
 
@@ -886,6 +895,10 @@ export default function PerformancePage() {
                             )}
                         </CardContent>
                     </Card>
+                </TabsContent>
+
+                <TabsContent value="efficiency">
+                    <EfficiencyTabPanel groups={groups} />
                 </TabsContent>
             </Tabs>
         </div>

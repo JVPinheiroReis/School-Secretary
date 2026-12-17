@@ -128,3 +128,23 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
                 return ProfessorSerializer(profile, context=self.context).data
         return None
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    actor_email = serializers.CharField(source="actor.email", read_only=True)
+
+    class Meta:
+        from .models import AuditLog
+
+        model = AuditLog
+        fields = [
+            "id",
+            "actor",
+            "actor_name",
+            "actor_email",
+            "action",
+            "model_name",
+            "object_id",
+            "summary",
+            "created_at",
+        ]

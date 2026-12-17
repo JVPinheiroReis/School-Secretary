@@ -150,6 +150,14 @@ export const ROUTE_CATALOG: Record<string, RouteMeta> = {
         href: NAVIGATION.ENROLLMENTS,
         blockedRoles: [UserRole.PROFESSOR],
     },
+    [NAVIGATION.AUDIT]: {
+        title: 'Trilha de Auditoria',
+        section: 'Administração',
+        description:
+            'Histórico de criação, alteração e exclusão de notas, contratos e mensalidades',
+        href: NAVIGATION.AUDIT,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN, UserRole.PROFESSOR],
+    },
     [NAVIGATION.ABOUT]: {
         title: 'Sobre a Instituição',
         section: 'Institucional',

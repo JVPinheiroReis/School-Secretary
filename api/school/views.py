@@ -5,10 +5,11 @@ from django.core.management import call_command
 from django.db.models import Count
 from django.utils import timezone
 from rest_framework import filters, status, viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from resources.models import Resource
 from school.scope import get_professor_scope, is_strict_professor
 from school.signals import dispatch_multichannel_notification
 from students.models import Guardian, Student
@@ -755,3 +756,83 @@ class NotificationViewSet(viewsets.ModelViewSet):
         """Trigger automated absence/grade/tuition alert dispatch on demand."""
         call_command("send_notifications")
         return Response({"status": "Alert notifications dispatched successfully."})
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def global_search(request):
+    """Unified RBAC-aware global search across students, groups, events, agenda and resources."""
+    q = str(request.query_params.get("q", "")).strip()
+    if len(q) < 2:
+        return Response([])
+
+    results = []
+    user = request.user
+    role = getattr(user, "role", None)
+
+    # Students (RBAC-isolated)
+    students_qs = Student.objects.select_related("group").filter(
+        full_name__icontains=q
+    ) | Student.objects.select_related("group").filter(registration_number__icontains=q)
+    if user.is_staff or user.is_superuser:
+        pass
+    elif is_strict_professor(user):
+        group_ids, _ = get_professor_scope(user)
+        students_qs = students_qs.filter(group_id__in=group_ids)
+    elif role == "STUDENT":
+        students_qs = students_qs.filter(user=user)
+    elif role == "GUARDIAN":
+        students_qs = students_qs.filter(guardians__user=user).distinct()
+    else:
+        students_qs = students_qs.none()
+
+    for student in students_qs[:5]:
+        results.append(
+            {
+                "type": "STUDENT",
+                "id": student.id,
+                "title": student.full_name,
+                "subtitle": f"Matrícula {student.registration_number}"
+                + (f" · {student.group.short_name}" if student.group else ""),
+                "href": f"/academic-record?studentId={student.id}",
+            }
+        )
+
+    # Events
+    for ev in Event.objects.filter(title__icontains=q)[:4]:
+        results.append(
+            {
+                "type": "EVENT",
+                "id": ev.id,
+                "title": ev.title,
+                "subtitle": f"Evento · {ev.start_date.isoformat()}",
+                "href": "/events",
+            }
+        )
+
+    # Agenda items
+    for ag in AgendaItem.objects.select_related("subject").filter(title__icontains=q)[:4]:
+        results.append(
+            {
+                "type": "AGENDA",
+                "id": ag.id,
+                "title": ag.title,
+                "subtitle": f"Agenda · {ag.date.isoformat()}",
+                "href": "/agenda",
+            }
+        )
+
+    # Resources (excluding guardians)
+    if role != "GUARDIAN":
+        for res in Resource.objects.filter(name__icontains=q)[:4]:
+            results.append(
+                {
+                    "type": "RESOURCE",
+                    "id": res.id,
+                    "title": res.name,
+                    "subtitle": f"Recurso · {res.resource_type}",
+                    "href": "/resources",
+                }
+            )
+
+    return Response(results)

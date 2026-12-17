@@ -30,10 +30,13 @@ function createRoutes(base: string) {
         TWO_FACTOR_SETUP: `${usersUrl}2fa/setup/`,
         TWO_FACTOR_VERIFY: `${usersUrl}2fa/verify/`,
         TWO_FACTOR_DISABLE: `${usersUrl}2fa/disable/`,
+        AUDIT_LOGS: `${usersUrl}audit-logs/`,
 
         // SCHOOL app subpaths
         GROUPS: `${schoolUrl}groups/`,
         GROUP_PERFORMANCE_REPORT: `${schoolUrl}groups/{id}/performance-report/`,
+        GROUP_EFFICIENCY_ANALYSIS: `${schoolUrl}groups/{id}/efficiency-analysis/`,
+        GLOBAL_SEARCH: `${schoolUrl}global-search/`,
         ITINERARIES: `${schoolUrl}itineraries/`,
         LESSONS: `${schoolUrl}lessons/`,
         PROFESSORS: `${schoolUrl}professors/`,
@@ -78,6 +81,9 @@ function createRoutes(base: string) {
         ENROLLMENT_REJECT: `${studentsUrl}enrollments/{id}/reject/`,
         ENROLLMENT_DOCUMENTS: `${studentsUrl}enrollment-documents/`,
         STUDENTS_NEEDING_ATTENTION: `${studentsUrl}students-needing-attention/`,
+        EFFICIENCY_ANALYSIS: `${studentsUrl}efficiency-analysis/`,
+        STUDENTS_IMPORT_CSV: `${studentsUrl}import-csv/`,
+        STUDENTS_EXPORT: `${studentsUrl}export/`,
 
         // Student-specific report & PDF download routes
         STUDENT_ACADEMIC_REPORT: `${studentsUrl}{id}/academic-report/`,
@@ -118,6 +124,7 @@ const createNavigation = () => {
         ROOMS: `/rooms`,
         FINANCE: `/finance`,
         ENROLLMENTS: `/enrollments`,
+        AUDIT: `/audit`,
         AGENDA: `/agenda`,
         EVENTS: `/events`,
         INBOX: `/inbox`,

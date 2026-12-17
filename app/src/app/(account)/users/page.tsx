@@ -1,6 +1,6 @@
 'use client'
 
-import { Pencil, Plus, Search, Trash2, UserCog } from 'lucide-react'
+import { Pencil, Plus, Search, Trash2, Upload, UserCog } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -45,9 +45,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
+import { ROUTES } from '@/config'
 import { useUser } from '@/hooks/useUser'
 import { useUsers } from '@/hooks/useUsers'
 import { getRoleLabel } from '@/lib/school'
+import api from '@/services/api'
 import { type UserProps, UserRole } from '@/types/user'
 
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
@@ -82,6 +84,7 @@ export default function UsersPage() {
         data: users,
         loading: loadingUsers,
         error,
+        refetch,
         createUser,
         updateUser,
         deleteUser,
@@ -90,6 +93,13 @@ export default function UsersPage() {
     const [search, setSearch] = useState('')
     const [roleFilter, setRoleFilter] = useState<string>('ALL')
     const [dialogOpen, setDialogOpen] = useState(false)
+    const [importOpen, setImportOpen] = useState(false)
+    const [csvFile, setCsvFile] = useState<File | null>(null)
+    const [importing, setImporting] = useState(false)
+    const [importResult, setImportResult] = useState<{
+        created: number
+        errors: { row: number; error: string }[]
+    } | null>(null)
     const [editingUser, setEditingUser] = useState<UserProps | null>(null)
     const [deletingUser, setDeletingUser] = useState<UserProps | null>(null)
 
@@ -198,6 +208,47 @@ export default function UsersPage() {
         }
     }
 
+    const handleDownloadCsvTemplate = () => {
+        const content =
+            'full_name,email,registration_number,cpf,phone_number,birthday,address,group_id,password\n' +
+            'Exemplo Estudante,exemplo@colegioexemplo.edu.br,202699,52998224725,(11) 99999-0000,2010-05-10,01310100,1,dev123\n'
+        const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = 'modelo-importacao-alunos.csv'
+        link.click()
+        URL.revokeObjectURL(url)
+    }
+
+    const handleImportCsv = async () => {
+        if (!csvFile) {
+            toast.error('Selecione um arquivo CSV.')
+            return
+        }
+        setImporting(true)
+        setImportResult(null)
+        try {
+            const fd = new FormData()
+            fd.append('file', csvFile)
+            const res = await api.post<{
+                created: number
+                errors: { row: number; error: string }[]
+            }>(ROUTES.STUDENTS_IMPORT_CSV, fd, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            })
+            setImportResult(res.data)
+            toast.success(
+                `${res.data.created} estudante(s) importado(s) com sucesso.`,
+            )
+            void refetch()
+        } catch {
+            toast.error('Não foi possível processar o arquivo CSV.')
+        } finally {
+            setImporting(false)
+        }
+    }
+
     if (loadingCurrent || (isAdmin && loadingUsers)) {
         return <FullScreenLoading />
     }
@@ -229,10 +280,29 @@ export default function UsersPage() {
                 title="Gestão de Usuários"
                 description="Cadastro, alteração de papéis, ativação e controle de contas do portal."
                 actions={
-                    <Button type="button" size="sm" onClick={openCreateDialog}>
-                        <Plus className="size-4" strokeWidth={1.75} />
-                        <span>Novo Usuário</span>
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                setCsvFile(null)
+                                setImportResult(null)
+                                setImportOpen(true)
+                            }}
+                        >
+                            <Upload className="size-4" strokeWidth={1.75} />
+                            <span>Importar Alunos (CSV)</span>
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            onClick={openCreateDialog}
+                        >
+                            <Plus className="size-4" strokeWidth={1.75} />
+                            <span>Novo Usuário</span>
+                        </Button>
+                    </div>
                 }
             />
 
@@ -485,6 +555,73 @@ export default function UsersPage() {
                             disabled={saving}
                         >
                             {saving ? 'Salvando...' : 'Salvar'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={importOpen} onOpenChange={setImportOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>
+                            Importar Alunos em Massa (CSV)
+                        </DialogTitle>
+                        <DialogDescription>
+                            Envie uma planilha CSV UTF-8 com os dados dos
+                            estudantes para cadastro em lote.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-3 py-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            onClick={handleDownloadCsvTemplate}
+                        >
+                            Baixar modelo CSV
+                        </Button>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="csv-import-file">Arquivo CSV</Label>
+                            <Input
+                                id="csv-import-file"
+                                type="file"
+                                accept=".csv,text/csv"
+                                onChange={(e) =>
+                                    setCsvFile(e.target.files?.[0] ?? null)
+                                }
+                            />
+                        </div>
+                        {importResult && (
+                            <div className="space-y-1 rounded-md border border-border/70 p-3 text-xs">
+                                <p className="font-medium text-status-approved">
+                                    Importados: {importResult.created}
+                                </p>
+                                {importResult.errors.length > 0 && (
+                                    <div className="space-y-0.5 text-destructive">
+                                        {importResult.errors.map((err) => (
+                                            <p key={`${err.row}-${err.error}`}>
+                                                Linha {err.row}: {err.error}
+                                            </p>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setImportOpen(false)}
+                        >
+                            Fechar
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={importing || !csvFile}
+                            onClick={() => void handleImportCsv()}
+                        >
+                            {importing ? 'Importando...' : 'Importar CSV'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

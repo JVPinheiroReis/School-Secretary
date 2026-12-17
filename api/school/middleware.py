@@ -5,6 +5,11 @@ from django.utils.deprecation import MiddlewareMixin
 
 
 class LogUserExceptionMiddleware(MiddlewareMixin):
+    def process_request(self, request):
+        from users.audit import set_current_actor
+
+        set_current_actor(getattr(request, "user", None))
+
     def process_response(self, request, response):
         # Detect login at the token endpoint without exposing JWT tokens in logs
         if request.path.endswith("/users/token/") and response.status_code == 200:

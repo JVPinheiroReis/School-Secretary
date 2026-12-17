@@ -3,20 +3,26 @@
 import {
     BarChart3,
     BookOpen,
+    Building2,
     Calendar,
     ClipboardEdit,
     ClipboardList,
     Clock,
+    CreditCard,
+    FileCheck2,
     GraduationCap,
     Home,
     Inbox,
     Info,
     Package,
+    Search,
+    Shield,
     ShieldCheck,
     User,
+    UserCog,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
     CommandDialog,
     CommandEmpty,
@@ -27,9 +33,18 @@ import {
     CommandSeparator,
     CommandShortcut,
 } from '@/components/ui/command'
-import { NAVIGATION } from '@/config'
+import { NAVIGATION, ROUTES } from '@/config'
 import { useUser } from '@/hooks/useUser'
+import api from '@/services/api'
 import { UserRole } from '@/types/user'
+
+interface GlobalSearchResult {
+    type: 'STUDENT' | 'EVENT' | 'AGENDA' | 'RESOURCE'
+    id: number
+    title: string
+    subtitle: string
+    href: string
+}
 
 interface CommandPaletteProps {
     open: boolean
@@ -127,12 +142,53 @@ const PALETTE_ITEMS: PaletteEntry[] = [
         blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
     },
     {
-        title: 'Recursos da Escola',
-        description: 'Livros, equipamentos e disponibilidade',
+        title: 'Recursos e Acervo',
+        description: 'Patrimônio, empréstimos e biblioteca',
         href: NAVIGATION.RESOURCES,
         icon: Package,
         group: 'Gestão',
         blockedRoles: [UserRole.GUARDIAN],
+    },
+    {
+        title: 'Salas e Laboratórios',
+        description: 'Catálogo e reservas de espaços com validação de conflito',
+        href: NAVIGATION.ROOMS,
+        icon: Building2,
+        group: 'Gestão',
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
+    },
+    {
+        title: 'Financeiro',
+        description: 'Mensalidades, Pix/Boleto, recibos e relatórios PDF',
+        href: NAVIGATION.FINANCE,
+        icon: CreditCard,
+        group: 'Gestão',
+        blockedRoles: [UserRole.PROFESSOR],
+    },
+    {
+        title: 'Matrículas e Contratos',
+        description: 'Rematrícula online, upload de documentos e contratos PDF',
+        href: NAVIGATION.ENROLLMENTS,
+        icon: FileCheck2,
+        group: 'Gestão',
+        blockedRoles: [UserRole.PROFESSOR],
+    },
+    {
+        title: 'Gestão de Usuários',
+        description: 'Contas, papéis e importação CSV de estudantes',
+        href: NAVIGATION.USERS,
+        icon: UserCog,
+        group: 'Gestão',
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN, UserRole.PROFESSOR],
+    },
+    {
+        title: 'Trilha de Auditoria',
+        description:
+            'Log visual de alterações em notas, contratos e mensalidades',
+        href: NAVIGATION.AUDIT,
+        icon: Shield,
+        group: 'Gestão',
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN, UserRole.PROFESSOR],
     },
     {
         title: 'Sobre a Instituição',
@@ -156,6 +212,28 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     const router = useRouter()
     const { data: user } = useUser()
     const role = user?.role
+    const [searchTerm, setSearchTerm] = useState('')
+    const [remoteResults, setRemoteResults] = useState<GlobalSearchResult[]>([])
+
+    useEffect(() => {
+        if (!open || searchTerm.trim().length < 2) {
+            setRemoteResults([])
+            return
+        }
+        const timer = setTimeout(() => {
+            void api
+                .get<GlobalSearchResult[]>(
+                    `${ROUTES.GLOBAL_SEARCH}?q=${encodeURIComponent(searchTerm.trim())}`,
+                )
+                .then((res) => {
+                    setRemoteResults(Array.isArray(res.data) ? res.data : [])
+                })
+                .catch(() => {
+                    setRemoteResults([])
+                })
+        }, 200)
+        return () => clearTimeout(timer)
+    }, [open, searchTerm])
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -193,9 +271,40 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             title="Busca rápida da Secretaria Escolar"
             description="Pesquise páginas, módulos acadêmicos e atalhos administrativos"
         >
-            <CommandInput placeholder="Ir para página, boletim, agenda, horários..." />
+            <CommandInput
+                value={searchTerm}
+                onValueChange={setSearchTerm}
+                placeholder="Buscar estudantes, eventos, páginas, financeiro..."
+            />
             <CommandList>
                 <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>
+                {remoteResults.length > 0 && (
+                    <>
+                        <CommandGroup heading="Resultados na Secretaria">
+                            {remoteResults.map((res) => (
+                                <CommandItem
+                                    key={`${res.type}-${res.id}`}
+                                    value={`${res.title} ${res.subtitle} ${searchTerm}`}
+                                    onSelect={() => {
+                                        onOpenChange(false)
+                                        router.push(res.href)
+                                    }}
+                                >
+                                    <Search strokeWidth={1.75} />
+                                    <div className="flex flex-col">
+                                        <span className="font-medium">
+                                            {res.title}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {res.subtitle}
+                                        </span>
+                                    </div>
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                        <CommandSeparator />
+                    </>
+                )}
                 {groups.map((groupName, groupIdx) => {
                     const entries = visibleItems.filter(
                         (item) => item.group === groupName,

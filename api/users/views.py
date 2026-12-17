@@ -16,8 +16,10 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from utils.qrcode_svg import generate_qr_svg_data_uri
 from utils.totp import build_otpauth_uri, generate_totp_secret, verify_totp_code
 
+from .models import AuditLog
 from .permissions import IsOwnerOrStaff, IsStaff
 from .serializers import (
+    AuditLogSerializer,
     CustomTokenObtainPairSerializer,
     UserProfileSerializer,
     UserSerializer,
@@ -227,3 +229,21 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 
 class CustomTokenRefreshView(TokenRefreshView):
     permission_classes = [AllowAny]
+
+
+class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = AuditLog.objects.select_related("actor").all().order_by("-created_at")
+    serializer_class = AuditLogSerializer
+    permission_classes = [IsStaff]
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["actor_name", "model_name", "object_id", "summary", "action"]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        action_param = self.request.query_params.get("action")
+        model_param = self.request.query_params.get("model_name")
+        if action_param:
+            qs = qs.filter(action=action_param.upper())
+        if model_param:
+            qs = qs.filter(model_name__iexact=model_param)
+        return qs

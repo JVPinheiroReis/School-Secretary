@@ -114,7 +114,7 @@ export default function FinancePage() {
     const [studentId, setStudentId] = useState('')
     const [amount, setAmount] = useState('650.00')
     const [dueDate, setDueDate] = useState(getTodayIso())
-    const [refMonth, setRefMonth] = useState(getTodayIso().slice(0, 8) + '01')
+    const [refMonth, setRefMonth] = useState(`${getTodayIso().slice(0, 8)}01`)
     const [savingCreate, setSavingCreate] = useState(false)
 
     // Simulated Pix / Boleto checkout modal
