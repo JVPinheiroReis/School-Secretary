@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
         const { access, refresh } = response.data
 
         const res = NextResponse.json(
-            { message: 'Login bem-sucedido' },
+            { message: 'Login successful' },
             { status: 200 },
         )
 
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
 
         return res
     } catch (error: unknown) {
-        console.error('Erro na rota /auth/login:', error)
+        console.error('Error in /auth/login route:', error)
         // Type guard to handle axios error properties
         const status =
             error &&
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
             totpMessage ||
             (typeof responseData?.detail === 'string'
                 ? responseData.detail
-                : 'Erro interno do servidor.')
+                : 'Internal server error.')
 
         return new NextResponse(
             JSON.stringify({

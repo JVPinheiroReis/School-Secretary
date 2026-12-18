@@ -901,7 +901,7 @@ def global_search(request):
                 "type": "STUDENT",
                 "id": student.id,
                 "title": student.full_name,
-                "subtitle": f"Matrícula {student.registration_number}"
+                "subtitle": f"Registration {student.registration_number}"
                 + (f" · {student.group.short_name}" if student.group else ""),
                 "href": f"/academic-record?studentId={student.id}",
             }
@@ -914,7 +914,7 @@ def global_search(request):
                 "type": "EVENT",
                 "id": ev.id,
                 "title": ev.title,
-                "subtitle": f"Evento · {ev.start_date.isoformat()}",
+                "subtitle": f"Event · {ev.start_date.isoformat()}",
                 "href": "/events",
             }
         )
@@ -939,7 +939,7 @@ def global_search(request):
                     "type": "RESOURCE",
                     "id": res.id,
                     "title": res.name,
-                    "subtitle": f"Recurso · {res.resource_type}",
+                    "subtitle": f"Resource · {res.resource_type}",
                     "href": "/resources",
                 }
             )

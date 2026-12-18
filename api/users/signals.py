@@ -15,7 +15,7 @@ from students.models import Guardian, Student
 
 User = get_user_model()
 
-# Função utilitária para criar usuário
+# Utility function to create a related user
 
 
 def create_related_user(instance, role):
@@ -32,14 +32,14 @@ def create_related_user(instance, role):
         instance.save(update_fields=["user"])
 
 
-# Função utilitária para deletar usuário
+# Utility function to delete a related user
 
 
 def delete_related_user(instance):
-    # Evita erro se o user já foi deletado
+    # Avoid error if the user has already been deleted
     user = getattr(instance, "user", None)
     if user and user.pk:
-        # Não tente salvar o instance após o delete (post_delete)
+        # Do not attempt to save the instance after delete (post_delete)
         user.delete()
 
 
@@ -79,15 +79,15 @@ def delete_user_for_professor(sender, instance, **kwargs):
     delete_related_user(instance)
 
 
-# Se o User for deletado, deleta o perfil relacionado
+# If the User is deleted, delete the related profile
 @receiver(post_delete, sender=User)
 def delete_profile_for_user(sender, instance, **kwargs):
     for model in [Student, Guardian, Professor]:
         try:
             profile = model.objects.get(user=instance)
-            # Só deleta se o perfil ainda existe e o campo user_id está preenchido
+            # Only delete if the profile still exists and user_id is populated
             if profile and getattr(profile, "user_id", None):
-                # Remove o vínculo antes de deletar
+                # Remove link before deleting
                 profile.user = None
                 profile.save(update_fields=["user"])
                 profile.delete()

@@ -27,7 +27,7 @@ O repositório é um monorepo com execução local gerenciada por **`mise`** ([`
 
 ## 2. Convenções de Idioma
 
-- **Backend (`api/`):** todo código, nomes de campos, `verbose_name`, mensagens de erro/validação, logs e saídas de comandos `manage.py` devem estar em **inglês** (`LANGUAGE_CODE=en-us`).
+- **Backend (`api/`):** todo código e **todas as mensagens do lado do servidor** — incluindo nomes de campos, `verbose_name`, respostas de API, mensagens de erro/validação, logs e saídas de comandos `manage.py` — devem estar em **inglês** (`LANGUAGE_CODE=en-us`).
 - **Frontend (`app/`), scripts CLI (`controller.sh`, `scripts/*.sh`) e documentação (`*.md`):** interface, labels, validações de formulário, mensagens ao usuário e documentação devem estar em **português do Brasil (`pt-BR`)**.
 
 ---

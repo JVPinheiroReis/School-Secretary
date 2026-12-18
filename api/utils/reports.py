@@ -340,7 +340,7 @@ def identify_students_needing_notification(group_ids=None):
 
 def calculate_approval_rate(group=None, year=None, group_ids=None):
     """
-    Calculate approval rate (Taxa de aprovação) for students
+    Calculate approval rate for students
     A student is considered approved if their average grade >= 6.0
     """
     if year is None:
@@ -390,7 +390,7 @@ def calculate_approval_rate(group=None, year=None, group_ids=None):
 
 def calculate_dropout_rate(group=None, year=None, group_ids=None):
     """
-    Calculate dropout/evasion rate (Taxa de evasão)
+    Calculate dropout/evasion rate
     A student is considered to have dropped out if:
     - They have an enrollment in the specified year but no recent presence records
     - Or they have an absence rate > 75% in recent months

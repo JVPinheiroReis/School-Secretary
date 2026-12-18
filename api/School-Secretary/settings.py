@@ -1,4 +1,4 @@
-# Permitir mais campos em POST para deleção em massa no admin
+# Allow more fields in POST for bulk deletion in Django Admin
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000
 """
 Django settings for School-Secretary project.
