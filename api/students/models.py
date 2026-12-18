@@ -186,6 +186,9 @@ class Grade(models.Model):
         verbose_name = "Grade"
         verbose_name_plural = "Grades"
         unique_together = ["student", "subject", "year", "bimester"]
+        indexes = [
+            models.Index(fields=["student", "year"]),
+        ]
 
 
 class Presence(models.Model):
@@ -211,6 +214,10 @@ class Presence(models.Model):
     class Meta:
         verbose_name = "Presence"
         verbose_name_plural = "Presences"
+        unique_together = ["student", "date"]
+        indexes = [
+            models.Index(fields=["student", "date"]),
+        ]
 
 
 class Warning(models.Model):
@@ -345,6 +352,10 @@ class Tuition(models.Model):
     class Meta:
         verbose_name = "Tuition"
         verbose_name_plural = "Tuitions"
+        indexes = [
+            models.Index(fields=["student", "status"]),
+            models.Index(fields=["due_date"]),
+        ]
 
 
 ENROLLMENT_STATUS_CHOICES = [

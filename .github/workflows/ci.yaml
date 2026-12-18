@@ -35,7 +35,7 @@ jobs:
               working-directory: api
               run: |
                   uv run python manage.py check --settings=School-Secretary.test_settings
-                  uv run python manage.py makemigrations --settings=School-Secretary.test_settings
+                  uv run python manage.py makemigrations --check --dry-run --settings=School-Secretary.test_settings
 
             - name: Run backend test suite with coverage
               working-directory: api
