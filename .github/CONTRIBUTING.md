@@ -67,6 +67,7 @@ Toda nova funcionalidade ou correção deve ser acompanhada de testes automatiza
 
 ```bash
 ./controller.sh test
+./controller.sh e2e   # Opcional localmente; obrigatório no CI
 ```
 
 Para mais detalhes sobre como criar e rodar testes unitários localmente, consulte o [Guia de Testes](../TESTING.md).
@@ -78,6 +79,7 @@ Para mais detalhes sobre como criar e rodar testes unitários localmente, consul
 Antes de submeter seu PR contra a branch `master`, certifique-se de que:
 
 - [ ] Todos os testes do backend e frontend passam sem erros (`./controller.sh test`).
+- [ ] Fluxos críticos end-to-end passam no Playwright (`./controller.sh e2e`).
 - [ ] O código do frontend passa na verificação do TypeScript e Biome (`pnpm run test` em `app/`).
 - [ ] A aplicação sobe normalmente com `./controller.sh start`.
 - [ ] Novas dependências foram registradas corretamente em `api/pyproject.toml` (`uv.lock`) ou `app/package.json` (`pnpm-lock.yaml`).

@@ -15,12 +15,19 @@ Para executar todos os testes (Frontend e Backend) de uma vez, sem precisar do D
 
 # Com relatório de cobertura (V8 no frontend + Coverage.py no backend):
 ./controller.sh test --coverage
+
+# Incluindo testes E2E com Playwright (sem Docker, SQLite temporário):
+./controller.sh test --e2e
+
+# Somente a suíte E2E com Playwright (aceita argumentos do Playwright CLI):
+./controller.sh e2e
 ```
 
 O script [`scripts/test.sh`](./scripts/test.sh) realiza automaticamente:
 1. Carregamento do ambiente gerenciado pelo `mise` (`node`, `pnpm`, `python`, `uv`, `biome`).
 2. Execução da checagem de tipos, linter e testes unitários do Frontend (`app/`).
-3. Sincronização das dependências (`uv sync --locked`) e execução dos testes automatizados do Backend (`api/`) com **SQLite em memória** ([`test_settings.py`](./api/School-Secretary/test_settings.py)).
+3. Sincronização das dependências (`uv sync --locked`), validação de migrações (`makemigrations --check --dry-run`) e execução dos testes automatizados do Backend (`api/`) com **SQLite em memória** ([`test_settings.py`](./api/School-Secretary/test_settings.py)).
+4. Quando executado com `--e2e` (ou via `./controller.sh e2e`), [`scripts/e2e.sh`](./scripts/e2e.sh) sobe API (`:8001`, [`e2e_settings.py`](./api/School-Secretary/e2e_settings.py) com SQLite temporário e `seed_dev_data`) e App (`:3001`, `NEXT_DIST_DIR=.next-e2e` para não conflitar com um `next dev` ativo em `:3000`), executa os testes do **Playwright** e limpa processos e arquivos temporários ao final.
 
 ---
 
@@ -65,12 +72,21 @@ pnpm run typecheck     # Verifica tipagem TypeScript (tsc --noEmit)
 pnpm run check         # Analisa formatação e lint com Biome
 pnpm run check:write   # Corrige problemas de formatação e lint automaticamente
 
-# Testes End-to-End (E2E) com Playwright (com app e API rodando localmente):
+# Testes End-to-End (E2E) com Playwright (recomendado: automático, sem Docker)
 pnpm exec playwright install chromium   # Apenas na primeira vez
+./controller.sh e2e                    # Da raiz do projeto (sobe API/App temporários)
+
+# Ou manualmente dentro de app/ (exige API e App já em execução):
 pnpm run test:e2e
 ```
 
-A suíte E2E em [`app/e2e/academic-journey.spec.ts`](./app/e2e/academic-journey.spec.ts) valida o manifesto PWA (`/manifest.webmanifest`) e a jornada completa `login → lançamento de nota no /diary → visualização pelo aluno no /academic-record → download de PDF autenticado → carteirinha estudantil digital com QR Code`.
+A suíte E2E em `app/e2e/` roda em Chromium com `workers: 1` (também executada no job `e2e` do CI em [`.github/workflows/ci.yaml`](./.github/workflows/ci.yaml), com upload de relatório HTML, screenshots e vídeos em caso de falha):
+
+- [`app/e2e/helpers/auth.ts`](./app/e2e/helpers/auth.ts) — Contas demo, `loginAs`, `logout`, `getAccessCookie` e `futureIsoDate`.
+- [`app/e2e/academic-journey.spec.ts`](./app/e2e/academic-journey.spec.ts) — Manifesto PWA e jornada `login (root) → lançamento de nota no /diary → consulta pelo aluno no /academic-record → validação de PDF → carteirinha digital com QR Code`.
+- [`app/e2e/auth-rbac-and-search.spec.ts`](./app/e2e/auth-rbac-and-search.spec.ts) — Erro de credenciais inválidas, isolamento RBAC na sidebar e em `/users` (sem loop de `403`), e busca global (`Ctrl+K`).
+- [`app/e2e/finance-and-enrollments.spec.ts`](./app/e2e/finance-and-enrollments.spec.ts) — Criação de mensalidade, pagamento Pix simulado com QR Code e recibo PDF; solicitação e aprovação de rematrícula online.
+- [`app/e2e/school-operations.spec.ts`](./app/e2e/school-operations.spec.ts) — Reserva/conflito/cancelamento em `/rooms`, publicação e agendamento em `/meetings`, abertura/resposta de chamados em `/tickets`, entrega na `/agenda` e inscrição/cancelamento em `/events`.
 
 ---
 

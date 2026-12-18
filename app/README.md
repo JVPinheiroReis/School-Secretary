@@ -111,7 +111,7 @@ Execute a partir do diretório `app/`:
 | `pnpm run start` | Inicia o servidor Next.js em modo de produção (após `build`). |
 | `pnpm run test` | Executa checagem de tipos (`tsc`), correção automática de formatação/lint (`biome check --write`) e testes unitários (`vitest`). |
 | `pnpm run test:coverage` | Executa toda a suíte de validação com relatório de cobertura de código (`@vitest/coverage-v8`). |
-| `pnpm run test:e2e` | Executa a suíte de testes End-to-End (E2E) com **Playwright** (`app/e2e/`). |
+| `pnpm run test:e2e` | Executa a suíte E2E com **Playwright** (`app/e2e/`). Para subir API e App automaticamente com SQLite temporário, use `./controller.sh e2e` na raiz. |
 | `pnpm run typecheck` | Valida a tipagem TypeScript sem emitir arquivos (`tsc --noEmit`). |
 | `pnpm run check` | Verifica formatação e regras de lint em `src/` com **Biome**. |
 | `pnpm run check:write` | Corrige automaticamente formatação e lint em `src/` com **Biome**. |

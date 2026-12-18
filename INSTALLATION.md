@@ -88,7 +88,8 @@ O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scr
 | `./controller.sh seed` | Popula o banco local com dados escolares realistas e contas demo (`DEBUG=True`). |
 | `./controller.sh createsuperuser` | Cria um superusuário Django interativamente (garantindo o banco de pé antes). |
 | `./controller.sh genenvs [--force]` | Gera arquivos `.env` faltantes (use `--force` para sobrescrever existentes). |
-| `./controller.sh test [--coverage]` | Executa os testes de frontend e backend localmente (SQLite em memória, sem Docker). |
+| `./controller.sh test [--coverage] [--e2e]` | Executa os testes de frontend e backend localmente (SQLite em memória, sem Docker); `--e2e` inclui Playwright. |
+| `./controller.sh e2e [args...]` | Executa a suíte E2E Playwright subindo API (`:8001`) e App (`:3001`) com SQLite temporário e `.next-e2e`. |
 
 ---
 
