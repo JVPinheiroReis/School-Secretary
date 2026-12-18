@@ -680,7 +680,7 @@ class ParentMeetingSlot(models.Model):
     start_time = models.TimeField(verbose_name="Start time")
     end_time = models.TimeField(verbose_name="End time")
     location = models.CharField(
-        verbose_name="Location", max_length=200, default="Sala da Coordenação"
+        verbose_name="Location", max_length=200, default="Coordination Office"
     )
     booked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

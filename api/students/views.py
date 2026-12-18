@@ -226,7 +226,7 @@ class StudentViewSet(viewsets.ModelViewSet):
                     "issued_by": request.user,
                     "metadata": {
                         "year": year,
-                        "group": student.group.full_name if student.group else "Sem turma",
+                        "group": student.group.full_name if student.group else "Unassigned",
                     },
                 },
             )
@@ -271,7 +271,7 @@ class StudentViewSet(viewsets.ModelViewSet):
         return pdfgen(
             "academic_report.html",
             context,
-            f"Relatorio_Academico_{student.full_name}.pdf",
+            f"Academic_Report_{student.full_name}.pdf",
         )
 
     @action(detail=False, methods=["get"], url_path="students-needing-attention")
@@ -390,7 +390,7 @@ class StudentViewSet(viewsets.ModelViewSet):
             )
             if year:
                 qs = qs.filter(year=year)
-            headers = ["Matrícula", "Estudante", "Disciplina", "Ano", "Bimestre", "Nota"]
+            headers = ["Registration", "Student", "Subject", "Year", "Bimester", "Grade"]
             rows = [
                 [
                     g.student.registration_number if g.student else "",
@@ -402,35 +402,35 @@ class StudentViewSet(viewsets.ModelViewSet):
                 ]
                 for g in qs
             ]
-            sheet_name = "Boletins"
+            sheet_name = "Grades"
         elif dataset == "presences":
             qs = Presence.objects.select_related("student").order_by("-date", "student__full_name")
             if year:
                 qs = qs.filter(date__year=year)
-            headers = ["Matrícula", "Estudante", "Data", "Presença"]
+            headers = ["Registration", "Student", "Date", "Attendance"]
             rows = [
                 [
                     p.student.registration_number if p.student else "",
                     p.student.full_name if p.student else "",
                     p.date.isoformat(),
-                    "Presente" if p.presence else "Falta",
+                    "Present" if p.presence else "Absent",
                 ]
                 for p in qs
             ]
-            sheet_name = "Frequencia"
+            sheet_name = "Attendance"
         elif dataset == "tuitions":
             qs = Tuition.objects.select_related("student").order_by("-due_date")
             if year:
                 qs = qs.filter(reference_month__year=year)
             headers = [
-                "Matrícula",
-                "Estudante",
-                "Referência",
-                "Vencimento",
-                "Pagamento",
-                "Valor",
+                "Registration",
+                "Student",
+                "Reference",
+                "Due Date",
+                "Payment Date",
+                "Amount",
                 "Status",
-                "Método",
+                "Method",
             ]
             rows = [
                 [
@@ -445,10 +445,10 @@ class StudentViewSet(viewsets.ModelViewSet):
                 ]
                 for t in qs
             ]
-            sheet_name = "Financeiro"
+            sheet_name = "Finance"
         else:
             qs = Student.objects.select_related("group", "user").order_by("full_name")
-            headers = ["Matrícula", "Nome", "E-mail", "CPF", "Telefone", "Turma"]
+            headers = ["Registration", "Name", "Email", "CPF", "Phone", "Group"]
             rows = [
                 [
                     s.registration_number,
@@ -460,7 +460,7 @@ class StudentViewSet(viewsets.ModelViewSet):
                 ]
                 for s in qs
             ]
-            sheet_name = "Estudantes"
+            sheet_name = "Students"
 
         filename = f"school-secretary-{dataset}"
         if export_format == "xlsx":
@@ -611,9 +611,9 @@ class ContractViewSet(viewsets.ModelViewSet):
     def download_contract_pdf(self, request, pk=None):
         contract = self.get_object()
         guardian_name = (
-            contract.guardian.full_name if contract.guardian else "Responsavel"
+            contract.guardian.full_name if contract.guardian else "Guardian"
         )
-        student_name = contract.student.full_name if contract.student else "Estudante"
+        student_name = contract.student.full_name if contract.student else "Student"
         return pdfgen(
             "contract.html",
             {"data": contract},
@@ -896,9 +896,9 @@ class TuitionViewSet(viewsets.ModelViewSet):
         }
 
         filename = (
-            f"Relatorio_Financeiro_{student.full_name}.pdf"
+            f"Financial_Report_{student.full_name}.pdf"
             if student
-            else "Relatorio_Financeiro_Geral.pdf"
+            else "General_Financial_Report.pdf"
         )
 
         return pdfgen(
@@ -997,7 +997,7 @@ class TuitionViewSet(viewsets.ModelViewSet):
         return pdfgen(
             "payment_receipt.html",
             context,
-            f"Recibo_{tuition.receipt_code or tuition.id}.pdf",
+            f"Receipt_{tuition.receipt_code or tuition.id}.pdf",
         )
 
 
@@ -1247,7 +1247,7 @@ class IssuedDeclarationViewSet(viewsets.ModelViewSet):
 
         metadata = {
             "year": year,
-            "group": student.group.full_name if student.group else "Sem turma",
+            "group": student.group.full_name if student.group else "Unassigned",
             "attendance_rate": attendance_pct,
             "total_days": total_days,
             "financial_clear": unpaid_count == 0,
@@ -1264,7 +1264,7 @@ class IssuedDeclarationViewSet(viewsets.ModelViewSet):
         student = declaration.student
         meta = declaration.metadata or {}
         year = meta.get("year", timezone.localdate().year)
-        group_name = meta.get("group") or (student.group.full_name if student.group else "Turma Regular")
+        group_name = meta.get("group") or (student.group.full_name if student.group else "Regular Class")
 
         if declaration.declaration_type == "ATTENDANCE":
             title = "Declaração de Frequência Escolar"
@@ -1307,7 +1307,7 @@ class IssuedDeclarationViewSet(viewsets.ModelViewSet):
                 "verify_url": verify_url,
                 "qr_data_uri": qr_data_uri,
             },
-            f"Declaracao_{declaration.declaration_type}_{declaration.verification_hash[:8]}.pdf",
+            f"Declaration_{declaration.declaration_type}_{declaration.verification_hash[:8]}.pdf",
         )
 
     @action(

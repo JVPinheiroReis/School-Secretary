@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
         })
         return res
     } catch (error: unknown) {
-        console.error('Erro na rota /auth/refresh:', error)
+        console.error('Error in /auth/refresh route:', error)
         // Type guard to handle axios error properties
         const status =
             error &&
@@ -54,8 +54,8 @@ export async function POST(req: NextRequest) {
             typeof error.response.data === 'object' &&
             'detail' in error.response.data
                 ? (error.response.data as { detail?: string }).detail ||
-                  'Erro interno do servidor.'
-                : 'Erro interno do servidor.'
+                  'Internal server error.'
+                : 'Internal server error.'
         const res = NextResponse.json({ error: message }, { status })
         if (status === 401 || status === 400) {
             res.cookies.delete('access')

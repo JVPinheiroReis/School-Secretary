@@ -4,7 +4,7 @@ from collections import deque
 
 class UserActionLogger:
     """
-    Logger para registrar as últimas ações de cada usuário simulado.
+    Logger to record the latest actions for each user.
     """
 
     _logs = {}
