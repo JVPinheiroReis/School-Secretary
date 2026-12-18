@@ -16,24 +16,54 @@ import { useEvent } from '@/hooks/useEvent'
 import { useNotification } from '@/hooks/useNotification'
 import { useResources } from '@/hooks/useResource'
 import { formatDateBr } from '@/lib/formatters'
-import { ResourceStatus } from '@/types/resources'
+import type { AgendaItemProps } from '@/types/agendaItem'
+import type { EventProps } from '@/types/event'
+import type { NotificationProps } from '@/types/notification'
+import { type ResourceProps, ResourceStatus } from '@/types/resources'
 import { type UserProps, UserRole } from '@/types/user'
 
 interface DashboardSummaryBarProps {
     userInfo: UserProps
+    agendaItems?: AgendaItemProps[]
+    events?: EventProps[]
+    notifications?: NotificationProps[]
+    resources?: ResourceProps[]
 }
 
-export function DashboardSummaryBar({ userInfo }: DashboardSummaryBarProps) {
-    const { data: agendaItems = [] } = useAgenda()
-    const { data: events = [] } = useEvent()
-    const { data: notifications = [] } = useNotification()
-    const { resources = [] } = useResources()
+export function DashboardSummaryBar({
+    userInfo,
+    agendaItems: agendaItemsProp,
+    events: eventsProp,
+    notifications: notificationsProp,
+    resources: resourcesProp,
+}: DashboardSummaryBarProps) {
+    const isGuardian = userInfo.role === UserRole.GUARDIAN
+    const hasPreloaded =
+        agendaItemsProp !== undefined &&
+        eventsProp !== undefined &&
+        notificationsProp !== undefined &&
+        (isGuardian || resourcesProp !== undefined)
+
+    const { data: fetchedAgenda = [] } = useAgenda(
+        agendaItemsProp === undefined,
+    )
+    const { data: fetchedEvents = [] } = useEvent(eventsProp === undefined)
+    const { data: fetchedNotifications = [] } = useNotification(
+        notificationsProp === undefined,
+    )
+    const { resources: fetchedResources = [] } = useResources(
+        !isGuardian && !hasPreloaded,
+    )
+
+    const agendaItems = agendaItemsProp ?? fetchedAgenda
+    const events = eventsProp ?? fetchedEvents
+    const notifications = notificationsProp ?? fetchedNotifications
+    const resources = resourcesProp ?? fetchedResources
 
     const unreadCount = notifications.filter((n) => !n.read).length
     const availableResources = resources.filter(
         (r) => r.status === ResourceStatus.AVAILABLE,
     ).length
-    const isGuardian = userInfo.role === UserRole.GUARDIAN
     const isActive = userInfo.is_active !== false
 
     const metrics = [
@@ -130,10 +160,28 @@ export function DashboardSummaryBar({ userInfo }: DashboardSummaryBarProps) {
     )
 }
 
-export function DashboardActivityFeed() {
-    const { data: agendaItems = [] } = useAgenda()
-    const { data: events = [] } = useEvent()
-    const { data: notifications = [] } = useNotification()
+interface DashboardActivityFeedProps {
+    agendaItems?: AgendaItemProps[]
+    events?: EventProps[]
+    notifications?: NotificationProps[]
+}
+
+export function DashboardActivityFeed({
+    agendaItems: agendaItemsProp,
+    events: eventsProp,
+    notifications: notificationsProp,
+}: DashboardActivityFeedProps = {}) {
+    const { data: fetchedAgenda = [] } = useAgenda(
+        agendaItemsProp === undefined,
+    )
+    const { data: fetchedEvents = [] } = useEvent(eventsProp === undefined)
+    const { data: fetchedNotifications = [] } = useNotification(
+        notificationsProp === undefined,
+    )
+
+    const agendaItems = agendaItemsProp ?? fetchedAgenda
+    const events = eventsProp ?? fetchedEvents
+    const notifications = notificationsProp ?? fetchedNotifications
 
     const upcomingItems = [
         ...events.slice(0, 3).map((ev) => ({

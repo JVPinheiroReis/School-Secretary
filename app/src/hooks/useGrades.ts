@@ -1,45 +1,75 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ROUTES } from '@/config'
+import { isAbortError } from '@/hooks/useFetchData'
 import { isMockModeEnabled } from '@/mocks/config'
 import { MOCK_GRADES } from '@/mocks/schoolData'
 import api from '@/services/api'
 import type { GradePostProps, GradeProps } from '@/types/grade'
 
-export function useGrades(enabled = true) {
+export interface GradeFilters {
+    studentId?: number
+    groupId?: number
+    subjectId?: number
+    year?: number
+    bimester?: string
+}
+
+export function useGrades(enabled = true, filters: GradeFilters = {}) {
+    const { studentId, groupId, subjectId, year, bimester } = filters
     const [data, setData] = useState<GradeProps[]>([])
     const [loading, setLoading] = useState(enabled)
     const [error, setError] = useState<string | null>(null)
 
-    const fetchGrades = useCallback(async () => {
-        if (!enabled) {
-            setLoading(false)
-            return
-        }
-
-        setLoading(true)
-        setError(null)
-
-        try {
-            const response = await api.get<GradeProps[]>(ROUTES.GRADES)
-            let payload = Array.isArray(response.data) ? response.data : []
-
-            if (isMockModeEnabled() && payload.length === 0) {
-                payload = MOCK_GRADES
+    const fetchGrades = useCallback(
+        async (signal?: AbortSignal) => {
+            if (!enabled) {
+                setLoading(false)
+                return
             }
 
-            setData(payload)
-        } catch {
-            if (isMockModeEnabled()) {
-                setData(MOCK_GRADES)
-                setError(null)
-            } else {
-                setData([])
-                setError('Não foi possível carregar as notas.')
+            setLoading(true)
+            setError(null)
+
+            try {
+                const params = new URLSearchParams()
+                if (studentId) params.set('student', String(studentId))
+                if (groupId) params.set('group', String(groupId))
+                if (subjectId) params.set('subject', String(subjectId))
+                if (year) params.set('year', String(year))
+                if (bimester) params.set('bimester', bimester)
+                const qs = params.toString()
+                const url = qs ? `${ROUTES.GRADES}?${qs}` : ROUTES.GRADES
+
+                const response = await api.get<GradeProps[]>(
+                    url,
+                    signal ? { signal } : undefined,
+                )
+                let payload = Array.isArray(response.data) ? response.data : []
+
+                if (isMockModeEnabled() && payload.length === 0) {
+                    payload = MOCK_GRADES
+                }
+
+                if (!signal?.aborted) {
+                    setData(payload)
+                }
+            } catch (err) {
+                if (signal?.aborted || isAbortError(err)) return
+                if (isMockModeEnabled()) {
+                    setData(MOCK_GRADES)
+                    setError(null)
+                } else {
+                    setData([])
+                    setError('Não foi possível carregar as notas.')
+                }
+            } finally {
+                if (!signal?.aborted) {
+                    setLoading(false)
+                }
             }
-        } finally {
-            setLoading(false)
-        }
-    }, [enabled])
+        },
+        [enabled, studentId, groupId, subjectId, year, bimester],
+    )
 
     const createGrade = useCallback(async (payload: GradePostProps) => {
         try {
@@ -82,14 +112,18 @@ export function useGrades(enabled = true) {
     }, [])
 
     useEffect(() => {
-        void fetchGrades()
+        const controller = new AbortController()
+        void fetchGrades(controller.signal)
+        return () => controller.abort()
     }, [fetchGrades])
+
+    const refetch = useCallback(() => fetchGrades(), [fetchGrades])
 
     return {
         data,
         loading,
         error,
-        refetch: fetchGrades,
+        refetch,
         createGrade,
         updateGrade,
         deleteGrade,

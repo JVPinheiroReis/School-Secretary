@@ -90,17 +90,6 @@ api.interceptors.response.use(
             }
         }
 
-        // Handle 403 Forbidden - redirect to login
-        if (error.response?.status === 403) {
-            console.error('Access forbidden - redirecting to login')
-            if (
-                typeof window !== 'undefined' &&
-                window.location.pathname !== '/'
-            ) {
-                window.location.href = '/'
-            }
-        }
-
         return Promise.reject(error)
     },
 )

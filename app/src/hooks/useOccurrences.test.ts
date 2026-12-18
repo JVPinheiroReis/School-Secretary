@@ -31,7 +31,9 @@ describe('useWarnings & useSuspensions', () => {
         await waitFor(() => {
             expect(result.current.loading).toBe(false)
         })
-        expect(api.get).toHaveBeenCalledWith(ROUTES.WARNINGS)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.WARNINGS, {
+            signal: expect.any(AbortSignal),
+        })
         expect(result.current.data).toHaveLength(1)
 
         await act(async () => {
@@ -62,7 +64,9 @@ describe('useWarnings & useSuspensions', () => {
         await waitFor(() => {
             expect(result.current.loading).toBe(false)
         })
-        expect(api.get).toHaveBeenCalledWith(ROUTES.SUSPENSIONS)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.SUSPENSIONS, {
+            signal: expect.any(AbortSignal),
+        })
         expect(result.current.data).toHaveLength(1)
 
         await act(async () => {

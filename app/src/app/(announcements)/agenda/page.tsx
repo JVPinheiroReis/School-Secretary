@@ -69,7 +69,7 @@ import { ROUTES } from '@/config'
 import { useAgenda } from '@/hooks/useAgenda'
 import { useSubjects } from '@/hooks/useSubjects'
 import { useUser } from '@/hooks/useUser'
-import { formatDateBr } from '@/lib/formatters'
+import { formatDateBr, getLocalDateIso } from '@/lib/formatters'
 import { SCHOOL_INFO } from '@/lib/school'
 import api from '@/services/api'
 import type {
@@ -100,7 +100,7 @@ const agendaSchema = z.object({
 })
 
 function getTodayIso(): string {
-    return new Date().toISOString().split('T')[0]
+    return getLocalDateIso()
 }
 
 export default function AgendaPage() {

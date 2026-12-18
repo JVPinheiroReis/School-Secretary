@@ -1,3 +1,4 @@
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { ButtonGridCard } from '@/components/ButtonGridCard'
 import { NAVIGATION, ROUTES } from '@/config'
@@ -17,6 +18,7 @@ const guardianActions: DashboardLink[] = [
 ]
 
 export function GuardianPanelCard() {
+    const router = useRouter()
     const { data: userInfo } = useUser()
     const profile = userInfo?.profile_details as GuardianProps | undefined
 
@@ -39,6 +41,8 @@ export function GuardianPanelCard() {
                 url,
                 `${item.title}-${profile.student_details?.full_name}.pdf`,
             )
+        } else if (url.startsWith('/')) {
+            router.push(url)
         } else {
             window.location.href = url
         }

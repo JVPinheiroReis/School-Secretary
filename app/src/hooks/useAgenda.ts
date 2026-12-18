@@ -8,11 +8,12 @@ const normalizeArray = (raw: unknown): AgendaItemProps[] =>
     Array.isArray(raw) ? raw : []
 const getMockAgenda = (): AgendaItemProps[] => MOCK_AGENDA
 
-export function useAgenda() {
+export function useAgenda(enabled = true) {
     const { data, loading, error, refetch } = useFetchData<AgendaItemProps[]>({
         url: ROUTES.AGENDA,
         initialData: EMPTY_AGENDA,
         errorMessage: 'Não foi possível carregar a agenda.',
+        enabled,
         getMockData: getMockAgenda,
         normalizePayload: normalizeArray,
     })

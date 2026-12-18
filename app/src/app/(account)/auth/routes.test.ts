@@ -32,7 +32,9 @@ describe('Next.js internal route handlers (real NextRequest/NextResponse cookies
         const res = await loginPOST(req)
         expect(res.status).toBe(200)
         expect(res.cookies.get('access')?.value).toBe('acc-tok')
+        expect(res.cookies.get('access')?.maxAge).toBe(60 * 30)
         expect(res.cookies.get('refresh')?.value).toBe('ref-tok')
+        expect(res.cookies.get('refresh')?.maxAge).toBe(60 * 60 * 24)
     })
 
     it('POST /auth/login propagates error status and detail', async () => {
@@ -86,6 +88,7 @@ describe('Next.js internal route handlers (real NextRequest/NextResponse cookies
         const body = await res.json()
         expect(body.access).toBe('new-access')
         expect(res.cookies.get('access')?.value).toBe('new-access')
+        expect(res.cookies.get('access')?.maxAge).toBe(60 * 30)
     })
 
     it('POST /auth/logout clears access and refresh cookies', async () => {

@@ -69,7 +69,7 @@ import { usePresences } from '@/hooks/usePresences'
 import { useStudents } from '@/hooks/useStudents'
 import { useSubjects } from '@/hooks/useSubjects'
 import { useUser } from '@/hooks/useUser'
-import { formatDateBr } from '@/lib/formatters'
+import { formatDateBr, getLocalDateIso } from '@/lib/formatters'
 import type { GradeProps } from '@/types/grade'
 import type { StudentProps } from '@/types/student'
 import { UserRole } from '@/types/user'
@@ -87,7 +87,7 @@ const gradeValueSchema = z
     .max(10, 'A nota máxima é 10,0.')
 
 function getTodayIso(): string {
-    return new Date().toISOString().split('T')[0]
+    return getLocalDateIso()
 }
 
 function getGradeStatus(value: number | null) {
@@ -121,25 +121,6 @@ export default function DiaryPage() {
         loading: loadingSubjects,
         error: errorSubjects,
     } = useSubjects()
-    const {
-        data: students,
-        loading: loadingStudents,
-        error: errorStudents,
-    } = useStudents(canManageDiary)
-    const {
-        data: grades,
-        loading: loadingGrades,
-        createGrade,
-        updateGrade,
-        deleteGrade,
-    } = useGrades(canManageDiary)
-    const {
-        data: presences,
-        loading: loadingPresences,
-        createPresence,
-        updatePresence,
-    } = usePresences(canManageDiary)
-
     const currentYear = new Date().getFullYear()
     const yearOptions = useMemo(
         () => [currentYear, currentYear - 1, currentYear - 2],
@@ -153,6 +134,49 @@ export default function DiaryPage() {
         String(currentYear),
     )
 
+    // Attendance tab state
+    const [selectedDate, setSelectedDate] = useState<string>(getTodayIso())
+    const [attendanceDraft, setAttendanceDraft] = useState<
+        Record<number, boolean>
+    >({})
+    const [savingAttendance, setSavingAttendance] = useState(false)
+
+    const numericGroupId = selectedGroupId ? Number(selectedGroupId) : undefined
+    const numericSubjectId = selectedSubjectId
+        ? Number(selectedSubjectId)
+        : undefined
+    const numericYear = selectedYear ? Number(selectedYear) : undefined
+
+    const {
+        data: students,
+        loading: loadingStudents,
+        error: errorStudents,
+    } = useStudents(canManageDiary, {
+        compact: true,
+        groupId: numericGroupId,
+    })
+    const {
+        data: grades,
+        loading: loadingGrades,
+        createGrade,
+        updateGrade,
+        deleteGrade,
+    } = useGrades(canManageDiary, {
+        groupId: numericGroupId,
+        subjectId: numericSubjectId,
+        year: numericYear,
+        bimester: selectedBimester || undefined,
+    })
+    const {
+        data: presences,
+        loading: loadingPresences,
+        createPresence,
+        updatePresence,
+    } = usePresences(canManageDiary, {
+        groupId: numericGroupId,
+        date: selectedDate || undefined,
+    })
+
     // Grade dialog state
     const [gradeDialogOpen, setGradeDialogOpen] = useState(false)
     const [editingStudent, setEditingStudent] = useState<StudentProps | null>(
@@ -163,13 +187,6 @@ export default function DiaryPage() {
     const [gradeFormError, setGradeFormError] = useState<string | null>(null)
     const [savingGrade, setSavingGrade] = useState(false)
     const [deletingGrade, setDeletingGrade] = useState<GradeProps | null>(null)
-
-    // Attendance tab state
-    const [selectedDate, setSelectedDate] = useState<string>(getTodayIso())
-    const [attendanceDraft, setAttendanceDraft] = useState<
-        Record<number, boolean>
-    >({})
-    const [savingAttendance, setSavingAttendance] = useState(false)
 
     useEffect(() => {
         if (!selectedGroupId && groups.length > 0) {

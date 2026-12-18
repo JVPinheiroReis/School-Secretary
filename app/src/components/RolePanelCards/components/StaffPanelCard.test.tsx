@@ -2,6 +2,11 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { StaffPanelCard } from './StaffPanelCard'
 
+const mockPush = vi.fn()
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: mockPush }),
+}))
+
 // Mock the useUser hook
 const mockUseUser = vi.fn()
 vi.mock('@/hooks/useUser', () => ({

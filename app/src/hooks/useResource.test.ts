@@ -37,7 +37,9 @@ describe('useResources', () => {
 
         expect(result.current.resources).toEqual(mockResources)
         expect(result.current.error).toBeNull()
-        expect(api.get).toHaveBeenCalledWith(ROUTES.RESOURCES)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.RESOURCES, {
+            signal: expect.any(AbortSignal),
+        })
     })
 
     it('should return MOCK_RESOURCES on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {
@@ -127,7 +129,9 @@ describe('useResourceLoans', () => {
 
         expect(result.current.resourceLoans).toEqual(mockLoans)
         expect(result.current.error).toBeNull()
-        expect(api.get).toHaveBeenCalledWith(ROUTES.RESOURCE_LOANS)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.RESOURCE_LOANS, {
+            signal: expect.any(AbortSignal),
+        })
     })
 
     it('should return MOCK_RESOURCE_LOANS on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {

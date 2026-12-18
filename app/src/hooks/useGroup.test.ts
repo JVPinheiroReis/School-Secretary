@@ -38,7 +38,9 @@ describe('useGroups', () => {
 
         expect(result.current.groups).toEqual(mockGroups)
         expect(result.current.error).toBeNull()
-        expect(api.get).toHaveBeenCalledWith(ROUTES.GROUPS)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.GROUPS, {
+            signal: expect.any(AbortSignal),
+        })
     })
 
     it('should return mock groups on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {

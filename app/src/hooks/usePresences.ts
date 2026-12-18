@@ -1,48 +1,74 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ROUTES } from '@/config'
+import { isAbortError } from '@/hooks/useFetchData'
 import { isMockModeEnabled } from '@/mocks/config'
 import { MOCK_ABSENCE_REPORT, MOCK_PRESENCES } from '@/mocks/schoolData'
 import api from '@/services/api'
 import type { AbsenceReportItem } from '@/types/academicReport'
 import type { PresencePostProps, PresenceProps } from '@/types/presence'
 
-export function usePresences(enabled = true) {
+export interface PresenceFilters {
+    studentId?: number
+    groupId?: number
+    date?: string
+}
+
+export function usePresences(enabled = true, filters: PresenceFilters = {}) {
+    const { studentId, groupId, date } = filters
     const [data, setData] = useState<PresenceProps[]>([])
     const [loading, setLoading] = useState(enabled)
     const [error, setError] = useState<string | null>(null)
 
-    const fetchPresences = useCallback(async () => {
-        if (!enabled) {
-            setLoading(false)
-            return
-        }
-
-        setLoading(true)
-        setError(null)
-
-        try {
-            const response = await api.get<PresenceProps[]>(ROUTES.PRESENCES)
-            let payload = Array.isArray(response.data) ? response.data : []
-
-            if (isMockModeEnabled() && payload.length === 0) {
-                payload = MOCK_PRESENCES
+    const fetchPresences = useCallback(
+        async (signal?: AbortSignal) => {
+            if (!enabled) {
+                setLoading(false)
+                return
             }
 
-            setData(payload)
-        } catch {
-            if (isMockModeEnabled()) {
-                setData(MOCK_PRESENCES)
-                setError(null)
-            } else {
-                setData([])
-                setError(
-                    'Não foi possível carregar os registros de frequência.',
+            setLoading(true)
+            setError(null)
+
+            try {
+                const params = new URLSearchParams()
+                if (studentId) params.set('student', String(studentId))
+                if (groupId) params.set('group', String(groupId))
+                if (date) params.set('date', date)
+                const qs = params.toString()
+                const url = qs ? `${ROUTES.PRESENCES}?${qs}` : ROUTES.PRESENCES
+
+                const response = await api.get<PresenceProps[]>(
+                    url,
+                    signal ? { signal } : undefined,
                 )
+                let payload = Array.isArray(response.data) ? response.data : []
+
+                if (isMockModeEnabled() && payload.length === 0) {
+                    payload = MOCK_PRESENCES
+                }
+
+                if (!signal?.aborted) {
+                    setData(payload)
+                }
+            } catch (err) {
+                if (signal?.aborted || isAbortError(err)) return
+                if (isMockModeEnabled()) {
+                    setData(MOCK_PRESENCES)
+                    setError(null)
+                } else {
+                    setData([])
+                    setError(
+                        'Não foi possível carregar os registros de frequência.',
+                    )
+                }
+            } finally {
+                if (!signal?.aborted) {
+                    setLoading(false)
+                }
             }
-        } finally {
-            setLoading(false)
-        }
-    }, [enabled])
+        },
+        [enabled, studentId, groupId, date],
+    )
 
     const createPresence = useCallback(async (payload: PresencePostProps) => {
         try {
@@ -88,14 +114,18 @@ export function usePresences(enabled = true) {
     }, [])
 
     useEffect(() => {
-        void fetchPresences()
+        const controller = new AbortController()
+        void fetchPresences(controller.signal)
+        return () => controller.abort()
     }, [fetchPresences])
+
+    const refetch = useCallback(() => fetchPresences(), [fetchPresences])
 
     return {
         data,
         loading,
         error,
-        refetch: fetchPresences,
+        refetch,
         createPresence,
         updatePresence,
         deletePresence,

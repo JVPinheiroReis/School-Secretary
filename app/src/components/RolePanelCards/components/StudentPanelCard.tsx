@@ -1,3 +1,4 @@
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { ButtonGridCard } from '@/components/ButtonGridCard'
 import { NAVIGATION, ROUTES } from '@/config'
@@ -17,6 +18,7 @@ const studentActions: DashboardLink[] = [
 ]
 
 export function StudentPanelCard() {
+    const router = useRouter()
     const { data: userInfo } = useUser()
     const profile = userInfo?.profile_details as StudentProps | undefined
 
@@ -36,17 +38,14 @@ export function StudentPanelCard() {
 
         if (item.url === ROUTES.MY_GRADES || item.url === ROUTES.MY_PRESENCE) {
             await openPdfInline(url, `${item.title}-${profile.full_name}.pdf`)
+        } else if (url.startsWith('/')) {
+            router.push(url)
         } else {
             window.location.href = url
         }
     }
 
-    if (!userInfo) {
-        toast.error('Não foi possível acessar as informações do usuário')
-        return
-    }
-
-    if (!profile) {
+    if (!userInfo || !profile) {
         return null
     }
 

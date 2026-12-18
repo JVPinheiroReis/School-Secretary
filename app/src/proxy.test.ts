@@ -57,6 +57,16 @@ describe('proxy', () => {
         expect(res.headers.get('location')).toBeNull()
     })
 
+    it('allows requests with only a refresh cookie so client can refresh token', () => {
+        const req = new NextRequest('http://localhost:3000/dashboard', {
+            headers: { cookie: 'refresh=valid-refresh-token' },
+        })
+        const res = proxy(req)
+
+        expect(res.status).toBe(200)
+        expect(res.headers.get('location')).toBeNull()
+    })
+
     it('allows unauthenticated requests to public routes', () => {
         for (const path of ['/', '/about']) {
             const req = new NextRequest(`http://localhost:3000${path}`)

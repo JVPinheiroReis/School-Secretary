@@ -45,7 +45,11 @@ export default function AuthLayout({
         }
     }, [])
 
-    if (isStandaloneRoute || (isClient && !hasAccessToken)) {
+    if (
+        isStandaloneRoute ||
+        (pathname === '/' && (!isClient || !hasAccessToken)) ||
+        (isClient && !hasAccessToken)
+    ) {
         return (
             <div className="flex min-h-screen w-full flex-1 flex-col bg-background">
                 <main className="flex flex-1 flex-col">{children}</main>

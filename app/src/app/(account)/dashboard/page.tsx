@@ -13,10 +13,22 @@ import {
 } from '@/components/school/DashboardInsights'
 import { Button } from '@/components/ui/button'
 import { NAVIGATION } from '@/config'
+import { useAgenda } from '@/hooks/useAgenda'
+import { useEvent } from '@/hooks/useEvent'
+import { useNotification } from '@/hooks/useNotification'
+import { useResources } from '@/hooks/useResource'
 import { useUser } from '@/hooks/useUser'
+import { UserRole } from '@/types/user'
 
 export default function DashboardPage() {
     const { data: userInfo, loading, error } = useUser()
+    const isAuthenticated = Boolean(userInfo)
+    const isGuardian = userInfo?.role === UserRole.GUARDIAN
+
+    const { data: agendaItems } = useAgenda(isAuthenticated)
+    const { data: events } = useEvent(isAuthenticated)
+    const { data: notifications } = useNotification(isAuthenticated)
+    const { resources } = useResources(isAuthenticated && !isGuardian)
 
     if (loading) return <FullScreenLoading />
     if (error || !userInfo)
@@ -49,14 +61,24 @@ export default function DashboardPage() {
                 </Button>
             </div>
 
-            <DashboardSummaryBar userInfo={userInfo} />
+            <DashboardSummaryBar
+                userInfo={userInfo}
+                agendaItems={agendaItems}
+                events={events}
+                notifications={notifications}
+                resources={resources}
+            />
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <div className="lg:col-span-7">
                     <RolePanelCards />
                 </div>
                 <div className="lg:col-span-5">
-                    <DashboardActivityFeed />
+                    <DashboardActivityFeed
+                        agendaItems={agendaItems}
+                        events={events}
+                        notifications={notifications}
+                    />
                 </div>
             </div>
         </div>

@@ -27,7 +27,7 @@ export async function openPdfInline(
             )
         }
 
-        URL.revokeObjectURL(fileURL)
+        window.setTimeout(() => URL.revokeObjectURL(fileURL), 60_000)
     } catch (error) {
         toast.error('Não foi possível abrir o PDF. Tente novamente mais tarde.')
         console.error('Error opening PDF inline:', error)

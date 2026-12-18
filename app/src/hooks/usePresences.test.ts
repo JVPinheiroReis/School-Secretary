@@ -37,7 +37,9 @@ describe('usePresences & useAbsenceReport', () => {
             expect(result.current.loading).toBe(false)
         })
 
-        expect(api.get).toHaveBeenCalledWith(ROUTES.PRESENCES)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.PRESENCES, {
+            signal: expect.any(AbortSignal),
+        })
         expect(result.current.data).toEqual([presence])
 
         await act(async () => {

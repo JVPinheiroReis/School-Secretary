@@ -39,14 +39,14 @@ import { Textarea } from '@/components/ui/textarea'
 import { ROUTES } from '@/config'
 import { useStudents } from '@/hooks/useStudents'
 import { useUser } from '@/hooks/useUser'
-import { formatDateBr } from '@/lib/formatters'
+import { formatDateBr, getLocalDateIso } from '@/lib/formatters'
 import api from '@/services/api'
 import type { BookProps } from '@/types/book'
 import type { ResourceLoanProps, ResourceProps } from '@/types/resources'
 import { UserRole } from '@/types/user'
 
 function getTodayIso(): string {
-    return new Date().toISOString().split('T')[0]
+    return getLocalDateIso()
 }
 
 export function ResourceLoansPanel({

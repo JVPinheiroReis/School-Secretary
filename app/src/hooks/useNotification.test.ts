@@ -33,7 +33,9 @@ describe('useNotification', () => {
 
         expect(result.current.data).toEqual(mockList)
         expect(result.current.error).toBeNull()
-        expect(api.get).toHaveBeenCalledWith(ROUTES.NOTIFICATIONS)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.NOTIFICATIONS, {
+            signal: expect.any(AbortSignal),
+        })
     })
 
     it('sets error message on API failure when mock mode is disabled', async () => {

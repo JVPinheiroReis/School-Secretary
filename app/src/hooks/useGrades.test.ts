@@ -35,7 +35,9 @@ describe('useGrades', () => {
             expect(result.current.loading).toBe(false)
         })
 
-        expect(api.get).toHaveBeenCalledWith(ROUTES.GRADES)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.GRADES, {
+            signal: expect.any(AbortSignal),
+        })
         expect(result.current.data).toEqual([initialGrade])
         expect(result.current.error).toBeNull()
 
