@@ -119,6 +119,9 @@ class AuditLog(models.Model):
         verbose_name = "Audit Log"
         verbose_name_plural = "Audit Logs"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["model_name", "created_at"]),
+        ]
 
     def __str__(self):
         return f"[{self.action}] {self.model_name} #{self.object_id} by {self.actor_name}"

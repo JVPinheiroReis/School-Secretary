@@ -69,7 +69,7 @@ import { ROUTES } from '@/config'
 import { useAgenda } from '@/hooks/useAgenda'
 import { useSubjects } from '@/hooks/useSubjects'
 import { useUser } from '@/hooks/useUser'
-import { formatDateBr } from '@/lib/formatters'
+import { formatDateBr, getLocalDateIso } from '@/lib/formatters'
 import { SCHOOL_INFO } from '@/lib/school'
 import api from '@/services/api'
 import type {
@@ -100,7 +100,7 @@ const agendaSchema = z.object({
 })
 
 function getTodayIso(): string {
-    return new Date().toISOString().split('T')[0]
+    return getLocalDateIso()
 }
 
 export default function AgendaPage() {
@@ -319,7 +319,13 @@ export default function AgendaPage() {
                 headers: { 'Content-Type': 'multipart/form-data' },
             })
             toast.success('Trabalho entregue com sucesso.')
-            void openSubmissionsModal(submissionTarget)
+            setSubLink('')
+            setSubNotes('')
+            setSubFile(null)
+            const res = await api.get<AssignmentSubmissionProps[]>(
+                `${ROUTES.SUBMISSIONS}?agenda_item=${submissionTarget.id}`,
+            )
+            setSubmissions(Array.isArray(res.data) ? res.data : [])
             void refetch()
         } catch {
             toast.error('Não foi possível enviar sua entrega.')

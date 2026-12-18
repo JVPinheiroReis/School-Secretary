@@ -18,14 +18,14 @@ app/src/
 │   └── school/         # Blocos de domínio escolar (DataTable, Calendário, KPIs, Documentos, Ctrl+K)
 ├── contexts/           # Contextos globais React (ex.: UserContext)
 ├── hooks/              # Custom hooks para consumo de dados da API
-├── lib/                # Identidade institucional (school.ts), formatadores BR (formatters.ts) e utilitários (utils.ts)
+├── lib/                # Identidade institucional (school.ts), formatadores BR e getLocalDateIso (formatters.ts) e utilitários (utils.ts)
 ├── mocks/              # Modo demo offline opt-in (NEXT_PUBLIC_USE_MOCKS=true) sem Faker
 ├── services/           # Cliente HTTP Axios (api.ts) e serviços de autenticação
 ├── testing/            # Factories @faker-js/faker exclusivas para testes unitários (factories.ts)
 ├── types/              # Definições puras de tipos e enums TypeScript (sem código de runtime)
 ├── utils/              # Funções utilitárias (ex.: download de arquivos/PDFs)
 ├── config.ts           # Centralização das URLs da API e rotas de navegação
-└── proxy.ts            # Proteção de rotas privadas e redirecionamento de sessão (Next.js 16)
+├── proxy.ts            # Proteção de rotas privadas aceitando cookie access ou refresh (Next.js 16)
 ```
 
 ---
@@ -59,7 +59,7 @@ Em execução local (`pnpm run dev`), o frontend responde em `http://localhost:3
 | `/lessons` | `app/(announcements)/lessons/page.tsx` | Privado | Grade de horários e aulas. |
 | `/about` | `app/(marketing)/about/page.tsx` | Público | Página institucional com informações sobre o sistema. |
 | `/verify/[hash]` | `app/(marketing)/verify/[hash]/page.tsx` | Público | Validação pública de autenticidade de declarações oficiais e carteirinha digital por QR Code. |
-| `/manifest.webmanifest` | `app/manifest.ts` | Público | Manifesto PWA (instalável no celular, acompanhado de `public/sw.js`). |
+| `/manifest.webmanifest` | `app/manifest.ts` | Público | Manifesto PWA (acompanhado de `public/sw.js`, com cache exclusivo de assets estáticos — nunca HTML autenticado, `/api/` ou `/auth/`). |
 
 ---
 
@@ -85,10 +85,13 @@ O frontend possui rotas internas de servidor para intermediar a autenticação c
 
 2. **Cliente HTTP Autenticado ([`src/services/api.ts`](./src/services/api.ts))**:
    - Sempre importe a instância configurada (`import api from "@/services/api"`) em vez do `axios` puro.
-   - Os interceptors anexados injetam automaticamente o token JWT (`Authorization: Bearer ...`) e tentam renovar a sessão caso recebam `401 Unauthorized`.
+   - Os interceptors anexados injetam automaticamente o token JWT (`Authorization: Bearer ...`) e tentam renovar a sessão caso recebam `401 Unauthorized`. Erros `403 Forbidden` são rejeitados sem redirecionamento global, permitindo mensagens inline sem loop.
+   - Em downloads/abertura inline de PDF ([`src/utils/download-file.ts`](./src/utils/download-file.ts)), a revogação da Blob URL ocorre após 60s para evitar abas em branco.
 
 3. **Custom Hooks ([`src/hooks/`](./src/hooks/))**:
-   - A busca e mutação de dados nas páginas e componentes são encapsuladas em hooks dedicados (`useStudent`, `useStudents`, `useSubjects`, `useGrades`, `usePresences`, `useAbsenceReport`, `useWarnings`, `useSuspensions`, `useGroupPerformanceReport`, `useStudentsNeedingAttention`, `useStudentAcademicReport`, `useEvent`, `useAgenda`, `useGroup`, `useProfessor`, `useResource`, `useNotification`, `useWeeklyLessonPlan`, etc.).
+   - A busca e mutação de dados nas páginas e componentes são encapsuladas em hooks dedicados (`useFetchData` com suporte a `enabled`, refs estáveis e cancelamento via `AbortController`, além de `useStudents` com `?compact=true`, `useGrades`, `usePresences`, `useWarnings` e `useSuspensions` com filtros server-side).
+   - O dashboard centraliza as chamadas de `agenda`, `events`, `notifications` e `resources` (pulando `resources` para `GUARDIAN`) evitando requisições duplicadas.
+   - Datas padrão de formulários usam `getLocalDateIso()` (`src/lib/formatters.ts`) para evitar deslocamento UTC após as 21h no Brasil (`UTC-3`).
 
 4. **Mocks, Modo Offline e Factories de Teste**:
    - **Padrão (`NEXT_PUBLIC_USE_MOCKS=false`)**: os hooks consomem diretamente a API Django e refletem estados vazios e erros reais. Para desenvolvimento local com dados realistas, prefira popular o banco com `./controller.sh seed`.
@@ -108,7 +111,7 @@ Execute a partir do diretório `app/`:
 | `pnpm run start` | Inicia o servidor Next.js em modo de produção (após `build`). |
 | `pnpm run test` | Executa checagem de tipos (`tsc`), correção automática de formatação/lint (`biome check --write`) e testes unitários (`vitest`). |
 | `pnpm run test:coverage` | Executa toda a suíte de validação com relatório de cobertura de código (`@vitest/coverage-v8`). |
-| `pnpm run test:e2e` | Executa a suíte de testes End-to-End (E2E) com **Playwright** (`app/e2e/`). |
+| `pnpm run test:e2e` | Executa a suíte E2E com **Playwright** (`app/e2e/`). Para subir API e App automaticamente com SQLite temporário, use `./controller.sh e2e` na raiz. |
 | `pnpm run typecheck` | Valida a tipagem TypeScript sem emitir arquivos (`tsc --noEmit`). |
 | `pnpm run check` | Verifica formatação e regras de lint em `src/` com **Biome**. |
 | `pnpm run check:write` | Corrige automaticamente formatação e lint em `src/` com **Biome**. |

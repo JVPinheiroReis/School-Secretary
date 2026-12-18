@@ -118,11 +118,7 @@ describe('api axios interceptors', () => {
         window.removeEventListener('logoutCompleted', logoutSpy)
     })
 
-    it('redirects to login on 403 Forbidden when not on login page', async () => {
-        const consoleSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => {})
-
+    it('rejects 403 Forbidden without redirecting to login', async () => {
         api.defaults.adapter = async (config) =>
             Promise.reject({
                 response: { status: 403 },
@@ -130,8 +126,7 @@ describe('api axios interceptors', () => {
             })
 
         await expect(api.get('/forbidden')).rejects.toBeDefined()
-        expect(window.location.href).toBe('/')
-        consoleSpy.mockRestore()
+        expect(window.location.href).toBe('/dashboard')
     })
 
     it('does not redirect loop when refresh fails while already on login page', async () => {

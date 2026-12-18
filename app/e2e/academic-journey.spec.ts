@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
-
-const API_BASE = process.env.PLAYWRIGHT_API_URL || 'http://localhost:8000'
+import {
+    API_BASE,
+    DEMO_ACCOUNTS,
+    getAccessCookie,
+    loginAs,
+    logout,
+} from './helpers/auth'
 
 test.describe('Jornada Acadêmica Crítica — School Secretary', () => {
     test('PWA manifest responde corretamente', async ({ request }) => {
@@ -16,12 +21,7 @@ test.describe('Jornada Acadêmica Crítica — School Secretary', () => {
         request,
     }) => {
         // 1. Login como Direção/Secretaria (root)
-        await page.goto('/')
-        await page.getByLabel('Email', { exact: true }).fill('root@colegioexemplo.edu.br')
-        await page.getByLabel('Senha', { exact: true }).fill('root123')
-        await page.getByRole('button', { name: /Entrar no Portal/i }).click()
-
-        await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 })
+        await loginAs(page, DEMO_ACCOUNTS.root.email, DEMO_ACCOUNTS.root.password)
 
         // 2. Navegar ao Diário de Classe e lançar/editar nota de Mariana Costa Ferreira
         await page.goto('/diary')
@@ -29,7 +29,6 @@ test.describe('Jornada Acadêmica Crítica — School Secretary', () => {
             page.getByRole('heading', { name: 'Diário de Classe' }),
         ).toBeVisible()
 
-        // Selecionar turma 9º Ano A (onde estão os alunos do seed_dev_data)
         const groupTrigger = page.locator('#diary-grades-group')
         await groupTrigger.click()
         await page.getByRole('option', { name: /9º Ano A/i }).click()
@@ -49,14 +48,12 @@ test.describe('Jornada Acadêmica Crítica — School Secretary', () => {
         await expect(marianaRow).toContainText('9.4')
 
         // 3. Logout e login como aluna (Mariana)
-        await page.getByRole('button', { name: /Sair/i }).click()
-        await expect(page).toHaveURL(/\/$/, { timeout: 10_000 })
-
-        await page.getByLabel('Email', { exact: true }).fill('aluno@colegioexemplo.edu.br')
-        await page.getByLabel('Senha', { exact: true }).fill('dev123')
-        await page.getByRole('button', { name: /Entrar no Portal/i }).click()
-
-        await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 })
+        await logout(page)
+        await loginAs(
+            page,
+            DEMO_ACCOUNTS.student.email,
+            DEMO_ACCOUNTS.student.password,
+        )
 
         // 4. Visualizar nota no Histórico Acadêmico e validar PDF via API autenticada
         await page.goto('/academic-record')
@@ -66,11 +63,7 @@ test.describe('Jornada Acadêmica Crítica — School Secretary', () => {
         await expect(page.getByText('Mariana Costa Ferreira')).toBeVisible()
         await expect(page.getByText('9.4').first()).toBeVisible()
 
-        // Verificar que o endpoint de PDF do histórico retorna PDF válido
-        const cookies = await page.context().cookies()
-        const accessCookie = cookies.find((c) => c.name === 'access')?.value
-        expect(accessCookie).toBeTruthy()
-
+        const accessCookie = await getAccessCookie(page)
         const meRes = await request.get(`${API_BASE}/users/me/`, {
             headers: { Authorization: `Bearer ${accessCookie}` },
         })

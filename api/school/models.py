@@ -618,6 +618,10 @@ class Notification(models.Model):
     class Meta:
         verbose_name = "Notification"
         verbose_name_plural = "Notifications"
+        indexes = [
+            models.Index(fields=["recipient", "read"]),
+            models.Index(fields=["batch_key"]),
+        ]
         ordering = ["-created_at"]
 
     def __str__(self):

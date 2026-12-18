@@ -51,6 +51,43 @@ vi.mock('@/components/school/DashboardInsights', () => ({
 vi.mock('@/hooks/useUser', () => ({
     useUser: vi.fn(),
 }))
+vi.mock('@/hooks/useAgenda', () => ({
+    useAgenda: () => ({
+        data: [],
+        loading: false,
+        error: null,
+        refetch: vi.fn(),
+    }),
+}))
+vi.mock('@/hooks/useEvent', () => ({
+    useEvent: () => ({
+        data: [],
+        loading: false,
+        error: null,
+        refetch: vi.fn(),
+    }),
+}))
+vi.mock('@/hooks/useNotification', () => ({
+    useNotification: () => ({
+        data: [],
+        loading: false,
+        error: null,
+        refetch: vi.fn(),
+        markAsRead: vi.fn(),
+        markAllAsRead: vi.fn(),
+    }),
+}))
+vi.mock('@/hooks/useResource', () => ({
+    useResources: () => ({
+        resources: [],
+        loading: false,
+        error: null,
+        refetchResources: vi.fn(),
+    }),
+}))
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: vi.fn() }),
+}))
 
 vi.mock('sonner', () => ({
     toast: {

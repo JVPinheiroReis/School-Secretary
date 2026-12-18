@@ -79,6 +79,22 @@ describe('AppSidebar', () => {
         ).toBeInTheDocument()
     })
 
+    it('deve exibir o link de Aulas para usuários STAFF', () => {
+        ;(useUser as ReturnType<typeof vi.fn>).mockReturnValue({
+            data: { name: 'Secretaria Teste', role: UserRole.STAFF },
+            loading: false,
+            error: null,
+        })
+
+        render(
+            <SidebarProvider>
+                <AppSidebar />
+            </SidebarProvider>,
+        )
+
+        expect(screen.getByRole('link', { name: /Aulas/i })).toBeInTheDocument()
+    })
+
     it('deve ter os links de navegação com as URLs corretas para SUPERUSER', () => {
         ;(useUser as ReturnType<typeof vi.fn>).mockReturnValue({
             data: { name: 'Diretor Teste', role: UserRole.SUPERUSER },

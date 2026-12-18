@@ -38,7 +38,9 @@ describe('useEvent', () => {
 
         expect(result.current.data).toEqual(mockEvents)
         expect(result.current.error).toBeNull()
-        expect(api.get).toHaveBeenCalledWith(ROUTES.EVENTS)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.EVENTS, {
+            signal: expect.any(AbortSignal),
+        })
     })
 
     it('should return mock events on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {

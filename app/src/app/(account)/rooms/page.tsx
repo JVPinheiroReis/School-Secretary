@@ -41,7 +41,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ROUTES } from '@/config'
 import { useUser } from '@/hooks/useUser'
-import { formatDateBr } from '@/lib/formatters'
+import { formatDateBr, getLocalDateIso } from '@/lib/formatters'
 import api from '@/services/api'
 import type { ProfessorProps } from '@/types/professor'
 import { UserRole } from '@/types/user'
@@ -75,7 +75,7 @@ const ROOM_TYPE_LABELS: Record<string, string> = {
 }
 
 function getTodayIso(): string {
-    return new Date().toISOString().split('T')[0]
+    return getLocalDateIso()
 }
 
 export default function RoomsPage() {

@@ -37,6 +37,7 @@ import { useGroups } from '@/hooks/useGroup'
 import { useLessons } from '@/hooks/useLesson'
 import { useUser } from '@/hooks/useUser'
 import { useWeeklyLessonPlans } from '@/hooks/useWeeklyLessonPlan'
+import { getLocalDateIso } from '@/lib/formatters'
 import { SCHOOL_INFO } from '@/lib/school'
 import { cn } from '@/lib/utils'
 import type { LessonProps } from '@/types/lesson'
@@ -74,7 +75,7 @@ function getThisWeekStartDate(): string {
     const dayOfWeek = today.getDay()
     const diff = today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1)
     const monday = new Date(today.setDate(diff))
-    return monday.toISOString().split('T')[0]
+    return getLocalDateIso(monday)
 }
 
 export default function WeekPlanningPage() {

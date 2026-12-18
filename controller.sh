@@ -18,7 +18,8 @@ Comandos principais:
   restart              Reinicia API e App (mantendo o PostgreSQL ligado)
   api                  Garante o banco de pé e inicia apenas o Backend (:8000)
   app                  Inicia apenas o Frontend (:3000)
-  test [--coverage]    Executa testes de frontend e backend (SQLite em memória, sem Docker)
+  test [--coverage] [--e2e]  Executa testes de frontend e backend (SQLite em memória, sem Docker)
+  e2e [args...]        Executa a suíte E2E Playwright subindo API e App em SQLite temporário
 
 Banco de dados (PostgreSQL via Docker):
   db start             Inicia o PostgreSQL (ignora se já estiver rodando)

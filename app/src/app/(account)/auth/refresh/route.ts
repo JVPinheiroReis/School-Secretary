@@ -27,11 +27,12 @@ export async function POST(req: NextRequest) {
         res.cookies.set('access', access, {
             path: '/',
             sameSite: 'lax',
-            maxAge: 60 * 60,
+            secure: process.env.NODE_ENV === 'production',
+            maxAge: 60 * 30,
         })
         return res
     } catch (error: unknown) {
-        console.error('Erro na rota /api/auth/refresh:', error)
+        console.error('Erro na rota /auth/refresh:', error)
         // Type guard to handle axios error properties
         const status =
             error &&

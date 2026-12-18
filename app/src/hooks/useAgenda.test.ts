@@ -40,7 +40,9 @@ describe('useAgenda', () => {
 
         expect(result.current.data).toEqual(mockAgenda)
         expect(result.current.error).toBeNull()
-        expect(api.get).toHaveBeenCalledWith(ROUTES.AGENDA)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.AGENDA, {
+            signal: expect.any(AbortSignal),
+        })
     })
 
     it('should return realistic mock agenda on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {

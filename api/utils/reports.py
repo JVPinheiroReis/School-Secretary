@@ -266,13 +266,19 @@ def generate_financial_report(student=None, year=None):
     }
 
 
-def identify_students_needing_notification():
+def identify_students_needing_notification(group_ids=None):
     """Identify students that need notifications based on various criteria"""
 
     notifications_needed = []
 
+    students_base = Student.objects.all()
+    tuitions_base = Tuition.objects.filter(status="OVERDUE")
+    if group_ids is not None:
+        students_base = students_base.filter(group_id__in=group_ids)
+        tuitions_base = tuitions_base.filter(student__group_id__in=group_ids)
+
     students_with_attendance = (
-        Student.objects.prefetch_related("guardians")
+        students_base.prefetch_related("guardians")
         .annotate(
             total_days=Count("presence"),
             absences=Count("presence", filter=Q(presence__presence=False)),
@@ -295,7 +301,7 @@ def identify_students_needing_notification():
             )
 
     students_with_low_grades = (
-        Student.objects.prefetch_related("guardians")
+        students_base.prefetch_related("guardians")
         .annotate(avg_grade=Avg("grade__value"))
         .filter(avg_grade__isnull=False, avg_grade__lt=6.0)
     )
@@ -313,8 +319,7 @@ def identify_students_needing_notification():
         )
 
     overdue_tuitions = (
-        Tuition.objects.filter(status="OVERDUE")
-        .select_related("student")
+        tuitions_base.select_related("student")
         .prefetch_related("student__guardians")
     )
 
@@ -333,7 +338,7 @@ def identify_students_needing_notification():
     return notifications_needed
 
 
-def calculate_approval_rate(group=None, year=None):
+def calculate_approval_rate(group=None, year=None, group_ids=None):
     """
     Calculate approval rate (Taxa de aprovação) for students
     A student is considered approved if their average grade >= 6.0
@@ -344,6 +349,8 @@ def calculate_approval_rate(group=None, year=None):
     students_query = Student.objects.all()
     if group:
         students_query = students_query.filter(group=group)
+    elif group_ids is not None:
+        students_query = students_query.filter(group_id__in=group_ids)
 
     total_students = students_query.count()
     if total_students == 0:
@@ -381,7 +388,7 @@ def calculate_approval_rate(group=None, year=None):
     }
 
 
-def calculate_dropout_rate(group=None, year=None):
+def calculate_dropout_rate(group=None, year=None, group_ids=None):
     """
     Calculate dropout/evasion rate (Taxa de evasão)
     A student is considered to have dropped out if:
@@ -394,6 +401,8 @@ def calculate_dropout_rate(group=None, year=None):
     enrollments_query = Enrollment.objects.filter(year=year, status="APPROVED")
     if group:
         enrollments_query = enrollments_query.filter(group=group)
+    elif group_ids is not None:
+        enrollments_query = enrollments_query.filter(group_id__in=group_ids)
 
     total_enrolled = enrollments_query.count()
     if total_enrolled == 0:
@@ -445,12 +454,12 @@ def calculate_dropout_rate(group=None, year=None):
     }
 
 
-def generate_efficiency_analysis(group=None, year=None):
+def generate_efficiency_analysis(group=None, year=None, group_ids=None):
     """
     Generate comprehensive efficiency analysis including approval and dropout rates
     """
-    approval_data = calculate_approval_rate(group, year)
-    dropout_data = calculate_dropout_rate(group, year)
+    approval_data = calculate_approval_rate(group, year, group_ids=group_ids)
+    dropout_data = calculate_dropout_rate(group, year, group_ids=group_ids)
 
     return {
         "approval_analysis": approval_data,

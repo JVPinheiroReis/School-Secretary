@@ -88,7 +88,8 @@ O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scr
 | `./controller.sh seed` | Popula o banco local com dados escolares realistas e contas demo (`DEBUG=True`). |
 | `./controller.sh createsuperuser` | Cria um superusuário Django interativamente (garantindo o banco de pé antes). |
 | `./controller.sh genenvs [--force]` | Gera arquivos `.env` faltantes (use `--force` para sobrescrever existentes). |
-| `./controller.sh test [--coverage]` | Executa os testes de frontend e backend localmente (SQLite em memória, sem Docker). |
+| `./controller.sh test [--coverage] [--e2e]` | Executa os testes de frontend e backend localmente (SQLite em memória, sem Docker); `--e2e` inclui Playwright. |
+| `./controller.sh e2e [args...]` | Executa a suíte E2E Playwright subindo API (`:8001`) e App (`:3001`) com SQLite temporário e `.next-e2e`. |
 
 ---
 
@@ -96,6 +97,8 @@ O script [`controller.sh`](./controller.sh) centraliza as rotinas da pasta [`scr
 
 Cada módulo possui seu próprio `.env.example`:
 
-- **[`api/.env.example`](./api/.env.example)**: Configurações do Django (`DJANGO_SECRET_KEY`, `DEBUG`, `DJANGO_ALLOWED_HOSTS`), conexão com o banco (`DATABASE_HOST=localhost`, `DATABASE_PORT=5432`), CORS/CSRF (`localhost:3000` e `localhost:8000`), `SCRIPT_NAME=/` e credenciais do superusuário local (`DEV_ROOT_EMAIL`, `DEV_ROOT_NAME`, `DEV_ROOT_PASSWORD`). Carregado automaticamente via `python-dotenv`.
+- **[`api/.env.example`](./api/.env.example)**: Configurações do Django (`DJANGO_SECRET_KEY`, `DEBUG`, `DJANGO_ALLOWED_HOSTS`, `TIME_ZONE=America/Sao_Paulo`, `USE_TZ=True`), conexão com o banco (`DATABASE_HOST=localhost`, `DATABASE_PORT=5432`), CORS/CSRF (`localhost:3000` e `localhost:8000`), `SCRIPT_NAME=/` e credenciais do superusuário local (`DEV_ROOT_EMAIL`, `DEV_ROOT_NAME`, `DEV_ROOT_PASSWORD`). Carregado automaticamente via `python-dotenv`.
 - **[`app/.env.example`](./app/.env.example)**: Porta do servidor Node (`PORT=3000`), URLs da API (`NEXT_PUBLIC_PUBLIC_API_HOST=http://localhost:8000/` e `NEXT_PUBLIC_PRIVATE_API_HOST=http://localhost:8000/`) e modo offline opt-in (`NEXT_PUBLIC_USE_MOCKS=false`).
-- **[`db/.env.example`](./db/.env.example)**: Credenciais e diretório de dados do PostgreSQL (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `PGPORT`).
+- **[`db/.env.example`](./db/.env.example)**: Credenciais e porta do PostgreSQL 18 (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `PGPORT`). O volume `db_data` monta em `/var/lib/postgresql` (padrão da imagem `postgres:18`).
+
+> **Migrações versionadas:** os arquivos em `api/*/migrations/` são versionados no Git (não estão no `.gitignore`). Ao alterar models, gere e revise as migrações localmente com `uv run python manage.py makemigrations` antes de commitar.

@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from school.serializers import ProfessorSerializer
@@ -56,36 +57,54 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate_role(self, value):
         request = self.context.get("request")
-        if self.instance and request and hasattr(request, "user"):
+        if request and hasattr(request, "user") and request.user.is_authenticated:
             user = request.user
-            if not (user.is_staff or user.is_superuser) and value != self.instance.role:
+            if self.instance:
+                if not (user.is_staff or user.is_superuser) and value != self.instance.role:
+                    raise serializers.ValidationError(
+                        "Only administrators can change a user's role."
+                    )
+                if (
+                    self.instance.role == get_user_model().Role.SUPERUSER
+                    and not user.is_superuser
+                    and value != self.instance.role
+                ):
+                    raise serializers.ValidationError(
+                        "Only superusers can modify a superuser's role."
+                    )
+            if value == get_user_model().Role.SUPERUSER and not user.is_superuser:
                 raise serializers.ValidationError(
-                    "Only administrators can change a user's role."
+                    "Only superusers can assign the SUPERUSER role."
                 )
         return value
 
     def create(self, validated_data):
         profile_data = validated_data.pop("profile", None)
-        user = get_user_model().objects.create_user(**validated_data)
+        with transaction.atomic():
+            user = get_user_model().objects.create_user(**validated_data)
 
-        if profile_data is not None:
-            if user.role == get_user_model().Role.STUDENT:
-                profile_serializer = StudentSerializer(data=profile_data)
-            elif user.role == get_user_model().Role.GUARDIAN:
-                profile_serializer = GuardianSerializer(data=profile_data)
-            elif user.role == get_user_model().Role.PROFESSOR:
-                profile_serializer = ProfessorSerializer(data=profile_data)
-            else:
-                profile_serializer = None
+            if profile_data is not None:
+                if user.role == get_user_model().Role.STUDENT:
+                    profile_serializer = StudentSerializer(data=profile_data)
+                elif user.role == get_user_model().Role.GUARDIAN:
+                    profile_serializer = GuardianSerializer(data=profile_data)
+                elif user.role == get_user_model().Role.PROFESSOR:
+                    profile_serializer = ProfessorSerializer(data=profile_data)
+                else:
+                    profile_serializer = None
 
-            if profile_serializer:
-                profile_serializer.is_valid(raise_exception=True)
-                profile_serializer.save(user=user)
+                if profile_serializer:
+                    profile_serializer.is_valid(raise_exception=True)
+                    profile_serializer.save(user=user)
 
         return user
 
     def update(self, instance, validated_data):
         validated_data.pop("profile", None)
+        request = self.context.get("request")
+        if request and hasattr(request, "user"):
+            if not (request.user.is_staff or request.user.is_superuser):
+                validated_data.pop("is_active", None)
         password = validated_data.pop("password", None)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)

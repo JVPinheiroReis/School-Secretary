@@ -10,8 +10,12 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from resources.models import Resource
-from school.scope import get_professor_scope, is_strict_professor
-from school.signals import dispatch_multichannel_notification
+from school.scope import (
+    assert_professor_scope,
+    get_professor_scope,
+    is_strict_professor,
+)
+from school.signals import dispatch_bulk_notifications
 from students.models import Guardian, Student
 from users.permissions import IsProfessor, IsStaff
 from utils.date import get_day_name
@@ -75,7 +79,7 @@ class ProfessorViewSet(viewsets.ModelViewSet):
     search_fields = [
         "full_name",
         "phone_number",
-        "email",
+        "user__email",
         "cpf",
         "birthday",
         "address",
@@ -243,7 +247,7 @@ class LessonViewSet(viewsets.ModelViewSet):
         "group__full_name",
         "group__short_name",
         "professor__full_name",
-        "professor__email",
+        "professor__user__email",
         "subject__full_name",
         "subject__short_name",
         "time",
@@ -267,7 +271,10 @@ class LessonViewSet(viewsets.ModelViewSet):
 
 class AgendaItemViewSet(viewsets.ModelViewSet):
     queryset = (
-        AgendaItem.objects.select_related("subject").all().order_by("-date", "-time")
+        AgendaItem.objects.select_related("subject")
+        .annotate(submissions_count_annotated=Count("submissions"))
+        .all()
+        .order_by("-date", "-time")
     )
     serializer_class = AgendaItemSerializer
     filter_backends = [filters.SearchFilter]
@@ -279,6 +286,18 @@ class AgendaItemViewSet(viewsets.ModelViewSet):
         else:
             self.permission_classes = [IsProfessor]
         return super().get_permissions()
+
+    def perform_create(self, serializer):
+        subject = serializer.validated_data.get("subject")
+        if is_strict_professor(self.request.user) and subject is not None:
+            assert_professor_scope(self.request.user, subject_id=subject.id)
+        serializer.save()
+
+    def perform_update(self, serializer):
+        subject = serializer.validated_data.get("subject", serializer.instance.subject)
+        if is_strict_professor(self.request.user) and subject is not None:
+            assert_professor_scope(self.request.user, subject_id=subject.id)
+        serializer.save()
 
     @action(detail=False, methods=["get"], url_path="pendents")
     def get_pendents(self, request):
@@ -391,17 +410,41 @@ class WeeklyLessonPlanViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def get_queryset(self):
-        """Filter plans for the authenticated user if they are a professor"""
+        """Filter plans for the authenticated user based on role."""
         queryset = super().get_queryset()
         user = self.request.user
 
-        # If user is a professor, show only their plans (unless staff/superuser)
-        if hasattr(user, "professor_profile") and not (
-            user.is_staff or user.is_superuser
-        ):
-            queryset = queryset.filter(professor=user.professor_profile)
+        if user.is_staff or user.is_superuser:
+            return queryset
+        if getattr(user, "role", None) == "PROFESSOR":
+            return queryset.filter(professor__user=user)
+        return queryset.none()
 
-        return queryset
+    def perform_create(self, serializer):
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            serializer.save()
+            return
+        professor = getattr(user, "professor_profile", None)
+        if not professor:
+            raise PermissionDenied("Professor profile not found.")
+        serializer.save(professor=professor)
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        if not (user.is_staff or user.is_superuser):
+            if serializer.instance.professor.user_id != user.id:
+                raise PermissionDenied("You can only modify your own lesson plans.")
+            serializer.save(professor=serializer.instance.professor)
+            return
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        user = self.request.user
+        if not (user.is_staff or user.is_superuser):
+            if instance.professor.user_id != user.id:
+                raise PermissionDenied("You can only delete your own lesson plans.")
+        instance.delete()
 
 
 class EventViewSet(viewsets.ModelViewSet):
@@ -509,6 +552,9 @@ class EventViewSet(viewsets.ModelViewSet):
         regs = event.registrations.select_related("student", "student__group").order_by(
             "student__full_name"
         )
+        if is_strict_professor(request.user):
+            group_ids, _ = get_professor_scope(request.user)
+            regs = regs.filter(student__group_id__in=group_ids)
         data = [
             {
                 "id": reg.id,
@@ -547,12 +593,15 @@ class EventRegistrationViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         user = self.request.user
-        if user.is_staff or user.is_superuser or getattr(user, "role", None) == "PROFESSOR":
+        if user.is_staff or user.is_superuser:
             return queryset
+        if is_strict_professor(user):
+            group_ids, _ = get_professor_scope(user)
+            return queryset.filter(student__group_id__in=group_ids)
         if getattr(user, "role", None) == "STUDENT":
             return queryset.filter(student__user=user)
         if getattr(user, "role", None) == "GUARDIAN":
-            return queryset.filter(student__guardians__user=user)
+            return queryset.filter(student__guardians__user=user).distinct()
         return queryset.none()
 
 
@@ -592,6 +641,32 @@ class RoomReservationViewSet(viewsets.ModelViewSet):
             self.permission_classes = [IsProfessor]
         return super().get_permissions()
 
+    def perform_create(self, serializer):
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            serializer.save()
+            return
+        professor = getattr(user, "professor_profile", None)
+        if not professor:
+            raise PermissionDenied("Professor profile not found.")
+        serializer.save(reserved_by=professor)
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        if not (user.is_staff or user.is_superuser):
+            if serializer.instance.reserved_by.user_id != user.id:
+                raise PermissionDenied("You can only modify your own room reservations.")
+            serializer.save(reserved_by=serializer.instance.reserved_by)
+            return
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        user = self.request.user
+        if not (user.is_staff or user.is_superuser):
+            if instance.reserved_by.user_id != user.id:
+                raise PermissionDenied("You can only delete your own room reservations.")
+        instance.delete()
+
 
 class NotificationViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -600,7 +675,21 @@ class NotificationViewSet(viewsets.ModelViewSet):
     serializer_class = NotificationSerializer
     filter_backends = [filters.SearchFilter]
     search_fields = ["title", "message", "notification_type"]
-    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.action in [
+            "list",
+            "retrieve",
+            "mark_read",
+            "mark_all_read",
+            "preferences",
+        ]:
+            self.permission_classes = [IsAuthenticated]
+        elif self.action in ["send_announcement", "read_receipts"]:
+            self.permission_classes = [IsProfessor]
+        else:
+            self.permission_classes = [IsStaff]
+        return super().get_permissions()
 
     def get_queryset(self):
         """Users can only see their own notifications"""
@@ -660,6 +749,12 @@ class NotificationViewSet(viewsets.ModelViewSet):
         elif target == "ALL_STUDENTS":
             recipients = list(User.objects.filter(role=User.Role.STUDENT, is_active=True))
         elif target == "GROUP" and group_id:
+            if is_strict_professor(request.user):
+                group_ids, _ = get_professor_scope(request.user)
+                if not str(group_id).isdigit() or int(group_id) not in group_ids:
+                    raise PermissionDenied(
+                        "You can only send group announcements to your own groups."
+                    )
             students = Student.objects.filter(group_id=group_id).select_related("user")
             guardians = Guardian.objects.filter(student__group_id=group_id).select_related("user")
             seen: set[int] = set()
@@ -675,23 +770,19 @@ class NotificationViewSet(viewsets.ModelViewSet):
             )
 
         batch_key = uuid.uuid4().hex[:16]
-        created_count = 0
-        for recipient in recipients:
-            notif = dispatch_multichannel_notification(
-                recipient,
-                notification_type=notification_type,
-                title=title,
-                message=message,
-                requires_confirmation=requires_confirmation,
-                batch_key=batch_key,
-            )
-            if notif is not None:
-                created_count += 1
+        created = dispatch_bulk_notifications(
+            recipients,
+            notification_type=notification_type,
+            title=title,
+            message=message,
+            requires_confirmation=requires_confirmation,
+            batch_key=batch_key,
+        )
 
         return Response(
             {
                 "batch_key": batch_key,
-                "sent_count": created_count,
+                "sent_count": len(created),
                 "title": title,
             },
             status=status.HTTP_201_CREATED,
@@ -704,9 +795,21 @@ class NotificationViewSet(viewsets.ModelViewSet):
         permission_classes=[IsProfessor],
     )
     def read_receipts(self, request):
-        """Return read confirmation summary grouped by broadcast batch_key."""
-        qs = (
+        """Return read confirmation summary grouped by broadcast batch_key (latest batches)."""
+        raw_limit = request.query_params.get("limit", "50")
+        try:
+            limit = min(max(int(raw_limit), 1), 200)
+        except (ValueError, TypeError):
+            limit = 50
+
+        recent_batch_keys = list(
             Notification.objects.exclude(batch_key="")
+            .order_by("-created_at")
+            .values_list("batch_key", flat=True)
+            .distinct()[:limit]
+        )
+        qs = (
+            Notification.objects.filter(batch_key__in=recent_batch_keys)
             .select_related("recipient")
             .order_by("-created_at")
         )
@@ -862,8 +965,28 @@ class ParentMeetingSlotViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(host=self.request.user, status="AVAILABLE")
 
+    def perform_update(self, serializer):
+        user = self.request.user
+        if not (user.is_staff or user.is_superuser):
+            if serializer.instance.host_id != user.id:
+                raise PermissionDenied("You can only modify your own meeting slots.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        user = self.request.user
+        if not (user.is_staff or user.is_superuser):
+            if instance.host_id != user.id:
+                raise PermissionDenied("You can only delete your own meeting slots.")
+        instance.delete()
+
     @action(detail=True, methods=["post"], url_path="book")
     def book(self, request, pk=None):
+        user = request.user
+        role = getattr(user, "role", None)
+        if not (user.is_staff or user.is_superuser or role == "GUARDIAN"):
+            raise PermissionDenied(
+                "Only guardians or staff can book parent meeting slots."
+            )
         slot = self.get_object()
         if slot.status != "AVAILABLE":
             return Response(

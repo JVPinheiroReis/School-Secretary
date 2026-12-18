@@ -29,7 +29,8 @@ export async function POST(req: NextRequest) {
         res.cookies.set('access', access, {
             path: '/',
             sameSite: 'lax',
-            maxAge: 60 * 60,
+            secure: process.env.NODE_ENV === 'production',
+            maxAge: 60 * 30,
         })
 
         res.cookies.set('refresh', refresh, {
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
             secure: process.env.NODE_ENV === 'production',
             path: '/',
             sameSite: 'lax',
-            maxAge: 60 * 60 * 24 * 30,
+            maxAge: 60 * 60 * 24,
         })
 
         return res

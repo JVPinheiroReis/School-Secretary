@@ -30,13 +30,16 @@ export function proxy(request: NextRequest) {
 
     const { pathname } = request.nextUrl
 
-    const accessToken = request.cookies.get('access')?.value
+    const hasSessionCookie = Boolean(
+        request.cookies.get('access')?.value ||
+            request.cookies.get('refresh')?.value,
+    )
 
     const isProtectedRoute = protectedRoutes.some((route) =>
         pathname.startsWith(route),
     )
 
-    if (isProtectedRoute && !accessToken) {
+    if (isProtectedRoute && !hasSessionCookie) {
         const loginUrl = new URL(loginRoute, request.url)
         loginUrl.searchParams.set('from', pathname)
         return NextResponse.redirect(loginUrl)

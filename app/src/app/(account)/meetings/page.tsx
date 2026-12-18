@@ -33,7 +33,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { ROUTES } from '@/config'
 import { useUser } from '@/hooks/useUser'
-import { formatDateBr } from '@/lib/formatters'
+import { formatDateBr, getLocalDateIso } from '@/lib/formatters'
 import { getRoleLabel } from '@/lib/school'
 import api from '@/services/api'
 import { UserRole } from '@/types/user'
@@ -55,7 +55,7 @@ interface MeetingSlotProps {
 }
 
 function getTodayIso(): string {
-    return new Date().toISOString().split('T')[0]
+    return getLocalDateIso()
 }
 
 export default function MeetingsPage() {

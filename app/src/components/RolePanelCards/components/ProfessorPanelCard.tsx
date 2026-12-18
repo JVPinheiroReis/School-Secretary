@@ -1,3 +1,4 @@
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { ButtonGridCard } from '@/components/ButtonGridCard'
 import { NAVIGATION } from '@/config'
@@ -16,6 +17,7 @@ const professorActions: DashboardLink[] = [
 ]
 
 export function ProfessorPanelCard() {
+    const router = useRouter()
     const { data: userInfo } = useUser()
     const profile = userInfo?.profile_details as ProfessorProps | undefined
 
@@ -24,7 +26,11 @@ export function ProfessorPanelCard() {
             toast.error('Não foi possível acessar as informações do usuário')
             return
         }
-        window.location.href = item.url
+        if (item.url.startsWith('/')) {
+            router.push(item.url)
+        } else {
+            window.location.href = item.url
+        }
     }
 
     if (!profile) {

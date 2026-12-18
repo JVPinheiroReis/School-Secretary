@@ -40,7 +40,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { ROUTES } from '@/config'
 import { useUser } from '@/hooks/useUser'
-import { formatDateBr } from '@/lib/formatters'
+import { formatDateBr, getLocalDateIso } from '@/lib/formatters'
 import api from '@/services/api'
 import { UserRole } from '@/types/user'
 import { openPdfInline } from '@/utils/download-file'
@@ -77,7 +77,7 @@ const DECL_LABELS: Record<string, string> = {
 }
 
 function getTodayIso(): string {
-    return new Date().toISOString().split('T')[0]
+    return getLocalDateIso()
 }
 
 export function AbsenceJustificationsPanel({

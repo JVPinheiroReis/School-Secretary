@@ -8,7 +8,6 @@ dist
 __pycache__
 db.sqlite3
 media/
-migrations/
 
 # Backup files #
 *.bak
@@ -143,6 +142,7 @@ playwright-report/
 
 # next.js
 .next/
+.next-e2e/
 out/
 
 # production

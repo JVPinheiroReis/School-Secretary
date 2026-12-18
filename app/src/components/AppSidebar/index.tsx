@@ -105,7 +105,6 @@ const data = {
                     title: 'Aulas',
                     url: NAVIGATION.LESSONS,
                     icon: Clock,
-                    blockedRoles: [UserRole.STAFF],
                 },
                 {
                     title: 'Histórico Escolar',

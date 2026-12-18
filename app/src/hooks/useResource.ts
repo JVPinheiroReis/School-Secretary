@@ -8,7 +8,7 @@ const EMPTY_LOANS: ResourceLoanProps[] = []
 const getMockResources = (): ResourceProps[] => MOCK_RESOURCES
 const getMockResourceLoans = (): ResourceLoanProps[] => MOCK_RESOURCE_LOANS
 
-export function useResources() {
+export function useResources(enabled = true) {
     const {
         data: resources,
         loading,
@@ -18,6 +18,7 @@ export function useResources() {
         url: ROUTES.RESOURCES,
         initialData: EMPTY_RESOURCES,
         errorMessage: 'Não foi possível carregar os recursos.',
+        enabled,
         getMockData: getMockResources,
     })
 

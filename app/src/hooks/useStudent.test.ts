@@ -38,7 +38,9 @@ describe('useStudent', () => {
 
         expect(result.current.data).toEqual(mockStudent)
         expect(result.current.error).toBeNull()
-        expect(api.get).toHaveBeenCalledWith(ROUTES.STUDENTS)
+        expect(api.get).toHaveBeenCalledWith(ROUTES.STUDENTS, {
+            signal: expect.any(AbortSignal),
+        })
     })
 
     it('should return MOCK_STUDENT on API error when NEXT_PUBLIC_USE_MOCKS=true', async () => {

@@ -80,7 +80,8 @@ School-Secretary/
 - `./controller.sh api` / `./controller.sh app` — Inicia apenas o Backend ou apenas o Frontend.
 - `./controller.sh db {start|stop|restart|status|logs|reset}` — Controla o container PostgreSQL separadamente.
 - `./controller.sh seed` — Popula o banco local (idempotente, apenas com `DEBUG=True`) com turmas, disciplinas, aulas, eventos, recursos e contas de demonstração (`aluno`, `professor`, `responsavel`, `secretaria` com senha `dev123`).
-- `./controller.sh test [--coverage]` — Executa todos os testes localmente (SQLite em memória, sem Docker).
+- `./controller.sh test [--coverage] [--e2e]` — Executa todos os testes localmente (SQLite em memória, sem Docker).
+- `./controller.sh e2e [args...]` — Executa a suíte End-to-End com **Playwright** subindo API (`:8001`) e App (`:3001`) em SQLite temporário.
 - `./controller.sh help` — Lista todos os comandos disponíveis.
 
 > Para mais detalhes de configuração e variáveis de ambiente, consulte o [Guia de Instalação](./INSTALLATION.md).
@@ -100,7 +101,7 @@ O acesso aos endpoints da API e às telas do sistema é controlado pelo papel (`
 - **`STUDENT` (Aluno)**: Visualiza dados acadêmicos próprios, eventos, agenda e notificações.
 - **`GUARDIAN` (Responsável)**: Possui visibilidade equivalente à do aluno vinculado, além de acesso a informações contratuais/financeiras.
 - **`PROFESSOR` (Professor)**: Gerencia notas, frequência, planejamentos semanais, agenda e reservas de sala de suas turmas.
-- **`STAFF` (Secretaria/Administração)**: Acesso administrativo amplo sobre cadastros escolares, matrículas, contratos, recursos e relatórios (não pode criar outros usuários `STAFF`).
+- **`STAFF` (Secretaria/Administração)**: Acesso administrativo amplo sobre cadastros escolares, matrículas, contratos, recursos e relatórios (não pode criar, alterar ou excluir contas `SUPERUSER`).
 - **`SUPERUSER` (Administrador Geral)**: Acesso irrestrito a todo o sistema.
 
 ---

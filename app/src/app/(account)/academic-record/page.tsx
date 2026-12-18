@@ -75,7 +75,7 @@ import { useSuspensions, useWarnings } from '@/hooks/useOccurrences'
 import { usePresences } from '@/hooks/usePresences'
 import { useStudents } from '@/hooks/useStudents'
 import { useUser } from '@/hooks/useUser'
-import { formatDateBr } from '@/lib/formatters'
+import { formatDateBr, getLocalDateIso } from '@/lib/formatters'
 import type { GuardianProps } from '@/types/guardian'
 import type { StudentProps, StudentSubjectGradesProps } from '@/types/student'
 import { UserRole } from '@/types/user'
@@ -108,7 +108,7 @@ const suspensionSchema = z
     })
 
 function getTodayIso(): string {
-    return new Date().toISOString().split('T')[0]
+    return getLocalDateIso()
 }
 
 function AcademicRecordContent() {
@@ -170,19 +170,24 @@ function AcademicRecordContent() {
 
     const { data: allPresences, loading: loadingPresences } = usePresences(
         Boolean(resolvedStudentId),
+        { studentId: resolvedStudentId ?? undefined },
     )
     const {
         data: allWarnings,
         loading: loadingWarnings,
         createWarning,
         deleteWarning,
-    } = useWarnings(Boolean(resolvedStudentId))
+    } = useWarnings(Boolean(resolvedStudentId), {
+        studentId: resolvedStudentId ?? undefined,
+    })
     const {
         data: allSuspensions,
         loading: loadingSuspensions,
         createSuspension,
         deleteSuspension,
-    } = useSuspensions(Boolean(resolvedStudentId))
+    } = useSuspensions(Boolean(resolvedStudentId), {
+        studentId: resolvedStudentId ?? undefined,
+    })
 
     // Warning dialog state
     const [warningDialogOpen, setWarningDialogOpen] = useState(false)

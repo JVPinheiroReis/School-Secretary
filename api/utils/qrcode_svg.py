@@ -1,4 +1,4 @@
-"""Pure-Python ISO/IEC 18004 QR Code SVG generator (Versions 1-6, ECC Level L)."""
+"""Pure-Python ISO/IEC 18004 QR Code SVG generator (Versions 1-9, ECC Level L)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,9 @@ _VERSION_SPECS: dict[int, tuple[int, int, int, int, tuple[int, ...]]] = {
     4: (33, 80, 20, 1, (6, 26)),
     5: (37, 108, 26, 1, (6, 30)),
     6: (41, 136, 18, 2, (6, 34)),
+    7: (45, 156, 20, 2, (6, 22, 38)),
+    8: (49, 194, 24, 2, (6, 24, 42)),
+    9: (53, 232, 30, 2, (6, 26, 46)),
 }
 
 # Precomputed GF(256) exp/log tables with primitive polynomial 0x11D
@@ -63,7 +66,7 @@ def _select_version(byte_len: int) -> int:
     for version, (_, data_cw, _, _, _) in _VERSION_SPECS.items():
         if byte_len + 2 <= data_cw:
             return version
-    raise ValueError("QR payload too long for supported versions (max 134 bytes).")
+    raise ValueError("QR payload too long for supported versions (max 230 bytes).")
 
 
 def _encode_data_codewords(payload: bytes, total_data_cw: int) -> list[int]:
@@ -157,6 +160,16 @@ def _format_bits_l_mask0() -> int:
     return ((data << 10) | rem) ^ 0b101010000010010
 
 
+def _version_info_bits(version: int) -> int:
+    # BCH(18, 6) with generator polynomial 0x1F25 (ISO/IEC 18004 §7.10)
+    rem = version << 12
+    gen = 0x1F25
+    for shift in range(5, -1, -1):
+        if rem & (1 << (shift + 12)):
+            rem ^= gen << shift
+    return (version << 12) | rem
+
+
 def build_qr_matrix(text: str) -> list[list[int]]:
     """Build a 2D QR code module matrix (0=light, 1=dark) for the given text."""
     payload = text.encode("utf-8")
@@ -199,6 +212,20 @@ def build_qr_matrix(text: str) -> list[list[int]]:
     for i in range(8):
         reserved[8][size - 1 - i] = True
         reserved[size - 1 - i][8] = True
+
+    # Version information areas (Versions >= 7)
+    if version >= 7:
+        v_bits = _version_info_bits(version)
+        for i in range(18):
+            bit = (v_bits >> i) & 1
+            r = i // 3
+            c = size - 11 + (i % 3)
+            # Top-right block
+            matrix[r][c] = bit
+            reserved[r][c] = True
+            # Bottom-left block
+            matrix[c][r] = bit
+            reserved[c][r] = True
 
     # Place data bits (zigzag upward/downward) with Mask 0 ((r + c) % 2 == 0)
     bit_stream = [(cw >> shift) & 1 for cw in all_cw for shift in range(7, -1, -1)]

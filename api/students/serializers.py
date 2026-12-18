@@ -142,6 +142,25 @@ class IssuedDeclarationSerializer(serializers.ModelSerializer):
         read_only_fields = ["verification_hash", "issued_by", "issued_at", "metadata"]
 
 
+class StudentListSerializer(serializers.ModelSerializer):
+    group_details = GroupCompactSerializer(source="group", read_only=True)
+
+    class Meta:
+        model = Student
+        fields = [
+            "id",
+            "full_name",
+            "registration_number",
+            "phone_number",
+            "cpf",
+            "birthday",
+            "address",
+            "group",
+            "group_details",
+            "created_at",
+        ]
+
+
 class StudentSerializer(serializers.ModelSerializer):
     group_details = GroupCompactSerializer(source="group", read_only=True)
     grades_details = serializers.SerializerMethodField()
@@ -161,7 +180,9 @@ class StudentSerializer(serializers.ModelSerializer):
 
     def get_grades_details(self, obj):
         grades_details_list = []
-        all_subjects = Subject.objects.all()
+        if not hasattr(self, "_cached_subjects"):
+            self._cached_subjects = list(Subject.objects.all())
+        all_subjects = self._cached_subjects
         bimester_index = {"1B": 0, "2B": 1, "3B": 2, "4B": 3}
 
         grades_by_subject = {}

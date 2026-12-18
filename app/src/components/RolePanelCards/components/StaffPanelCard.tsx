@@ -1,3 +1,4 @@
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { ButtonGridCard } from '@/components/ButtonGridCard'
 import { NAVIGATION } from '@/config'
@@ -17,6 +18,7 @@ const staffActions: DashboardLink[] = [
 ]
 
 export function StaffPanelCard() {
+    const router = useRouter()
     const { data: userInfo } = useUser()
 
     const handleClick = (item: DashboardLink) => {
@@ -24,7 +26,11 @@ export function StaffPanelCard() {
             toast.error('Não foi possível acessar as informações do usuário')
             return
         }
-        window.location.href = item.url
+        if (item.url.startsWith('/')) {
+            router.push(item.url)
+        } else {
+            window.location.href = item.url
+        }
     }
 
     if (!userInfo) {

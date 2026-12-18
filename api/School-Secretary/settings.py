@@ -41,7 +41,12 @@ SECRET_KEY = os.environ.get(
 
 DEBUG = _env_bool("DEBUG", True)
 
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
+_default_allowed_hosts = "*" if DEBUG else "localhost,127.0.0.1"
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get("DJANGO_ALLOWED_HOSTS", _default_allowed_hosts).split(",")
+    if h.strip()
+]
 
 USE_X_FORWARDED_HOST = _env_bool("USE_X_FORWARDED_HOST", False)
 
@@ -76,7 +81,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-CORS_ALLOW_ALL_ORIGINS = _env_bool("CORS_ALLOW_ALL_ORIGINS", True)
+CORS_ALLOW_ALL_ORIGINS = _env_bool("CORS_ALLOW_ALL_ORIGINS", DEBUG)
 CORS_ALLOWED_ORIGINS = os.environ.get(
     "CORS_ALLOWED_ORIGINS", "http://127.0.0.1,https://127.0.0.1"
 ).split(",")
@@ -156,11 +161,11 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = os.environ.get("LANGUAGE_CODE", "en-us")
 
-TIME_ZONE = os.environ.get("TIME_ZONE", "UTC")
+TIME_ZONE = os.environ.get("TIME_ZONE", "America/Sao_Paulo")
 
 USE_I18N = True
 
-USE_TZ = os.environ.get("USE_TZ", True)
+USE_TZ = _env_bool("USE_TZ", True)
 
 
 # Static files (CSS, JavaScript, Images)

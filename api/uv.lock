@@ -11,7 +11,6 @@ dependencies = [
     { name = "django-cors-headers" },
     { name = "djangorestframework" },
     { name = "djangorestframework-simplejwt" },
-    { name = "faker" },
     { name = "gunicorn" },
     { name = "pillow" },
     { name = "psycopg2-binary" },
@@ -23,6 +22,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
+    { name = "faker" },
 ]
 
 [package.metadata]
@@ -31,7 +31,6 @@ requires-dist = [
     { name = "django-cors-headers", specifier = ">=4.9.0" },
     { name = "djangorestframework", specifier = ">=3.18.3" },
     { name = "djangorestframework-simplejwt", specifier = ">=5.5.1" },
-    { name = "faker", specifier = ">=40.70.0" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.13" },
@@ -41,7 +40,10 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "coverage", specifier = ">=7.6.0" }]
+dev = [
+    { name = "coverage", specifier = ">=7.6.0" },
+    { name = "faker", specifier = ">=40.70.0" },
+]
 
 [[package]]
 name = "arabic-reshaper"

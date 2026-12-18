@@ -9,7 +9,6 @@ dependencies = [
     "django-cors-headers>=4.9.0",
     "djangorestframework>=3.18.3",
     "djangorestframework-simplejwt>=5.5.1",
-    "faker>=40.70.0",
     "gunicorn>=27.0.1",
     "pillow>=13.0.0",
     "psycopg2-binary>=2.9.13",
@@ -21,6 +20,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "coverage>=7.6.0",
+    "faker>=40.70.0",
 ]
 
 [tool.coverage.run]

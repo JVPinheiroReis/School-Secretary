@@ -37,9 +37,9 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 | `/api/users/change-password/` | `POST` | Autenticado | Altera a senha do próprio usuário autenticado. |
 | `/api/users/password-reset/` | `POST` | Público | Envia e-mail com link assinado para redefinição de senha. |
 | `/api/users/password-reset/confirm/` | `POST` | Público | Confirma a redefinição de senha usando `uid`, `token` e `new_password`. |
-| `/api/users/2fa/setup/`, `/verify/`, `/disable/` | `POST` | `STAFF` | Configuração, ativação e desativação de 2FA TOTP (RFC 6238) com QR Code. |
+| `/api/users/2fa/setup/`, `/verify/`, `/disable/` | `POST` | `STAFF` | Configuração, ativação e desativação de 2FA TOTP (RFC 6238) com QR Code (`setup` exige desativar antes se já ativo). |
 | `/api/users/audit-logs/` | `GET` | `STAFF` | Trilha de auditoria persistida (filtrável por `action`, `model_name`, `search` e paginável via `?page=`). |
-| `/api/users/` | CRUD | `STAFF` (próprio usuário em `GET`/`PUT`/`PATCH /{id}/`) | Gerenciamento geral de contas de usuários. |
+| `/api/users/` | CRUD | `STAFF` (próprio usuário em `GET`/`PUT`/`PATCH /{id}/`) | Gerenciamento geral de contas de usuários (apenas `SUPERUSER` cria/altera/exclui contas `SUPERUSER`; autoexclusão bloqueada). |
 
 ---
 
@@ -54,15 +54,15 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 | **Itinerários** | `/api/school/itineraries/` | Autenticado | `STAFF` | Itinerários formativos e grades curriculares. |
 | **Turmas** | `/api/school/groups/` | Autenticado | `STAFF` | Turmas e séries escolares. |
 | **Aulas** | `/api/school/lessons/` | Autenticado | `STAFF` | Horários e alocação de aulas por turma/professor. |
-| **Planejamento Semanal** | `/api/school/weekly-plans/` | Autenticado | `PROFESSOR` | Planejamento semanal de conteúdo e objetivos de aula. |
-| **Agenda** | `/api/school/agenda/` | Autenticado | `PROFESSOR` | Atividades, tarefas e lembretes das turmas. |
+| **Planejamento Semanal** | `/api/school/weekly-plans/` | `PROFESSOR` (próprios) / `STAFF` | `PROFESSOR` (próprios) / `STAFF` | Planejamento semanal de conteúdo e objetivos de aula. |
+| **Agenda** | `/api/school/agenda/` | Autenticado | `PROFESSOR` (escopo) / `STAFF` | Atividades, tarefas e lembretes das turmas (contagem de entregas anotada na query). |
 | **Eventos** | `/api/school/events/` | Autenticado | `STAFF` | Eventos escolares e comunicados gerais. |
-| **Inscrições em Eventos** | `/api/school/event-registrations/` | Autenticado | `STAFF` | Registro de participação de alunos em eventos (alunos se inscrevem via `/events/{id}/register/`). |
+| **Inscrições em Eventos** | `/api/school/event-registrations/` | Autenticado (isolado) | `STAFF` | Registro de participação de alunos em eventos (alunos se inscrevem via `/events/{id}/register/`). |
 | **Salas** | `/api/school/rooms/` | Autenticado | `STAFF` | Salas de aula e laboratórios. |
-| **Reservas de Sala** | `/api/school/room-reservations/` | Autenticado | `PROFESSOR` | Agendamento de uso de salas por professores. |
-| **Notificações** | `/api/school/notifications/` | Autenticado (próprias) | Autenticado (próprias) | Alertas e mensagens com confirmação de leitura (`read_at`) e canais configuráveis. |
+| **Reservas de Sala** | `/api/school/room-reservations/` | Autenticado | `PROFESSOR` (próprias) / `STAFF` | Agendamento de uso de salas por professores. |
+| **Notificações** | `/api/school/notifications/` | Autenticado (próprias) | `STAFF` (`mark-read`/`preferences` pelo usuário) | Alertas e mensagens com confirmação de leitura (`read_at`) e envio em lote (`bulk_create`). |
 | **Entregas de Trabalhos** | `/api/school/submissions/` | Autenticado (isolado) | `STUDENT` (envio) / `PROFESSOR` (avaliação) | Entregas de arquivos/links em atividades da agenda com nota e feedback. |
-| **Reuniões de Pais** | `/api/school/meeting-slots/` | Autenticado | `PROFESSOR` (slots) / `GUARDIAN` (reserva) | Horários de atendimento individual (`book` e `cancel`). |
+| **Reuniões de Pais** | `/api/school/meeting-slots/` | Autenticado | `PROFESSOR` (próprios slots) / `GUARDIAN` (reserva) | Horários de atendimento individual (`book` restrito a `GUARDIAN`/`STAFF` e `cancel`). |
 | **Chamados à Secretaria** | `/api/school/tickets/` | Autenticado (próprios; `STAFF` vê todos) | Autenticado | Protocolos `SEC-YYYY-NNNN` com mensagens (`reply`) e status (`update-status`). |
 | **Livros** | `/api/school/books/` | Autenticado | `STAFF` | Catálogo de livros didáticos e acervo. |
 | **Registros Escolares** | `/api/school/schoolrecords/` | `STAFF` | `STAFF` | Histórico e registros administrativos escolares. |
@@ -80,7 +80,7 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 | `/api/school/events/{id}/participants/` | `GET` | Lista estudantes inscritos no evento (`PROFESSOR`/`STAFF`). |
 | `/api/school/notifications/{id}/mark-read/` | `POST` | Marca uma notificação específica como lida registrando `read_at`. |
 | `/api/school/notifications/mark-all-read/` | `POST` | Marca todas as notificações do usuário logado como lidas. |
-| `/api/school/notifications/send/` e `/read-receipts/` | `POST`/`GET` | Envio manual de comunicados em massa e acompanhamento de confirmação de leitura. |
+| `/api/school/notifications/send/` e `/read-receipts/` | `POST`/`GET` | Envio manual em lote de comunicados (`PROFESSOR` limitado às próprias turmas) e confirmação de leitura (limite padrão de 50 lotes, `?limit=` até 200). |
 | `/api/school/notifications/preferences/` | `GET`/`PATCH` | Preferências multicanal (E-mail, Web Push, WhatsApp) por tipo de alerta. |
 | `/api/school/notifications/dispatch-alerts/` | `POST` | Dispara sob demanda os alertas automáticos de faltas/notas/mensalidades (`STAFF`). |
 | `/api/school/global-search/?q=<termo>` | `GET` | Busca global unificada com isolamento RBAC (alimenta o `Ctrl+K`). |
@@ -120,7 +120,7 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 | `/api/students/{id}/student-card/` | `GET` | Dados e QR Code da carteirinha estudantil digital. |
 | `/api/students/import-csv/` | `POST` | Importação em massa de alunos via CSV (`STAFF`). |
 | `/api/students/export/?dataset=...&export_format=csv\|xlsx` | `GET` | Exportação em massa (CSV ou Excel `.xlsx`) de alunos, boletins, frequência e financeiro (`STAFF`). |
-| `/api/students/tuitions/{id}/checkout/`, `/pay/`, `/download-receipt/` | `POST`/`GET` | Checkout simulado Pix/Boleto, liquidação automática e recibo oficial em PDF. |
+| `/api/students/tuitions/{id}/checkout/`, `/pay/`, `/download-receipt/` | `POST`/`GET` | Checkout **simulado** Pix/Boleto, liquidação automática (`CASH` restrito a `STAFF`; em produção requer integração de gateway/webhook) e recibo oficial em PDF. |
 | `/api/students/enrollments/{id}/approve/`, `/reject/` e `/enrollment-documents/` | `POST`/CRUD | Rematrícula online com upload de documentos e aprovação pela secretaria. |
 | `/api/students/absence-justifications/` (`approve`/`reject`) | CRUD/`POST` | Envio de justificativas/atestados médicos e abono de faltas pela secretaria. |
 | `/api/students/declarations/` (`download` e `verify/{hash}/`) | CRUD/`GET` | Emissão de declarações oficiais em PDF com QR Code e validação pública sem login. |
@@ -142,10 +142,11 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 - **Serializers Compactos**: Para evitar importações circulares e payloads excessivos em relacionamentos aninhados, cada `models.py` possui serializers completos (ex.: `GroupSerializer`) e versões compactas (ex.: `GroupCompactSerializer`) em `serializers.py`.
 - **Geração de PDFs**: Centralizada em [`api/utils/pdfgen.py`](./utils/pdfgen.py), renderizando templates HTML localizados em [`api/templates/`](./templates/).
 - **Parâmetros Comuns**:
-  - `?search=<termo>` — Filtra resultados nos campos configurados em `search_fields` de cada ViewSet.
+  - `?search=<termo>` — Filtra resultados nos campos configurados em `search_fields` de cada ViewSet (campos de e-mail usam `user__email`).
   - `?page=<n>&page_size=<m>` — Paginação opt-in em qualquer endpoint de listagem (`OptionalPageNumberPagination`), mantendo retrocompatibilidade quando omitido.
-  - `?year=<YYYY>` — Filtro por ano letivo em notas e análises de eficiência.
-- **Isolamento Estrito Docente**: Professores (`PROFESSOR`) visualizam e editam apenas turmas, disciplinas, alunos, notas e presenças vinculados às suas aulas (`api/school/scope.py`).
+  - `?compact=true` — Em `GET /students/`, usa `StudentListSerializer` sem `prefetch_related` pesado de notas/presenças/ocorrências.
+  - **Filtros server-side**: `?group=` (`students`, `grades`, `presences`), `?student=` (`grades`, `presences`, `warnings`, `suspensions`, `absence-justifications`, `declarations`), `?subject=` / `?bimester=` / `?year=` (`grades`), `?date=` (`presences`).
+- **Isolamento Estrito Docente**: Professores (`PROFESSOR`) visualizam e editam apenas turmas, disciplinas, alunos, responsáveis, notas, presenças, relatórios (`students-needing-attention`, `efficiency-analysis`) e inscrições/participantes de eventos vinculados às suas aulas (`api/school/scope.py`).
 
 ---
 
