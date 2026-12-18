@@ -17,7 +17,7 @@ ensure_db
 ensure_api_deps
 ensure_app_deps
 
-echo "--- Aplicando migrações pendentes ---"
+echo "--- Applying pending migrations ---"
 (cd "$ROOT_DIR/api" && uv run python manage.py makemigrations && uv run python manage.py migrate)
 ensure_dev_root
 
@@ -27,7 +27,7 @@ APP_PID=""
 cleanup() {
     trap - INT TERM EXIT
     echo ""
-    echo "--- Encerrando servidores de desenvolvimento (o banco PostgreSQL continua rodando) ---"
+    echo "--- Stopping development servers (PostgreSQL remains running) ---"
     if [ -n "$API_PID" ]; then
         pkill -P "$API_PID" 2>/dev/null || true
         kill "$API_PID" 2>/dev/null || true
@@ -45,12 +45,12 @@ DEV_ROOT_EMAIL="$(get_env_value "$ROOT_DIR/api/.env" "DEV_ROOT_EMAIL" "root@cole
 DEV_ROOT_PASSWORD="$(get_env_value "$ROOT_DIR/api/.env" "DEV_ROOT_PASSWORD" "root123")"
 
 echo ""
-echo "=== Iniciando School Secretary ==="
+echo "=== Starting School Secretary ==="
 echo "  Frontend : http://localhost:${APP_PORT}"
 echo "  Backend  : http://localhost:8000"
 echo "  Admin    : http://localhost:8000/admin/"
-echo "  Root dev : ${DEV_ROOT_EMAIL} / ${DEV_ROOT_PASSWORD}"
-echo "  (Pressione Ctrl+C para encerrar API e Frontend; use './controller.sh db stop' para parar o banco)"
+echo "  Dev Root : ${DEV_ROOT_EMAIL} / ${DEV_ROOT_PASSWORD}"
+echo "  (Press Ctrl+C to stop API and Frontend; run './controller.sh db stop' to stop the database)"
 echo ""
 
 (cd "$ROOT_DIR/api" && uv run python manage.py runserver 8000 2>&1 | sed -u 's/^/[api] /') &

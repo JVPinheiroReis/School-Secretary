@@ -8,7 +8,7 @@ source "$SCRIPT_DIR/_common.sh"
 
 APP_PORT="$(get_app_port)"
 
-echo "--- Encerrando servidores de desenvolvimento ---"
+echo "--- Stopping development servers ---"
 stop_port "api" 8000
 stop_port "app" "$APP_PORT"
 
@@ -19,5 +19,5 @@ fi
 if [ "${1:-}" = "--all" ] || [ "${1:-}" = "--db" ]; then
     bash "$SCRIPT_DIR/db.sh" stop
 else
-    echo "(Banco de dados mantido em execução. Use './controller.sh stop --all' ou './controller.sh db stop' para pará-lo.)"
+    echo "(Database kept running. Run './controller.sh stop --all' or './controller.sh db stop' to stop it.)"
 fi

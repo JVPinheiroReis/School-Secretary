@@ -12,7 +12,7 @@ check_port_free "api" 8000
 ensure_db
 ensure_api_deps
 
-echo "--- Aplicando migrações e iniciando Backend (:8000) ---"
+echo "--- Applying migrations and starting Backend (:8000) ---"
 cd "$ROOT_DIR/api"
 uv run python manage.py makemigrations
 uv run python manage.py migrate

@@ -11,6 +11,6 @@ if [ "${1:-}" = "--force" ] || [ "${1:-}" = "-f" ]; then
     FORCE="true"
 fi
 
-echo "--- Gerando arquivos .env ---"
+echo "--- Generating .env files ---"
 ensure_envs "$FORCE"
-echo "Concluído. (Use '--force' para sobrescrever arquivos existentes.)"
+echo "Done. (Use '--force' to overwrite existing files.)"

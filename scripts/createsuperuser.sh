@@ -14,4 +14,4 @@ ensure_api_deps
 cd "$ROOT_DIR/api"
 uv run python manage.py createsuperuser
 
-echo "Usuário criado com sucesso."
+echo "Superuser created successfully."

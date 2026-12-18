@@ -35,9 +35,9 @@ cleanup() {
     fi
     if [ "$exit_code" -ne 0 ]; then
         echo ""
-        echo "--- Logs da API E2E ($API_LOG) ---"
+        echo "--- E2E API Logs ($API_LOG) ---"
         tail -n 60 "$API_LOG" 2>/dev/null || true
-        echo "--- Logs do App E2E ($APP_LOG) ---"
+        echo "--- E2E App Logs ($APP_LOG) ---"
         tail -n 60 "$APP_LOG" 2>/dev/null || true
     fi
     rm -f "$E2E_DB_PATH" "${E2E_DB_PATH}-journal" "${E2E_DB_PATH}-wal" "${E2E_DB_PATH}-shm" "$API_LOG" "$APP_LOG"
@@ -55,7 +55,7 @@ wait_for_url() {
 
     while [ "$attempt" -lt "$max_attempts" ]; do
         if ! kill -0 "$pid" 2>/dev/null; then
-            echo "Erro: $name encerrou inesperadamente antes de responder em $url." >&2
+            echo "Error: $name exited unexpectedly before responding at $url." >&2
             return 1
         fi
         if (
@@ -74,11 +74,11 @@ except Exception:
         attempt=$((attempt + 1))
     done
 
-    echo "Erro: tempo esgotado aguardando $name em $url." >&2
+    echo "Error: timed out waiting for $name at $url." >&2
     return 1
 }
 
-echo "--- Preparando banco SQLite temporário para E2E ($E2E_DB_PATH) ---"
+echo "--- Preparing temporary SQLite database for E2E ($E2E_DB_PATH) ---"
 (
     cd "$ROOT_DIR/api"
     E2E_DB_PATH="$E2E_DB_PATH" DJANGO_SETTINGS_MODULE=School-Secretary.e2e_settings \
@@ -87,7 +87,7 @@ echo "--- Preparando banco SQLite temporário para E2E ($E2E_DB_PATH) ---"
         uv run python manage.py seed_dev_data >/dev/null
 )
 
-echo "--- Iniciando API E2E em http://127.0.0.1:${E2E_API_PORT} ---"
+echo "--- Starting E2E API at http://127.0.0.1:${E2E_API_PORT} ---"
 (
     cd "$ROOT_DIR/api"
     E2E_DB_PATH="$E2E_DB_PATH" DJANGO_SETTINGS_MODULE=School-Secretary.e2e_settings \
@@ -95,7 +95,7 @@ echo "--- Iniciando API E2E em http://127.0.0.1:${E2E_API_PORT} ---"
 ) >"$API_LOG" 2>&1 &
 API_PID=$!
 
-echo "--- Iniciando App E2E em http://127.0.0.1:${E2E_APP_PORT} ---"
+echo "--- Starting E2E App at http://127.0.0.1:${E2E_APP_PORT} ---"
 (
     cd "$ROOT_DIR/app"
     PORT="$E2E_APP_PORT" \
@@ -107,10 +107,10 @@ echo "--- Iniciando App E2E em http://127.0.0.1:${E2E_APP_PORT} ---"
 ) >"$APP_LOG" 2>&1 &
 APP_PID=$!
 
-wait_for_url "API E2E" "http://127.0.0.1:${E2E_API_PORT}/admin/login/" "$API_PID"
-wait_for_url "App E2E" "http://127.0.0.1:${E2E_APP_PORT}/healthcheck" "$APP_PID"
+wait_for_url "E2E API" "http://127.0.0.1:${E2E_API_PORT}/admin/login/" "$API_PID"
+wait_for_url "E2E App" "http://127.0.0.1:${E2E_APP_PORT}/healthcheck" "$APP_PID"
 
-echo "--- Executando testes E2E com Playwright ---"
+echo "--- Running Playwright E2E tests ---"
 (
     cd "$ROOT_DIR/app"
     PLAYWRIGHT_BASE_URL="http://127.0.0.1:${E2E_APP_PORT}" \
@@ -118,4 +118,4 @@ echo "--- Executando testes E2E com Playwright ---"
         pnpm run test:e2e -- "$@"
 )
 
-echo "--- Testes E2E finalizados com sucesso! ---"
+echo "--- E2E tests finished successfully! ---"

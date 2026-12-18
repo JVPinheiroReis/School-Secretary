@@ -17,7 +17,7 @@ ensure_envs() {
         local dst="$ROOT_DIR/$dir/.env"
         if [ "$force" = "true" ] || [ ! -f "$dst" ]; then
             cp "$src" "$dst"
-            echo "  [env] Gerado $dir/.env"
+            echo "  [env] Generated $dir/.env"
             created=$((created + 1))
         fi
     done
@@ -35,7 +35,7 @@ resolve_docker() {
     fi
 
     if ! command -v docker >/dev/null 2>&1; then
-        echo "Erro: Docker não está instalado ou não está no PATH." >&2
+        echo "Error: Docker is not installed or not in PATH." >&2
         exit 1
     fi
 
@@ -46,7 +46,7 @@ resolve_docker() {
     fi
 
     if echo "$docker_err" | grep -qi "permission denied" && [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1; then
-        echo "--- Permissão de administrador necessária para acessar o Docker ---"
+        echo "--- Administrator permission required to access Docker ---"
         sudo -v
         DOCKER_CMD=(sudo docker)
         return 0
@@ -98,8 +98,8 @@ check_port_free() {
     local name="$1"
     local port="$2"
     if is_port_open "$port"; then
-        echo "Erro: a porta $port ($name) já está em uso." >&2
-        echo "Execute './controller.sh stop' para encerrar instâncias anteriores." >&2
+        echo "Error: port $port ($name) is already in use." >&2
+        echo "Run './controller.sh stop' to stop previous instances." >&2
         exit 1
     fi
 }
@@ -111,18 +111,18 @@ stop_port() {
     pids=$(get_port_pids "$port")
 
     if [ -z "$pids" ]; then
-        echo "  [$name] Nenhum processo escutando na porta $port."
+        echo "  [$name] No process listening on port $port."
         return 0
     fi
 
-    echo "  [$name] Encerrando processo(s) na porta $port (PID: $(echo "$pids" | tr '\n' ' '))..."
+    echo "  [$name] Stopping process(es) on port $port (PID: $(echo "$pids" | tr '\n' ' '))..."
     # shellcheck disable=SC2086
     kill $pids 2>/dev/null || true
 
     for _ in 1 2 3 4 5 6; do
         sleep 0.5
         if ! is_port_open "$port"; then
-            echo "  [$name] Encerrado."
+            echo "  [$name] Stopped."
             return 0
         fi
     done
@@ -131,7 +131,7 @@ stop_port() {
     if [ -n "$pids" ]; then
         # shellcheck disable=SC2086
         kill -9 $pids 2>/dev/null || true
-        echo "  [$name] Encerrado (SIGKILL)."
+        echo "  [$name] Stopped (SIGKILL)."
     fi
 }
 
@@ -148,31 +148,31 @@ ensure_db() {
     port=$(get_db_port)
 
     if is_db_port_open; then
-        echo "--- Banco de dados já está rodando em localhost:$port (pulando Docker) ---"
+        echo "--- Database is already running on localhost:$port (skipping Docker) ---"
         return 0
     fi
 
     resolve_docker
     if is_db_running; then
-        echo "--- Banco de dados PostgreSQL já está rodando (pulando inicialização) ---"
+        echo "--- PostgreSQL database is already running (skipping startup) ---"
         return 0
     fi
 
-    echo "--- Iniciando banco de dados PostgreSQL ---"
+    echo "--- Starting PostgreSQL database ---"
     (cd "$ROOT_DIR" && run_docker compose up -d --wait)
-    echo "--- Banco de dados pronto na porta $port ---"
+    echo "--- Database ready on port $port ---"
 }
 
 ensure_api_deps() {
     if [ ! -d "$ROOT_DIR/api/.venv" ]; then
-        echo "--- Sincronizando dependências do Backend (uv) ---"
+        echo "--- Syncing Backend dependencies (uv) ---"
         (cd "$ROOT_DIR/api" && uv sync --locked)
     fi
 }
 
 ensure_app_deps() {
     if [ ! -d "$ROOT_DIR/app/node_modules" ]; then
-        echo "--- Instalando dependências do Frontend (pnpm) ---"
+        echo "--- Installing Frontend dependencies (pnpm) ---"
         (cd "$ROOT_DIR/app" && pnpm install --frozen-lockfile)
     fi
 }
@@ -189,6 +189,6 @@ get_env_value() {
 }
 
 ensure_dev_root() {
-    echo "--- Garantindo usuário root padrão de desenvolvimento ---"
+    echo "--- Ensuring default development root user ---"
     (cd "$ROOT_DIR/api" && uv run python manage.py ensure_dev_root)
 }

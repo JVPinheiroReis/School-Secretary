@@ -11,15 +11,15 @@ ensure_envs false
 ensure_db
 ensure_api_deps
 
-echo "--- Aplicando migrações e populando banco local com dados escolares ---"
+echo "--- Applying migrations and seeding local database with school data ---"
 cd "$ROOT_DIR/api"
 uv run python manage.py migrate
 uv run python manage.py seed_dev_data "$@"
 
 echo ""
-echo "Contas de demonstração disponíveis (senha: dev123):"
-echo "  Secretaria  : secretaria@colegioexemplo.edu.br"
-echo "  Professor   : professor@colegioexemplo.edu.br"
-echo "  Estudante   : aluno@colegioexemplo.edu.br"
-echo "  Responsável : responsavel@colegioexemplo.edu.br"
-echo "  Root        : root@colegioexemplo.edu.br (senha: root123)"
+echo "Available demo accounts (password: dev123):"
+echo "  Staff    : secretaria@colegioexemplo.edu.br"
+echo "  Professor: professor@colegioexemplo.edu.br"
+echo "  Student  : aluno@colegioexemplo.edu.br"
+echo "  Guardian : responsavel@colegioexemplo.edu.br"
+echo "  Root     : root@colegioexemplo.edu.br (password: root123)"

@@ -8,9 +8,10 @@ source "$SCRIPT_DIR/_common.sh"
 
 load_mise
 ensure_envs false
-check_port_free "app" "$(get_app_port)"
+APP_PORT="$(get_app_port)"
+check_port_free "app" "$APP_PORT"
 ensure_app_deps
 
-echo "--- Iniciando Frontend (:3000) ---"
+echo "--- Starting Frontend (:${APP_PORT}) ---"
 cd "$ROOT_DIR/app"
 exec pnpm run dev

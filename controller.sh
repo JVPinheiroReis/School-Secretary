@@ -9,31 +9,31 @@ print_help() {
     cat << 'EOF'
 School Secretary CLI (./controller.sh)
 
-Uso: ./controller.sh <comando> [opções]
+Usage: ./controller.sh <command> [options]
 
-Comandos principais:
-  setup                Configuração inicial completa (mise, .env, deps, banco e migrações)
-  start | dev          Garante o banco de pé, aplica migrações e inicia API (:8000) + App (:3000)
-  stop [--all]         Encerra API e App (use '--all' para parar também o PostgreSQL)
-  restart              Reinicia API e App (mantendo o PostgreSQL ligado)
-  api                  Garante o banco de pé e inicia apenas o Backend (:8000)
-  app                  Inicia apenas o Frontend (:3000)
-  test [--coverage] [--e2e]  Executa testes de frontend e backend (SQLite em memória, sem Docker)
-  e2e [args...]        Executa a suíte E2E Playwright subindo API e App em SQLite temporário
+Main commands:
+  setup                      Initial full setup (mise, .env, deps, database, and migrations)
+  start | dev                Ensure database is up, apply migrations, and start API (:8000) + App (:3000)
+  stop [--all]               Stop API and App (use '--all' to also stop PostgreSQL)
+  restart                    Restart API and App (keeping PostgreSQL running)
+  api                        Ensure database is up and start only the Backend (:8000)
+  app                        Start only the Frontend (:3000)
+  test [--coverage] [--e2e]  Run frontend and backend tests (in-memory SQLite, no Docker)
+  e2e [args...]              Run Playwright E2E suite starting API and App on temporary SQLite
 
-Banco de dados (PostgreSQL via Docker):
-  db start             Inicia o PostgreSQL (ignora se já estiver rodando)
-  db stop              Para o container do PostgreSQL
-  db restart           Reinicia o container do PostgreSQL
-  db status            Mostra o estado atual do container
-  db logs              Acompanha os logs do PostgreSQL em tempo real
-  db reset             Recria o banco do zero (remove o volume de dados)
+Database (PostgreSQL via Docker):
+  db start                   Start PostgreSQL (skip if already running)
+  db stop                    Stop the PostgreSQL container
+  db restart                 Restart the PostgreSQL container
+  db status                  Show current container status
+  db logs                    Follow PostgreSQL logs in real time
+  db reset                   Recreate database from scratch (removes data volume)
 
-Utilitários:
-  seed                 Popula o banco local com turmas, aulas, eventos e contas demo (idempotente)
-  createsuperuser      Cria um superusuário Django (garante o banco de pé antes)
-  genenvs [--force]    Gera arquivos .env a partir dos .env.example
-  help                 Exibe esta ajuda
+Utilities:
+  seed                       Seed local database with classes, lessons, events, and demo accounts (idempotent)
+  createsuperuser            Create a Django superuser (ensures database is up first)
+  genenvs [--force]          Generate .env files from .env.example templates
+  help                       Show this help message
 EOF
 }
 
@@ -42,7 +42,7 @@ if [ $# -eq 0 ]; then
     exit 0
 fi
 
-# Filtra flag legada --no-confirm para compatibilidade
+# Filter legacy --no-confirm flag for compatibility
 ARGS=()
 for arg in "$@"; do
     if [ "$arg" != "--no-confirm" ]; then
@@ -71,7 +71,7 @@ esac
 SCRIPT_PATH="$SCRIPT_DIR/$COMMAND.sh"
 
 if [ ! -f "$SCRIPT_PATH" ]; then
-    echo "Comando desconhecido: '$COMMAND'"
+    echo "Unknown command: '$COMMAND'"
     echo ""
     print_help
     exit 1
