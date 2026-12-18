@@ -54,6 +54,7 @@ from .serializers import (
     GuardianSerializer,
     IssuedDeclarationSerializer,
     PresenceSerializer,
+    StudentListSerializer,
     StudentSerializer,
     SuspensionSerializer,
     TuitionSerializer,
@@ -94,7 +95,7 @@ class StudentViewSet(viewsets.ModelViewSet):
         "full_name",
         "registration_number",
         "phone_number",
-        "email",
+        "user__email",
         "cpf",
         "birthday",
         "address",
@@ -122,9 +123,29 @@ class StudentViewSet(viewsets.ModelViewSet):
             self.permission_classes = [IsStaff]
         return super().get_permissions()
 
+    def _is_compact_list(self):
+        return (
+            self.action == "list"
+            and str(self.request.query_params.get("compact", "")).lower()
+            in ("1", "true", "yes")
+        )
+
+    def get_serializer_class(self):
+        if self._is_compact_list():
+            return StudentListSerializer
+        return super().get_serializer_class()
+
     def get_queryset(self):
-        queryset = super().get_queryset()
+        if self._is_compact_list():
+            queryset = Student.objects.select_related(
+                "group", "group__itinerary", "user"
+            ).order_by("full_name")
+        else:
+            queryset = super().get_queryset()
         user = self.request.user
+        group_id = self.request.query_params.get("group")
+        if group_id and str(group_id).isdigit():
+            queryset = queryset.filter(group_id=int(group_id))
         if user.is_staff or user.is_superuser:
             return queryset
         if getattr(user, "role", None) == "PROFESSOR":
@@ -256,7 +277,10 @@ class StudentViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="students-needing-attention")
     def students_needing_attention(self, request):
         """Identify students needing notifications"""
-        notifications = identify_students_needing_notification()
+        group_ids = None
+        if is_strict_professor(request.user):
+            group_ids, _ = get_professor_scope(request.user)
+        notifications = identify_students_needing_notification(group_ids=group_ids)
         return Response(notifications)
 
     @action(detail=False, methods=["get"], url_path="efficiency-analysis")
@@ -271,7 +295,10 @@ class StudentViewSet(viewsets.ModelViewSet):
                     {"error": "Invalid year parameter"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-        analysis = generate_efficiency_analysis(None, year)
+        group_ids = None
+        if is_strict_professor(request.user):
+            group_ids, _ = get_professor_scope(request.user)
+        analysis = generate_efficiency_analysis(None, year, group_ids=group_ids)
         return Response(analysis)
 
     @action(detail=False, methods=["post"], url_path="import-csv")
@@ -477,6 +504,18 @@ class GradeViewSet(viewsets.ModelViewSet):
         year = self.request.query_params.get("year")
         if year and year.isdigit():
             qs = qs.filter(year=int(year))
+        student_id = self.request.query_params.get("student")
+        if student_id and student_id.isdigit():
+            qs = qs.filter(student_id=int(student_id))
+        group_id = self.request.query_params.get("group")
+        if group_id and group_id.isdigit():
+            qs = qs.filter(student__group_id=int(group_id))
+        subject_id = self.request.query_params.get("subject")
+        if subject_id and subject_id.isdigit():
+            qs = qs.filter(subject_id=int(subject_id))
+        bimester = self.request.query_params.get("bimester")
+        if bimester:
+            qs = qs.filter(bimester=bimester)
         return qs
 
     def perform_create(self, serializer):
@@ -512,7 +551,7 @@ class GuardianViewSet(viewsets.ModelViewSet):
         "student__registration_number",
         "phone_number",
         "cpf",
-        "email",
+        "user__email",
         "birthday",
         "address",
         "created_at",
@@ -528,8 +567,11 @@ class GuardianViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         user = self.request.user
-        if user.is_staff or user.is_superuser or getattr(user, "role", None) == "PROFESSOR":
+        if user.is_staff or user.is_superuser:
             return queryset
+        if is_strict_professor(user):
+            group_ids, _ = get_professor_scope(user)
+            return queryset.filter(student__group_id__in=group_ids)
         if getattr(user, "role", None) == "GUARDIAN":
             return queryset.filter(user=user)
         if getattr(user, "role", None) == "STUDENT":
@@ -603,9 +645,19 @@ class PresenceViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def get_queryset(self):
-        return _filter_student_related_queryset(
+        qs = _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
         )
+        student_id = self.request.query_params.get("student")
+        if student_id and student_id.isdigit():
+            qs = qs.filter(student_id=int(student_id))
+        group_id = self.request.query_params.get("group")
+        if group_id and group_id.isdigit():
+            qs = qs.filter(student__group_id=int(group_id))
+        date_param = self.request.query_params.get("date")
+        if date_param:
+            qs = qs.filter(date=date_param)
+        return qs
 
     def perform_create(self, serializer):
         student = serializer.validated_data.get("student")
@@ -680,9 +732,13 @@ class WarningViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def get_queryset(self):
-        return _filter_student_related_queryset(
+        qs = _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
         )
+        student_id = self.request.query_params.get("student")
+        if student_id and student_id.isdigit():
+            qs = qs.filter(student_id=int(student_id))
+        return qs
 
     def perform_create(self, serializer):
         if serializer.validated_data.get("issued_by") is None:
@@ -715,9 +771,13 @@ class SuspensionViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def get_queryset(self):
-        return _filter_student_related_queryset(
+        qs = _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
         )
+        student_id = self.request.query_params.get("student")
+        if student_id and student_id.isdigit():
+            qs = qs.filter(student_id=int(student_id))
+        return qs
 
     def perform_create(self, serializer):
         if serializer.validated_data.get("issued_by") is None:
@@ -901,7 +961,11 @@ class TuitionViewSet(viewsets.ModelViewSet):
             return Response(self.get_serializer(tuition).data)
 
         method = str(request.data.get("payment_method", "PIX")).upper()
-        if method not in ("PIX", "BOLETO", "CARD", "CASH"):
+        is_admin = request.user.is_staff or request.user.is_superuser
+        allowed_methods = ("PIX", "BOLETO", "CARD", "CASH") if is_admin else ("PIX", "BOLETO")
+        if method not in allowed_methods:
+            if not is_admin and method == "CASH":
+                raise PermissionDenied("Only staff can register cash payments.")
             method = "PIX"
         tx_code = str(request.data.get("transaction_code", "")).strip()
         if not tx_code:
@@ -1005,7 +1069,13 @@ class EnrollmentDocumentViewSet(viewsets.ModelViewSet):
         "enrollment", "enrollment__student"
     ).all()
     serializer_class = EnrollmentDocumentSerializer
-    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.action in ["list", "retrieve", "create"]:
+            self.permission_classes = [IsAuthenticated]
+        else:
+            self.permission_classes = [IsStaff]
+        return super().get_permissions()
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -1049,9 +1119,13 @@ class AbsenceJustificationViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def get_queryset(self):
-        return _filter_student_related_queryset(
+        qs = _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
         )
+        student_id = self.request.query_params.get("student")
+        if student_id and student_id.isdigit():
+            qs = qs.filter(student_id=int(student_id))
+        return qs
 
     def perform_create(self, serializer):
         user = self.request.user
@@ -1070,6 +1144,17 @@ class AbsenceJustificationViewSet(viewsets.ModelViewSet):
                 return
         raise PermissionDenied("You can only submit justifications for your own student.")
 
+    def perform_update(self, serializer):
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            serializer.save()
+            return
+        if serializer.instance.status != "PENDING":
+            raise PermissionDenied(
+                "Only pending absence justifications can be edited."
+            )
+        serializer.save(student=serializer.instance.student)
+
     @action(detail=True, methods=["post"], url_path="approve")
     def approve(self, request, pk=None):
         justification = self.get_object()
@@ -1078,12 +1163,20 @@ class AbsenceJustificationViewSet(viewsets.ModelViewSet):
         justification.review_notes = str(request.data.get("review_notes", "")).strip()
         justification.save(update_fields=["status", "reviewed_by", "review_notes"])
 
-        # Excuse the absence for that student & date
-        Presence.objects.update_or_create(
+        # Excuse the absence for that student & date safely without risking MultipleObjectsReturned
+        existing_presence = Presence.objects.filter(
             student=justification.student,
             date=justification.date,
-            defaults={"presence": True},
-        )
+        ).first()
+        if existing_presence:
+            existing_presence.presence = True
+            existing_presence.save(update_fields=["presence"])
+        else:
+            Presence.objects.create(
+                student=justification.student,
+                date=justification.date,
+                presence=True,
+            )
         return Response(self.get_serializer(justification).data)
 
     @action(detail=True, methods=["post"], url_path="reject")
@@ -1116,9 +1209,13 @@ class IssuedDeclarationViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         if self.action == "verify":
             return super().get_queryset()
-        return _filter_student_related_queryset(
+        qs = _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
         )
+        student_id = self.request.query_params.get("student")
+        if student_id and student_id.isdigit():
+            qs = qs.filter(student_id=int(student_id))
+        return qs
 
     def perform_create(self, serializer):
         user = self.request.user

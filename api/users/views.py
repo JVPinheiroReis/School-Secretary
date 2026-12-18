@@ -10,6 +10,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -59,6 +60,19 @@ class UserViewSet(viewsets.ModelViewSet):
         if role:
             qs = qs.filter(role=role)
         return qs
+
+    def perform_update(self, serializer):
+        instance = serializer.instance
+        if instance.is_superuser and not self.request.user.is_superuser:
+            raise PermissionDenied("Only superusers can modify a superuser account.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.pk == self.request.user.pk:
+            raise PermissionDenied("You cannot delete your own account.")
+        if instance.is_superuser and not self.request.user.is_superuser:
+            raise PermissionDenied("Only superusers can delete a superuser account.")
+        instance.delete()
 
     @action(detail=False, methods=["get"], url_path="me")
     def me(self, request):
@@ -175,6 +189,11 @@ class UserViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["post"], url_path="2fa/setup")
     def two_factor_setup(self, request):
+        if request.user.two_factor_enabled:
+            return Response(
+                {"error": "Disable existing two-factor authentication before reconfiguring."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         secret = generate_totp_secret()
         request.user.two_factor_secret = secret
         request.user.save(update_fields=["two_factor_secret"])

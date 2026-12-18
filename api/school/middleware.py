@@ -11,6 +11,8 @@ class LogUserExceptionMiddleware(MiddlewareMixin):
         set_current_actor(getattr(request, "user", None))
 
     def process_response(self, request, response):
+        from users.audit import set_current_actor
+
         # Detect login at the token endpoint without exposing JWT tokens in logs
         if request.path.endswith("/users/token/") and response.status_code == 200:
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -42,10 +44,14 @@ class LogUserExceptionMiddleware(MiddlewareMixin):
                 logging.info(
                     f"[{timestamp}] DELETE detected by '{username}' at endpoint '{request.path}'"
                 )
+        set_current_actor(None)
         return response
 
     def process_exception(self, request, exception):
+        from users.audit import set_current_actor
+
         user = getattr(request, "user", None)
         username = user.name if user and user.is_authenticated else "Anonymous"
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         logging.error(f"[{timestamp}] Exception for user '{username}': {exception}")
+        set_current_actor(None)

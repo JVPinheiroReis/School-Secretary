@@ -93,3 +93,37 @@ class DateUtilsTest(SimpleTestCase):
     def test_get_current_year_and_today(self):
         today = get_today()
         self.assertEqual(get_current_year(), today.year)
+
+
+class QrAndPdfUtilsTest(SimpleTestCase):
+    def test_qr_svg_supports_payloads_larger_than_134_bytes(self):
+        from utils.qrcode_svg import build_qr_matrix, generate_qr_svg_data_uri
+
+        long_payload = (
+            "otpauth://totp/School%20Secretary:very.long.institutional.administrator"
+            ".account.name@colegioexemplo.edu.br?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+            "&issuer=School%20Secretary"
+        )
+        self.assertGreater(len(long_payload.encode("utf-8")), 134)
+        matrix = build_qr_matrix(long_payload)
+        self.assertIn(len(matrix), (45, 49, 53))
+        uri = generate_qr_svg_data_uri(long_payload)
+        self.assertTrue(uri.startswith("data:image/svg+xml;base64,"))
+
+        with self.assertRaises(ValueError):
+            build_qr_matrix("x" * 231)
+
+    def test_pdfgen_quotes_and_sanitizes_content_disposition_filename(self):
+        from utils.pdfgen import pdfgen
+
+        response = pdfgen(
+            "grades.html",
+            {"student": {"full_name": "Maria Silva"}, "data": {}},
+            'Grades_Maria "Silva"/2026\r\n.pdf',
+        )
+        self.assertEqual(response.status_code, 200)
+        disposition = response["Content-Disposition"]
+        self.assertTrue(disposition.startswith('inline; filename="'))
+        self.assertTrue(disposition.endswith('"'))
+        self.assertNotIn("\r", disposition)
+        self.assertNotIn("\n", disposition)

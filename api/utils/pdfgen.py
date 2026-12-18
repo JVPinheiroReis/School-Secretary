@@ -25,6 +25,14 @@ def pdfgen(template, context, filename):
         return HttpResponse("Error generating PDF", status=500)
 
     pdf_buffer.seek(0)
+    safe_filename = (
+        str(filename)
+        .replace("\r", "")
+        .replace("\n", "")
+        .replace('"', "")
+        .replace("/", "_")
+        .replace("\\", "_")
+    )
     response = HttpResponse(pdf_buffer, content_type="application/pdf")
-    response["Content-Disposition"] = f"inline; filename={filename}"
+    response["Content-Disposition"] = f'inline; filename="{safe_filename}"'
     return response

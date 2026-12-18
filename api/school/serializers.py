@@ -125,6 +125,8 @@ class AgendaItemSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
     def get_submissions_count(self, obj):
+        if hasattr(obj, "submissions_count_annotated"):
+            return obj.submissions_count_annotated
         return obj.submissions.count()
 
 

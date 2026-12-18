@@ -1,4 +1,5 @@
 from rest_framework import filters, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from users.permissions import IsStaff
 
@@ -54,6 +55,12 @@ class ResourceLoanViewSet(viewsets.ModelViewSet):
         return queryset.none()
 
     def perform_create(self, serializer):
+        resource = serializer.validated_data.get("resource")
+        actual_return_date = serializer.validated_data.get("actual_return_date")
+        if resource and not actual_return_date and resource.status != "AVAILABLE":
+            raise ValidationError(
+                {"resource": "Resource is not available for loan."}
+            )
         loan = serializer.save()
         if loan.resource and not loan.actual_return_date:
             loan.resource.status = "IN_USE"
@@ -62,5 +69,20 @@ class ResourceLoanViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         loan = serializer.save()
         if loan.resource:
-            loan.resource.status = "AVAILABLE" if loan.actual_return_date else "IN_USE"
+            has_active = ResourceLoan.objects.filter(
+                resource=loan.resource, actual_return_date__isnull=True
+            ).exists()
+            loan.resource.status = "IN_USE" if has_active else "AVAILABLE"
             loan.resource.save(update_fields=["status"])
+
+    def perform_destroy(self, instance):
+        resource = instance.resource
+        was_active = instance.actual_return_date is None
+        instance.delete()
+        if was_active and resource:
+            has_other_active = ResourceLoan.objects.filter(
+                resource=resource, actual_return_date__isnull=True
+            ).exists()
+            if not has_other_active:
+                resource.status = "AVAILABLE"
+                resource.save(update_fields=["status"])
