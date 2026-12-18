@@ -109,7 +109,6 @@ const PALETTE_ITEMS: PaletteEntry[] = [
         href: NAVIGATION.LESSONS,
         icon: Clock,
         group: 'Acadêmico',
-        blockedRoles: [UserRole.STAFF],
     },
     {
         title: 'Histórico Acadêmico',

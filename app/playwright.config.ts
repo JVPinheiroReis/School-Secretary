@@ -9,12 +9,16 @@ export default defineConfig({
         timeout: 10_000,
     },
     fullyParallel: false,
+    workers: 1,
     retries: process.env.CI ? 2 : 0,
-    reporter: 'list',
+    reporter: process.env.CI
+        ? [['list'], ['html', { open: 'never' }]]
+        : 'list',
     use: {
         baseURL,
         trace: 'on-first-retry',
         screenshot: 'only-on-failure',
+        video: 'retain-on-failure',
     },
     projects: [
         {

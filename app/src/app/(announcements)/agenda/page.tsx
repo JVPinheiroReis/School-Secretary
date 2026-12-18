@@ -319,7 +319,13 @@ export default function AgendaPage() {
                 headers: { 'Content-Type': 'multipart/form-data' },
             })
             toast.success('Trabalho entregue com sucesso.')
-            void openSubmissionsModal(submissionTarget)
+            setSubLink('')
+            setSubNotes('')
+            setSubFile(null)
+            const res = await api.get<AssignmentSubmissionProps[]>(
+                `${ROUTES.SUBMISSIONS}?agenda_item=${submissionTarget.id}`,
+            )
+            setSubmissions(Array.isArray(res.data) ? res.data : [])
             void refetch()
         } catch {
             toast.error('Não foi possível enviar sua entrega.')
