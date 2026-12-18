@@ -6,10 +6,13 @@ from school.models import (
 from school.serializers import GroupCompactSerializer, SubjectCompactSerializer
 
 from .models import (
+    AbsenceJustification,
     Contract,
     Enrollment,
+    EnrollmentDocument,
     Grade,
     Guardian,
+    IssuedDeclaration,
     Presence,
     Student,
     Suspension,
@@ -21,7 +24,7 @@ from .models import (
 class StudentCompactSerializer(serializers.ModelSerializer):
     class Meta:
         model = Student
-        fields = ["id", "full_name", "cpf", "phone_number"]
+        fields = ["id", "full_name", "registration_number", "cpf", "phone_number"]
 
 
 class GuardianCompactSerializer(serializers.ModelSerializer):
@@ -103,13 +106,40 @@ class TuitionSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+class EnrollmentDocumentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EnrollmentDocument
+        fields = "__all__"
+
+
 class EnrollmentSerializer(serializers.ModelSerializer):
     student_details = StudentCompactSerializer(source="student", read_only=True)
     group_details = GroupCompactSerializer(source="group", read_only=True)
+    documents = EnrollmentDocumentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Enrollment
         fields = "__all__"
+
+
+class AbsenceJustificationSerializer(serializers.ModelSerializer):
+    student_details = StudentCompactSerializer(source="student", read_only=True)
+    reviewed_by_name = serializers.CharField(source="reviewed_by.name", read_only=True)
+
+    class Meta:
+        model = AbsenceJustification
+        fields = "__all__"
+        read_only_fields = ["status", "reviewed_by", "review_notes"]
+
+
+class IssuedDeclarationSerializer(serializers.ModelSerializer):
+    student_details = StudentCompactSerializer(source="student", read_only=True)
+    issued_by_name = serializers.CharField(source="issued_by.name", read_only=True)
+
+    class Meta:
+        model = IssuedDeclaration
+        fields = "__all__"
+        read_only_fields = ["verification_hash", "issued_by", "issued_at", "metadata"]
 
 
 class StudentSerializer(serializers.ModelSerializer):

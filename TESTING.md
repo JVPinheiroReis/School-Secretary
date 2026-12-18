@@ -61,7 +61,13 @@ pnpm run test:coverage
 pnpm run typecheck     # Verifica tipagem TypeScript (tsc --noEmit)
 pnpm run check         # Analisa formatação e lint com Biome
 pnpm run check:write   # Corrige problemas de formatação e lint automaticamente
+
+# Testes End-to-End (E2E) com Playwright (com app e API rodando localmente):
+pnpm exec playwright install chromium   # Apenas na primeira vez
+pnpm run test:e2e
 ```
+
+A suíte E2E em [`app/e2e/academic-journey.spec.ts`](./app/e2e/academic-journey.spec.ts) valida o manifesto PWA (`/manifest.webmanifest`) e a jornada completa `login → lançamento de nota no /diary → visualização pelo aluno no /academic-record → download de PDF autenticado → carteirinha estudantil digital com QR Code`.
 
 ---
 

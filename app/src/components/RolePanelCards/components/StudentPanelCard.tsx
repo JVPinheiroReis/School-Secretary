@@ -8,10 +8,10 @@ import { openPdfInline } from '@/utils/download-file'
 import { RolePanelCardLayout } from './RolePanelCardLayout'
 
 const studentActions: DashboardLink[] = [
-    { title: 'Meu Perfil', url: NAVIGATION.PROFILE },
+    { title: 'Histórico Acadêmico', url: NAVIGATION.ACADEMIC_RECORD },
     { title: 'Minhas Aulas', url: NAVIGATION.LESSONS },
+    { title: 'Baixar Boletim', url: ROUTES.MY_GRADES },
     { title: 'Baixar Frequência', url: ROUTES.MY_PRESENCE },
-    { title: 'Baixar Notas', url: ROUTES.MY_GRADES },
     { title: 'Recursos de Aprendizagem', url: NAVIGATION.RESOURCES },
     { title: 'Eventos', url: NAVIGATION.EVENTS },
 ]

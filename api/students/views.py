@@ -1,12 +1,28 @@
+import csv
+import hashlib
+import io
+import uuid
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from school.models import Group
+from school.scope import (
+    assert_professor_scope,
+    get_professor_scope,
+    is_strict_professor,
+)
 from users.permissions import IsProfessor, IsStaff
 from utils.pdfgen import pdfgen
+from utils.qrcode_svg import generate_qr_svg_data_uri
+from utils.spreadsheets import build_csv_response, build_xlsx_response
 from utils.reports import (
     generate_efficiency_analysis,
     generate_financial_report,
@@ -16,10 +32,13 @@ from utils.reports import (
 from utils.subject_utils import get_subject_names
 
 from .models import (
+    AbsenceJustification,
     Contract,
     Enrollment,
+    EnrollmentDocument,
     Grade,
     Guardian,
+    IssuedDeclaration,
     Presence,
     Student,
     Suspension,
@@ -27,10 +46,13 @@ from .models import (
     Warning,
 )
 from .serializers import (
+    AbsenceJustificationSerializer,
     ContractSerializer,
+    EnrollmentDocumentSerializer,
     EnrollmentSerializer,
     GradeSerializer,
     GuardianSerializer,
+    IssuedDeclarationSerializer,
     PresenceSerializer,
     StudentSerializer,
     SuspensionSerializer,
@@ -44,7 +66,8 @@ def _filter_student_related_queryset(queryset, user, allow_professor=True):
         return queryset
     role = getattr(user, "role", None)
     if allow_professor and role == "PROFESSOR":
-        return queryset
+        group_ids, _ = get_professor_scope(user)
+        return queryset.filter(student__group_id__in=group_ids)
     if role == "STUDENT":
         return queryset.filter(student__user=user)
     if role == "GUARDIAN":
@@ -90,6 +113,7 @@ class StudentViewSet(viewsets.ModelViewSet):
             "download_presence_pdf",
             "academic_report",
             "download_academic_report",
+            "student_card",
         ]:
             self.permission_classes = [IsAuthenticated]
         elif self.action in ["students_needing_attention", "efficiency_analysis"]:
@@ -101,8 +125,11 @@ class StudentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         user = self.request.user
-        if user.is_staff or user.is_superuser or getattr(user, "role", None) == "PROFESSOR":
+        if user.is_staff or user.is_superuser:
             return queryset
+        if getattr(user, "role", None) == "PROFESSOR":
+            group_ids, _ = get_professor_scope(user)
+            return queryset.filter(group_id__in=group_ids)
         if getattr(user, "role", None) == "STUDENT":
             return queryset.filter(user=user)
         if getattr(user, "role", None) == "GUARDIAN":
@@ -155,6 +182,49 @@ class StudentViewSet(viewsets.ModelViewSet):
             f"Presence_{student.full_name}.pdf",
         )
 
+    @action(detail=True, methods=["get"], url_path="student-card")
+    def student_card(self, request, pk=None):
+        """Return digital student ID card payload with scannable verification QR."""
+        student = self.get_object()
+        year = timezone.localdate().year
+        declaration = (
+            IssuedDeclaration.objects.filter(
+                student=student, declaration_type="ENROLLMENT"
+            )
+            .order_by("-issued_at")
+            .first()
+        )
+        if not declaration:
+            raw = f"card:{student.id}:{year}:{student.registration_number}"
+            vhash = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+            declaration, _ = IssuedDeclaration.objects.get_or_create(
+                verification_hash=vhash,
+                defaults={
+                    "student": student,
+                    "declaration_type": "ENROLLMENT",
+                    "issued_by": request.user,
+                    "metadata": {
+                        "year": year,
+                        "group": student.group.full_name if student.group else "Sem turma",
+                    },
+                },
+            )
+        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:3000").rstrip("/")
+        verify_url = f"{frontend_url}/verify/{declaration.verification_hash}"
+        return Response(
+            {
+                "student_id": student.id,
+                "full_name": student.full_name,
+                "registration_number": student.registration_number,
+                "group": student.group.full_name if student.group else None,
+                "academic_year": year,
+                "valid_until": f"31/12/{year}",
+                "verification_hash": declaration.verification_hash,
+                "verify_url": verify_url,
+                "qr_data_uri": generate_qr_svg_data_uri(verify_url),
+            }
+        )
+
     @action(detail=True, methods=["get"], url_path="academic-report")
     def academic_report(self, request, pk=None):
         """Generate comprehensive academic report for student"""
@@ -204,6 +274,172 @@ class StudentViewSet(viewsets.ModelViewSet):
         analysis = generate_efficiency_analysis(None, year)
         return Response(analysis)
 
+    @action(detail=False, methods=["post"], url_path="import-csv")
+    def import_csv(self, request):
+        """Bulk-import students from an uploaded CSV file."""
+        upload = request.FILES.get("file")
+        if not upload:
+            return Response(
+                {"error": "CSV file is required under field 'file'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            decoded = upload.read().decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return Response(
+                {"error": "File must be UTF-8 encoded CSV."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        reader = csv.DictReader(io.StringIO(decoded))
+        User = get_user_model()
+        created = 0
+        errors = []
+        for idx, row in enumerate(reader, start=2):
+            email = (row.get("email") or "").strip().lower()
+            full_name = (row.get("full_name") or row.get("name") or "").strip()
+            reg_num = (row.get("registration_number") or "").strip()
+            cpf = "".join(ch for ch in (row.get("cpf") or "") if ch.isdigit())
+            phone = (row.get("phone_number") or "(11) 90000-0000").strip()
+            birthday = (row.get("birthday") or "2010-01-01").strip()
+            address = "".join(ch for ch in (row.get("address") or "01310100") if ch.isdigit())
+            group_id = (row.get("group_id") or "").strip()
+            password = (row.get("password") or "dev123").strip()
+
+            if not email or not full_name or not reg_num or not cpf:
+                errors.append(
+                    {"row": idx, "error": "Missing required fields (email, full_name, registration_number, cpf)."}
+                )
+                continue
+            if User.objects.filter(email__iexact=email).exists():
+                errors.append({"row": idx, "error": f"Email {email} already exists."})
+                continue
+            if Student.objects.filter(registration_number=reg_num).exists():
+                errors.append({"row": idx, "error": f"Registration {reg_num} already exists."})
+                continue
+
+            group = Group.objects.filter(id=int(group_id)).first() if group_id.isdigit() else None
+            try:
+                user = User.objects.create_user(
+                    email=email,
+                    password=password,
+                    name=full_name,
+                    role=User.Role.STUDENT,
+                )
+                student = Student(
+                    user=user,
+                    full_name=full_name,
+                    registration_number=reg_num,
+                    phone_number=phone,
+                    cpf=cpf,
+                    birthday=birthday,
+                    address=address,
+                    group=group,
+                )
+                student.full_clean()
+                student.save()
+                created += 1
+            except Exception as exc:
+                User.objects.filter(email__iexact=email).delete()
+                errors.append({"row": idx, "error": str(exc)})
+
+        return Response(
+            {"created": created, "errors": errors},
+            status=status.HTTP_201_CREATED if created > 0 else status.HTTP_200_OK,
+        )
+
+    @action(detail=False, methods=["get"], url_path="export")
+    def export_data(self, request):
+        """Export students, grades, presences, or tuitions as CSV or Excel (.xlsx)."""
+        dataset = str(request.query_params.get("dataset", "students")).lower()
+        export_format = str(request.query_params.get("export_format", "csv")).lower()
+        year_param = request.query_params.get("year")
+        year = int(year_param) if year_param and year_param.isdigit() else None
+
+        if dataset == "grades":
+            qs = Grade.objects.select_related("student", "subject").order_by(
+                "student__full_name", "subject__full_name", "bimester"
+            )
+            if year:
+                qs = qs.filter(year=year)
+            headers = ["Matrícula", "Estudante", "Disciplina", "Ano", "Bimestre", "Nota"]
+            rows = [
+                [
+                    g.student.registration_number if g.student else "",
+                    g.student.full_name if g.student else "",
+                    g.subject.full_name if g.subject else "",
+                    g.year,
+                    g.bimester,
+                    g.value,
+                ]
+                for g in qs
+            ]
+            sheet_name = "Boletins"
+        elif dataset == "presences":
+            qs = Presence.objects.select_related("student").order_by("-date", "student__full_name")
+            if year:
+                qs = qs.filter(date__year=year)
+            headers = ["Matrícula", "Estudante", "Data", "Presença"]
+            rows = [
+                [
+                    p.student.registration_number if p.student else "",
+                    p.student.full_name if p.student else "",
+                    p.date.isoformat(),
+                    "Presente" if p.presence else "Falta",
+                ]
+                for p in qs
+            ]
+            sheet_name = "Frequencia"
+        elif dataset == "tuitions":
+            qs = Tuition.objects.select_related("student").order_by("-due_date")
+            if year:
+                qs = qs.filter(reference_month__year=year)
+            headers = [
+                "Matrícula",
+                "Estudante",
+                "Referência",
+                "Vencimento",
+                "Pagamento",
+                "Valor",
+                "Status",
+                "Método",
+            ]
+            rows = [
+                [
+                    t.student.registration_number,
+                    t.student.full_name,
+                    t.reference_month.isoformat(),
+                    t.due_date.isoformat(),
+                    t.payment_date.isoformat() if t.payment_date else "",
+                    float(t.amount),
+                    t.status,
+                    t.payment_method,
+                ]
+                for t in qs
+            ]
+            sheet_name = "Financeiro"
+        else:
+            qs = Student.objects.select_related("group", "user").order_by("full_name")
+            headers = ["Matrícula", "Nome", "E-mail", "CPF", "Telefone", "Turma"]
+            rows = [
+                [
+                    s.registration_number,
+                    s.full_name,
+                    s.user.email,
+                    s.cpf,
+                    s.phone_number,
+                    s.group.full_name if s.group else "",
+                ]
+                for s in qs
+            ]
+            sheet_name = "Estudantes"
+
+        filename = f"school-secretary-{dataset}"
+        if export_format == "xlsx":
+            return build_xlsx_response(filename, sheet_name, headers, rows)
+        return build_csv_response(filename, headers, rows)
+
 
 class GradeViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -232,9 +468,36 @@ class GradeViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def get_queryset(self):
-        return _filter_student_related_queryset(
+        qs = _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
         )
+        if is_strict_professor(self.request.user):
+            _, subject_ids = get_professor_scope(self.request.user)
+            qs = qs.filter(subject_id__in=subject_ids)
+        year = self.request.query_params.get("year")
+        if year and year.isdigit():
+            qs = qs.filter(year=int(year))
+        return qs
+
+    def perform_create(self, serializer):
+        student = serializer.validated_data.get("student")
+        subject = serializer.validated_data.get("subject")
+        assert_professor_scope(
+            self.request.user,
+            group_id=student.group_id if student else None,
+            subject_id=subject.id if subject else None,
+        )
+        serializer.save()
+
+    def perform_update(self, serializer):
+        student = serializer.validated_data.get("student", serializer.instance.student)
+        subject = serializer.validated_data.get("subject", serializer.instance.subject)
+        assert_professor_scope(
+            self.request.user,
+            group_id=student.group_id if student else None,
+            subject_id=subject.id if subject else None,
+        )
+        serializer.save()
 
 
 class GuardianViewSet(viewsets.ModelViewSet):
@@ -344,11 +607,32 @@ class PresenceViewSet(viewsets.ModelViewSet):
             super().get_queryset(), self.request.user, allow_professor=True
         )
 
+    def perform_create(self, serializer):
+        student = serializer.validated_data.get("student")
+        assert_professor_scope(
+            self.request.user,
+            group_id=student.group_id if student else None,
+        )
+        serializer.save()
+
+    def perform_update(self, serializer):
+        student = serializer.validated_data.get("student", serializer.instance.student)
+        assert_professor_scope(
+            self.request.user,
+            group_id=student.group_id if student else None,
+        )
+        serializer.save()
+
     @action(detail=False, methods=["get"], url_path="absence-report")
     def absence_report(self, request):
         """Generate absence report and identify students with >25% absences"""
+        students_qs = Student.objects.all()
+        if is_strict_professor(request.user):
+            group_ids, _ = get_professor_scope(request.user)
+            students_qs = students_qs.filter(group_id__in=group_ids)
+
         students_stats = (
-            Student.objects.annotate(
+            students_qs.annotate(
                 total_days=Count("presence"),
                 absences=Count("presence", filter=Q(presence__presence=False)),
             )
@@ -400,6 +684,12 @@ class WarningViewSet(viewsets.ModelViewSet):
             super().get_queryset(), self.request.user, allow_professor=True
         )
 
+    def perform_create(self, serializer):
+        if serializer.validated_data.get("issued_by") is None:
+            serializer.save(issued_by=self.request.user)
+        else:
+            serializer.save()
+
 
 class SuspensionViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -429,6 +719,12 @@ class SuspensionViewSet(viewsets.ModelViewSet):
             super().get_queryset(), self.request.user, allow_professor=True
         )
 
+    def perform_create(self, serializer):
+        if serializer.validated_data.get("issued_by") is None:
+            serializer.save(issued_by=self.request.user)
+        else:
+            serializer.save()
+
 
 class TuitionViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -451,6 +747,9 @@ class TuitionViewSet(viewsets.ModelViewSet):
             "payment_history",
             "financial_report",
             "download_financial_report",
+            "checkout",
+            "pay",
+            "download_receipt",
         ]:
             self.permission_classes = [IsAuthenticated]
         else:
@@ -548,10 +847,100 @@ class TuitionViewSet(viewsets.ModelViewSet):
             filename,
         )
 
+    @action(detail=True, methods=["post"], url_path="checkout")
+    def checkout(self, request, pk=None):
+        """Generate simulated Pix QR or Boleto digitable line for tuition settlement."""
+        tuition = self.get_object()
+        if tuition.status == "PAID":
+            return Response(
+                {"error": "Tuition is already paid."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        method = str(request.data.get("payment_method", "PIX")).upper()
+        if method not in ("PIX", "BOLETO"):
+            return Response(
+                {"error": "Supported checkout methods are PIX and BOLETO."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tx_code = f"{method}-{tuition.id:05d}-{uuid.uuid4().hex[:8].upper()}"
+        if method == "PIX":
+            pix_payload = (
+                f"00020126360014BR.GOV.BCB.PIX011400000000000100"
+                f"5204000053039865406{tuition.amount:.2f}5802BR5915COLEGIOEXEMPLO"
+                f"62070503{tx_code[:8]}"
+            )
+            return Response(
+                {
+                    "payment_method": "PIX",
+                    "transaction_code": tx_code,
+                    "pix_code": pix_payload,
+                    "qr_data_uri": generate_qr_svg_data_uri(pix_payload[:120]),
+                    "amount": float(tuition.amount),
+                }
+            )
+
+        digitable_line = (
+            f"34191.79001 01043.510047 91020.150008 1 "
+            f"{tuition.due_date.strftime('%Y%m%d')}{int(tuition.amount * 100):010d}"
+        )
+        return Response(
+            {
+                "payment_method": "BOLETO",
+                "transaction_code": tx_code,
+                "digitable_line": digitable_line,
+                "amount": float(tuition.amount),
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="pay")
+    def pay(self, request, pk=None):
+        """Confirm simulated payment settlement and generate receipt code."""
+        tuition = self.get_object()
+        if tuition.status == "PAID":
+            return Response(self.get_serializer(tuition).data)
+
+        method = str(request.data.get("payment_method", "PIX")).upper()
+        if method not in ("PIX", "BOLETO", "CARD", "CASH"):
+            method = "PIX"
+        tx_code = str(request.data.get("transaction_code", "")).strip()
+        if not tx_code:
+            tx_code = f"{method}-{tuition.id:05d}-{uuid.uuid4().hex[:8].upper()}"
+
+        today = timezone.localdate()
+        tuition.status = "PAID"
+        tuition.payment_date = today
+        tuition.payment_method = method
+        tuition.transaction_code = tx_code
+        tuition.receipt_code = f"REC-{today.year}-{tuition.id:05d}"
+        tuition.save()
+        return Response(self.get_serializer(tuition).data)
+
+    @action(detail=True, methods=["get"], url_path="download-receipt")
+    def download_receipt(self, request, pk=None):
+        """Download official PDF payment receipt for a paid tuition."""
+        tuition = self.get_object()
+        if tuition.status != "PAID":
+            return Response(
+                {"error": "Receipt is only available for paid tuitions."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        context = {
+            "tuition": tuition,
+            "student": tuition.student,
+            "now": timezone.now(),
+        }
+        return pdfgen(
+            "payment_receipt.html",
+            context,
+            f"Recibo_{tuition.receipt_code or tuition.id}.pdf",
+        )
+
 
 class EnrollmentViewSet(viewsets.ModelViewSet):
     queryset = (
         Enrollment.objects.select_related("student", "group")
+        .prefetch_related("documents")
         .all()
         .order_by("-year", "-enrollment_date")
     )
@@ -566,7 +955,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     ]
 
     def get_permissions(self):
-        if self.action in ["list", "retrieve"]:
+        if self.action in ["list", "retrieve", "create"]:
             self.permission_classes = [IsAuthenticated]
         else:
             self.permission_classes = [IsStaff]
@@ -575,4 +964,281 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return _filter_student_related_queryset(
             super().get_queryset(), self.request.user, allow_professor=True
+        )
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            serializer.save()
+            return
+        if getattr(user, "role", None) == "GUARDIAN":
+            guardian = getattr(user, "guardian_profile", None)
+            student = serializer.validated_data.get("student")
+            if not guardian or not student or guardian.student_id != student.id:
+                raise PermissionDenied(
+                    "Guardians can only submit enrollments for their linked student."
+                )
+            serializer.save(status="PENDING")
+            return
+        raise PermissionDenied("Only staff or guardians can create enrollments.")
+
+    @action(detail=True, methods=["post"], url_path="approve")
+    def approve(self, request, pk=None):
+        enrollment = self.get_object()
+        enrollment.status = "APPROVED"
+        enrollment.save(update_fields=["status"])
+        if enrollment.student and enrollment.group:
+            enrollment.student.group = enrollment.group
+            enrollment.student.save(update_fields=["group"])
+        return Response(self.get_serializer(enrollment).data)
+
+    @action(detail=True, methods=["post"], url_path="reject")
+    def reject(self, request, pk=None):
+        enrollment = self.get_object()
+        enrollment.status = "REJECTED"
+        enrollment.save(update_fields=["status"])
+        return Response(self.get_serializer(enrollment).data)
+
+
+class EnrollmentDocumentViewSet(viewsets.ModelViewSet):
+    queryset = EnrollmentDocument.objects.select_related(
+        "enrollment", "enrollment__student"
+    ).all()
+    serializer_class = EnrollmentDocumentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            return qs
+        role = getattr(user, "role", None)
+        if role == "GUARDIAN":
+            return qs.filter(enrollment__student__guardians__user=user).distinct()
+        if role == "STUDENT":
+            return qs.filter(enrollment__student__user=user)
+        return qs.none()
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        enrollment = serializer.validated_data["enrollment"]
+        if user.is_staff or user.is_superuser:
+            serializer.save()
+            return
+        if getattr(user, "role", None) == "GUARDIAN":
+            guardian = getattr(user, "guardian_profile", None)
+            if guardian and guardian.student_id == enrollment.student_id:
+                serializer.save()
+                return
+        raise PermissionDenied("Not authorized to upload documents for this enrollment.")
+
+
+class AbsenceJustificationViewSet(viewsets.ModelViewSet):
+    queryset = (
+        AbsenceJustification.objects.select_related("student", "reviewed_by")
+        .all()
+        .order_by("-created_at")
+    )
+    serializer_class = AbsenceJustificationSerializer
+
+    def get_permissions(self):
+        if self.action in ["approve", "reject", "destroy"]:
+            self.permission_classes = [IsStaff]
+        else:
+            self.permission_classes = [IsAuthenticated]
+        return super().get_permissions()
+
+    def get_queryset(self):
+        return _filter_student_related_queryset(
+            super().get_queryset(), self.request.user, allow_professor=True
+        )
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        student = serializer.validated_data["student"]
+        if user.is_staff or user.is_superuser:
+            serializer.save()
+            return
+        role = getattr(user, "role", None)
+        if role == "STUDENT" and student.user_id == user.id:
+            serializer.save()
+            return
+        if role == "GUARDIAN":
+            guardian = getattr(user, "guardian_profile", None)
+            if guardian and guardian.student_id == student.id:
+                serializer.save()
+                return
+        raise PermissionDenied("You can only submit justifications for your own student.")
+
+    @action(detail=True, methods=["post"], url_path="approve")
+    def approve(self, request, pk=None):
+        justification = self.get_object()
+        justification.status = "APPROVED"
+        justification.reviewed_by = request.user
+        justification.review_notes = str(request.data.get("review_notes", "")).strip()
+        justification.save(update_fields=["status", "reviewed_by", "review_notes"])
+
+        # Excuse the absence for that student & date
+        Presence.objects.update_or_create(
+            student=justification.student,
+            date=justification.date,
+            defaults={"presence": True},
+        )
+        return Response(self.get_serializer(justification).data)
+
+    @action(detail=True, methods=["post"], url_path="reject")
+    def reject(self, request, pk=None):
+        justification = self.get_object()
+        justification.status = "REJECTED"
+        justification.reviewed_by = request.user
+        justification.review_notes = str(request.data.get("review_notes", "")).strip()
+        justification.save(update_fields=["status", "reviewed_by", "review_notes"])
+        return Response(self.get_serializer(justification).data)
+
+
+class IssuedDeclarationViewSet(viewsets.ModelViewSet):
+    queryset = (
+        IssuedDeclaration.objects.select_related("student", "student__group", "issued_by")
+        .all()
+        .order_by("-issued_at")
+    )
+    serializer_class = IssuedDeclarationSerializer
+
+    def get_permissions(self):
+        if self.action == "verify":
+            self.permission_classes = [AllowAny]
+        elif self.action in ["list", "retrieve", "create", "download"]:
+            self.permission_classes = [IsAuthenticated]
+        else:
+            self.permission_classes = [IsStaff]
+        return super().get_permissions()
+
+    def get_queryset(self):
+        if self.action == "verify":
+            return super().get_queryset()
+        return _filter_student_related_queryset(
+            super().get_queryset(), self.request.user, allow_professor=True
+        )
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        student = serializer.validated_data["student"]
+        role = getattr(user, "role", None)
+        allowed = user.is_staff or user.is_superuser
+        if role == "STUDENT" and student.user_id == user.id:
+            allowed = True
+        elif role == "GUARDIAN":
+            guardian = getattr(user, "guardian_profile", None)
+            if guardian and guardian.student_id == student.id:
+                allowed = True
+        if not allowed:
+            raise PermissionDenied("Not authorized to issue declarations for this student.")
+
+        decl_type = serializer.validated_data["declaration_type"]
+        year = timezone.localdate().year
+        raw = f"{student.id}:{decl_type}:{timezone.now().isoformat()}:{uuid.uuid4().hex}"
+        verification_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+
+        total_days = Presence.objects.filter(student=student, date__year=year).count()
+        presences = Presence.objects.filter(
+            student=student, date__year=year, presence=True
+        ).count()
+        attendance_pct = round((presences / total_days) * 100, 1) if total_days > 0 else 100.0
+        unpaid_count = Tuition.objects.filter(
+            student=student, reference_month__year=year
+        ).exclude(status="PAID").count()
+
+        metadata = {
+            "year": year,
+            "group": student.group.full_name if student.group else "Sem turma",
+            "attendance_rate": attendance_pct,
+            "total_days": total_days,
+            "financial_clear": unpaid_count == 0,
+        }
+        serializer.save(
+            verification_hash=verification_hash,
+            issued_by=user,
+            metadata=metadata,
+        )
+
+    @action(detail=True, methods=["get"], url_path="download")
+    def download(self, request, pk=None):
+        declaration = self.get_object()
+        student = declaration.student
+        meta = declaration.metadata or {}
+        year = meta.get("year", timezone.localdate().year)
+        group_name = meta.get("group") or (student.group.full_name if student.group else "Turma Regular")
+
+        if declaration.declaration_type == "ATTENDANCE":
+            title = "Declaração de Frequência Escolar"
+            body_text = (
+                f"Declaramos para os devidos fins que o(a) estudante {student.full_name}, "
+                f"matrícula nº {student.registration_number}, regularmente matriculado(a) na turma {group_name}, "
+                f"apresenta frequência escolar de {meta.get('attendance_rate', 100)}% no ano letivo de {year}."
+            )
+        elif declaration.declaration_type == "ANNUAL_CLEARANCE":
+            title = "Declaração de Quitação Anual de Débitos"
+            status_text = (
+                "encontra-se em situação de plena quitação financeira"
+                if meta.get("financial_clear", True)
+                else "possui parcelas pendentes em acompanhamento pela secretaria"
+            )
+            body_text = (
+                f"Declaramos para os fins da Lei nº 12.007/2009 que o(a) estudante {student.full_name}, "
+                f"matrícula nº {student.registration_number}, {status_text} referente ao ano letivo de {year}."
+            )
+        else:
+            title = "Declaração de Matrícula"
+            body_text = (
+                f"Declaramos para os devidos fins que {student.full_name}, matrícula nº {student.registration_number}, "
+                f"encontra-se regularmente matriculado(a) nesta instituição de ensino na turma {group_name} "
+                f"no ano letivo de {year}."
+            )
+
+        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:3000").rstrip("/")
+        verify_url = f"{frontend_url}/verify/{declaration.verification_hash}"
+        qr_data_uri = generate_qr_svg_data_uri(verify_url)
+
+        return pdfgen(
+            "official_declaration.html",
+            {
+                "declaration": declaration,
+                "student": student,
+                "title": title,
+                "body_text": body_text,
+                "issued_at": declaration.issued_at,
+                "verify_url": verify_url,
+                "qr_data_uri": qr_data_uri,
+            },
+            f"Declaracao_{declaration.declaration_type}_{declaration.verification_hash[:8]}.pdf",
+        )
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path=r"verify/(?P<verification_hash>[a-fA-F0-9]+)",
+        permission_classes=[AllowAny],
+    )
+    def verify(self, request, verification_hash=None):
+        declaration = (
+            IssuedDeclaration.objects.select_related("student", "student__group")
+            .filter(verification_hash=verification_hash)
+            .first()
+        )
+        if not declaration:
+            return Response(
+                {"valid": False, "error": "Document not found or invalid verification hash."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            {
+                "valid": True,
+                "declaration_type": declaration.declaration_type,
+                "student_name": declaration.student.full_name,
+                "registration_number": declaration.student.registration_number,
+                "group": declaration.student.group.full_name if declaration.student.group else None,
+                "issued_at": declaration.issued_at.isoformat(),
+                "verification_hash": declaration.verification_hash,
+                "metadata": declaration.metadata,
+            }
         )

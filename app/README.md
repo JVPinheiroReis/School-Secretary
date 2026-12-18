@@ -36,16 +36,30 @@ Em execução local (`pnpm run dev`), o frontend responde em `http://localhost:3
 
 | Rota | Arquivo Principal | Acesso | Descrição |
 | :--- | :--- | :--- | :--- |
-| `/` | `app/(account)/page.tsx` | Público | Tela de login do sistema. Redireciona usuários autenticados para `/dashboard`. |
+| `/` | `app/(account)/page.tsx` | Público | Tela de login com suporte a desafio 2FA (TOTP) e link de recuperação de senha. |
+| `/forgot-password` | `app/(account)/forgot-password/page.tsx` | Público | Solicitação de link de recuperação de senha por e-mail. |
+| `/reset-password` | `app/(account)/reset-password/page.tsx` | Público | Redefinição de senha mediante `uid` e `token`. |
 | `/dashboard` | `app/(account)/dashboard/page.tsx` | Privado | Painel principal adaptado ao papel do usuário (`STUDENT`, `GUARDIAN`, `PROFESSOR`, `STAFF`). |
-| `/profile` | `app/(account)/profile/page.tsx` | Privado | Visualização dos dados cadastrais e perfil do usuário logado. |
+| `/profile` | `app/(account)/profile/page.tsx` | Privado | Dados cadastrais, alteração de senha, configuração 2FA (`STAFF`/`SUPERUSER`), carteirinha digital (`STUDENT`) e ficha oficial. |
+| `/users` | `app/(account)/users/page.tsx` | Privado (`STAFF`/`SUPERUSER`) | Cadastro, edição, ativação de usuários e importação em massa de alunos via CSV. |
+| `/diary` | `app/(account)/diary/page.tsx` | Privado (`PROFESSOR`/`STAFF`/`SUPERUSER`) | Diário de classe com lançamento/edição de notas bimestrais e registro de chamada por turma. |
+| `/performance` | `app/(account)/performance/page.tsx` | Privado (`PROFESSOR`/`STAFF`/`SUPERUSER`) | Gráficos de desempenho por turma, correlação presença × notas, painel de atenção, monitoramento de faltas (> 25%), eficiência escolar e exportação CSV/Excel. |
+| `/academic-record` | `app/(account)/academic-record/page.tsx` | Privado | Histórico acadêmico unificado (boletim, frequência, PDFs, ocorrências, justificativas/atestados, declarações oficiais com QR Code e carteirinha digital). |
 | `/week-planning` | `app/(account)/week-planning/page.tsx` | Privado | Consulta e gerenciamento de planejamentos semanais de aula. |
-| `/resources` | `app/(account)/resources/page.tsx` | Privado | Listagem de recursos escolares e controle de empréstimos. |
-| `/agenda` | `app/(announcements)/agenda/page.tsx` | Privado | Agenda escolar com tarefas e compromissos das turmas. |
-| `/events` | `app/(announcements)/events/page.tsx` | Privado | Mural de eventos escolares e inscrições. |
-| `/inbox` | `app/(announcements)/inbox/page.tsx` | Privado | Caixa de entrada de notificações do usuário. |
+| `/resources` | `app/(account)/resources/page.tsx` | Privado | Recursos escolares, controle completo de empréstimos (retirada/devolução/atrasos) e acervo de livros. |
+| `/rooms` | `app/(account)/rooms/page.tsx` | Privado (`PROFESSOR`/`STAFF`/`SUPERUSER`) | Catálogo e reservas de salas e laboratórios com validação de conflitos de horário. |
+| `/finance` | `app/(account)/finance/page.tsx` | Privado (`STAFF`/`GUARDIAN`/`STUDENT`) | Gestão de mensalidades, checkout simulado Pix/Boleto, baixa automática, recibo PDF e relatório financeiro PDF. |
+| `/enrollments` | `app/(account)/enrollments/page.tsx` | Privado (`STAFF`/`GUARDIAN`/`STUDENT`) | Matrícula/rematrícula online com upload de documentos, aprovação pela secretaria e contratos educacionais em PDF. |
+| `/meetings` | `app/(account)/meetings/page.tsx` | Privado (`PROFESSOR`/`STAFF`/`GUARDIAN`) | Disponibilização de horários e agendamento de reuniões de pais. |
+| `/tickets` | `app/(account)/tickets/page.tsx` | Privado | Canal protocolado (`SEC-YYYY-NNNN`) de chamados e mensagens com a secretaria. |
+| `/audit` | `app/(account)/audit/page.tsx` | Privado (`STAFF`/`SUPERUSER`) | Trilha de auditoria visual paginada e filtrável de alterações em notas, contratos, mensalidades e matrículas. |
+| `/agenda` | `app/(announcements)/agenda/page.tsx` | Privado | Agenda escolar com criação/edição, anexos de enunciados e entregas/avaliação de trabalhos. |
+| `/events` | `app/(announcements)/events/page.tsx` | Privado | Calendário acadêmico consolidado (eventos, provas, trabalhos e feriados), CRUD de eventos, inscrições e lista de participantes. |
+| `/inbox` | `app/(announcements)/inbox/page.tsx` | Privado | Notificações, envio de comunicados com confirmação de leitura e preferências multicanal (E-mail/Web Push/WhatsApp). |
 | `/lessons` | `app/(announcements)/lessons/page.tsx` | Privado | Grade de horários e aulas. |
 | `/about` | `app/(marketing)/about/page.tsx` | Público | Página institucional com informações sobre o sistema. |
+| `/verify/[hash]` | `app/(marketing)/verify/[hash]/page.tsx` | Público | Validação pública de autenticidade de declarações oficiais e carteirinha digital por QR Code. |
+| `/manifest.webmanifest` | `app/manifest.ts` | Público | Manifesto PWA (instalável no celular, acompanhado de `public/sw.js`). |
 
 ---
 
@@ -74,7 +88,7 @@ O frontend possui rotas internas de servidor para intermediar a autenticação c
    - Os interceptors anexados injetam automaticamente o token JWT (`Authorization: Bearer ...`) e tentam renovar a sessão caso recebam `401 Unauthorized`.
 
 3. **Custom Hooks ([`src/hooks/`](./src/hooks/))**:
-   - A busca de dados nas páginas e componentes é encapsulada em hooks dedicados (`useStudent`, `useEvent`, `useAgenda`, `useGroup`, `useProfessor`, `useResource`, `useNotification`, `useWeeklyLessonPlan`, etc.).
+   - A busca e mutação de dados nas páginas e componentes são encapsuladas em hooks dedicados (`useStudent`, `useStudents`, `useSubjects`, `useGrades`, `usePresences`, `useAbsenceReport`, `useWarnings`, `useSuspensions`, `useGroupPerformanceReport`, `useStudentsNeedingAttention`, `useStudentAcademicReport`, `useEvent`, `useAgenda`, `useGroup`, `useProfessor`, `useResource`, `useNotification`, `useWeeklyLessonPlan`, etc.).
 
 4. **Mocks, Modo Offline e Factories de Teste**:
    - **Padrão (`NEXT_PUBLIC_USE_MOCKS=false`)**: os hooks consomem diretamente a API Django e refletem estados vazios e erros reais. Para desenvolvimento local com dados realistas, prefira popular o banco com `./controller.sh seed`.
@@ -94,6 +108,7 @@ Execute a partir do diretório `app/`:
 | `pnpm run start` | Inicia o servidor Next.js em modo de produção (após `build`). |
 | `pnpm run test` | Executa checagem de tipos (`tsc`), correção automática de formatação/lint (`biome check --write`) e testes unitários (`vitest`). |
 | `pnpm run test:coverage` | Executa toda a suíte de validação com relatório de cobertura de código (`@vitest/coverage-v8`). |
+| `pnpm run test:e2e` | Executa a suíte de testes End-to-End (E2E) com **Playwright** (`app/e2e/`). |
 | `pnpm run typecheck` | Valida a tipagem TypeScript sem emitir arquivos (`tsc --noEmit`). |
 | `pnpm run check` | Verifica formatação e regras de lint em `src/` com **Biome**. |
 | `pnpm run check:write` | Corrige automaticamente formatação e lint em `src/` com **Biome**. |

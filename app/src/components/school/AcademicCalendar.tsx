@@ -25,7 +25,7 @@ export interface SchoolCalendarEntry {
     time?: string
     location?: string
     description?: string
-    category?: 'event' | 'activity' | 'exam'
+    category?: 'event' | 'activity' | 'exam' | 'holiday'
 }
 
 interface AcademicCalendarProps {
@@ -78,6 +78,7 @@ const categoryLabels: Record<string, string> = {
     event: 'Evento institucional',
     activity: 'Atividade pedagógica',
     exam: 'Avaliação',
+    holiday: 'Feriado / Recesso',
 }
 
 export function AcademicCalendar({
@@ -157,6 +158,19 @@ export function AcademicCalendar({
                     main: '#e0a958',
                     container: '#4a3314',
                     onContainer: '#fdf0d8',
+                },
+            },
+            holiday: {
+                colorName: 'holiday',
+                lightColors: {
+                    main: '#9b2c2c',
+                    container: '#fde8e8',
+                    onContainer: '#63171b',
+                },
+                darkColors: {
+                    main: '#f56565',
+                    container: '#4a1c1c',
+                    onContainer: '#fed7d7',
                 },
             },
         },

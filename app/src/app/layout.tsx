@@ -1,6 +1,7 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { IBM_Plex_Mono, IBM_Plex_Sans, Source_Serif_4 } from 'next/font/google'
 import './globals.css'
+import { PwaRegistrar } from '@/components/PwaRegistrar'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { UserProvider } from '@/contexts/UserContext'
@@ -31,6 +32,16 @@ const ibmPlexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
     title: `${SCHOOL_INFO.shortName} · ${SCHOOL_INFO.name}`,
     description: `Portal oficial da ${SCHOOL_INFO.shortName} do ${SCHOOL_INFO.name}. Acompanhamento acadêmico, calendário, frequência e gestão escolar.`,
+    manifest: '/manifest.webmanifest',
+    appleWebApp: {
+        capable: true,
+        statusBarStyle: 'default',
+        title: SCHOOL_INFO.shortName,
+    },
+}
+
+export const viewport: Viewport = {
+    themeColor: '#1b3158',
 }
 
 export default function RootLayout({
@@ -46,6 +57,7 @@ export default function RootLayout({
                 <UserProvider>
                     <ThemeProvider>
                         <SidebarProvider>
+                            <PwaRegistrar />
                             <AuthLayout>{children}</AuthLayout>
                         </SidebarProvider>
                     </ThemeProvider>

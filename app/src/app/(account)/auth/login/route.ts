@@ -6,20 +6,18 @@ const DJANGO_LOGIN_URL = ROUTES_INTERNAL.LOGIN
 
 export async function POST(req: NextRequest) {
     try {
-        const { email, password } = await req.json()
+        const { email, password, totp_code } = await req.json()
 
-        const response = await axios.post(
-            DJANGO_LOGIN_URL,
-            {
-                email,
-                password,
+        const payload: Record<string, string> = { email, password }
+        if (totp_code) {
+            payload.totp_code = String(totp_code)
+        }
+
+        const response = await axios.post(DJANGO_LOGIN_URL, payload, {
+            headers: {
+                'Content-Type': 'application/json',
             },
-            {
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            },
-        )
+        })
 
         const { access, refresh } = response.data
 
@@ -55,7 +53,7 @@ export async function POST(req: NextRequest) {
             'status' in error.response
                 ? (error.response as { status?: number }).status || 500
                 : 500
-        const message =
+        const responseData =
             error &&
             typeof error === 'object' &&
             'response' in error &&
@@ -63,11 +61,30 @@ export async function POST(req: NextRequest) {
             typeof error.response === 'object' &&
             'data' in error.response &&
             error.response.data &&
-            typeof error.response.data === 'object' &&
-            'detail' in error.response.data
-                ? (error.response.data as { detail?: string }).detail ||
-                  'Erro interno do servidor.'
-                : 'Erro interno do servidor.'
-        return new NextResponse(JSON.stringify({ error: message }), { status })
+            typeof error.response.data === 'object'
+                ? (error.response.data as Record<string, unknown>)
+                : null
+
+        const twoFactorRequired = Boolean(responseData?.two_factor_required)
+        const rawTotpError = responseData?.totp_code
+        const totpMessage = Array.isArray(rawTotpError)
+            ? String(rawTotpError[0])
+            : typeof rawTotpError === 'string'
+              ? rawTotpError
+              : null
+
+        const message =
+            totpMessage ||
+            (typeof responseData?.detail === 'string'
+                ? responseData.detail
+                : 'Erro interno do servidor.')
+
+        return new NextResponse(
+            JSON.stringify({
+                error: message,
+                ...(twoFactorRequired ? { two_factor_required: true } : {}),
+            }),
+            { status },
+        )
     }
 }

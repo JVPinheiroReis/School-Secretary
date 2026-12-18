@@ -24,7 +24,9 @@ export interface ResourceProps {
 export interface ResourceLoanProps {
     id: number
     resource: number
+    resource_details?: { id: number; name: string }
     student: number
+    student_details?: { id: number; full_name: string }
     loan_date: string
     return_date: string
     actual_return_date?: string

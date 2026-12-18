@@ -1,5 +1,6 @@
 import type { GroupCompactProps } from './group'
 import type { GuardianCompactProps } from './guardian'
+import type { SuspensionProps, WarningProps } from './occurrence'
 import type { PresenceCompactProps } from './presence'
 
 export interface StudentSubjectGradesProps {
@@ -28,6 +29,8 @@ export interface StudentProps {
     grades_details?: StudentSubjectGradesProps[]
     presence_details?: PresenceCompactProps[]
     guardians_details?: GuardianCompactProps[]
+    warnings_details?: WarningProps[]
+    suspensions_details?: SuspensionProps[]
     photoUrl?: string
     created_at: string
 }

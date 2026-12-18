@@ -275,6 +275,14 @@ class Lesson(models.Model):
         verbose_name_plural = "Lessons"
 
 
+AGENDA_CATEGORY_CHOICES = [
+    ("ACTIVITY", "Activity"),
+    ("EXAM", "Exam"),
+    ("ASSIGNMENT", "Assignment"),
+    ("HOLIDAY", "Holiday"),
+]
+
+
 class AgendaItem(models.Model):
     title = models.CharField(verbose_name="Title", max_length=200)
     subject = models.ForeignKey(
@@ -283,11 +291,28 @@ class AgendaItem(models.Model):
         verbose_name="Subject",
         related_name="agenda_item",
         null=True,
-        blank=False,
+        blank=True,
+    )
+    category = models.CharField(
+        verbose_name="Category",
+        max_length=20,
+        choices=AGENDA_CATEGORY_CHOICES,
+        default="ACTIVITY",
     )
     description = models.TextField(verbose_name="Description", blank=True, null=True)
     date = models.DateField(verbose_name="Date")
     time = models.TimeField(verbose_name="Time", blank=True, null=True)
+    attachment = models.FileField(
+        verbose_name="Attachment",
+        upload_to="agenda/",
+        blank=True,
+        null=True,
+    )
+    external_link = models.URLField(
+        verbose_name="External link",
+        blank=True,
+        default="",
+    )
     created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
     updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
 
@@ -298,6 +323,54 @@ class AgendaItem(models.Model):
 
     def __str__(self):
         return self.title
+
+
+SUBMISSION_STATUS_CHOICES = [
+    ("SUBMITTED", "Submitted"),
+    ("GRADED", "Graded"),
+]
+
+
+class AssignmentSubmission(models.Model):
+    agenda_item = models.ForeignKey(
+        AgendaItem,
+        on_delete=models.CASCADE,
+        verbose_name="Agenda item",
+        related_name="submissions",
+    )
+    student = models.ForeignKey(
+        "students.Student",
+        on_delete=models.CASCADE,
+        verbose_name="Student",
+        related_name="assignment_submissions",
+    )
+    file = models.FileField(
+        verbose_name="Submission file",
+        upload_to="submissions/",
+        blank=True,
+        null=True,
+    )
+    link = models.URLField(verbose_name="Submission link", blank=True, default="")
+    notes = models.TextField(verbose_name="Student notes", blank=True, default="")
+    status = models.CharField(
+        verbose_name="Status",
+        max_length=20,
+        choices=SUBMISSION_STATUS_CHOICES,
+        default="SUBMITTED",
+    )
+    score = models.FloatField(verbose_name="Score", blank=True, null=True)
+    feedback = models.TextField(verbose_name="Teacher feedback", blank=True, default="")
+    submitted_at = models.DateTimeField(verbose_name="Submitted at", auto_now_add=True)
+    updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
+
+    class Meta:
+        verbose_name = "Assignment Submission"
+        verbose_name_plural = "Assignment Submissions"
+        unique_together = ["agenda_item", "student"]
+        ordering = ["-submitted_at"]
+
+    def __str__(self):
+        return f"{self.student.full_name} - {self.agenda_item.title}"
 
 
 class WeeklyLessonPlan(models.Model):
@@ -526,6 +599,16 @@ class Notification(models.Model):
     title = models.CharField(verbose_name="Title", max_length=200)
     message = models.TextField(verbose_name="Message")
     read = models.BooleanField(verbose_name="Read", default=False)
+    read_at = models.DateTimeField(verbose_name="Read at", blank=True, null=True)
+    channels = models.CharField(
+        verbose_name="Delivery channels", max_length=100, default="IN_APP"
+    )
+    requires_confirmation = models.BooleanField(
+        verbose_name="Requires read confirmation", default=False
+    )
+    batch_key = models.CharField(
+        verbose_name="Broadcast batch key", max_length=64, blank=True, default=""
+    )
     created_at = models.DateTimeField(
         verbose_name="Created at",
         default=timezone.now,
@@ -539,3 +622,185 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.recipient}"
+
+
+class NotificationPreference(models.Model):
+    from django.conf import settings
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="User",
+        related_name="notification_preference",
+    )
+    email_enabled = models.BooleanField(verbose_name="Email channel", default=True)
+    web_push_enabled = models.BooleanField(verbose_name="Web Push channel", default=True)
+    whatsapp_enabled = models.BooleanField(verbose_name="WhatsApp channel", default=False)
+    whatsapp_number = models.CharField(
+        verbose_name="WhatsApp number", max_length=20, blank=True, default=""
+    )
+    notify_grades = models.BooleanField(verbose_name="Grade alerts", default=True)
+    notify_absences = models.BooleanField(verbose_name="Absence alerts", default=True)
+    notify_occurrences = models.BooleanField(
+        verbose_name="Disciplinary alerts", default=True
+    )
+    notify_agenda = models.BooleanField(verbose_name="Agenda alerts", default=True)
+    notify_events = models.BooleanField(verbose_name="Event alerts", default=True)
+    updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
+
+    class Meta:
+        verbose_name = "Notification Preference"
+        verbose_name_plural = "Notification Preferences"
+
+    def __str__(self):
+        return f"Preferences - {self.user.email}"
+
+
+MEETING_STATUS_CHOICES = [
+    ("AVAILABLE", "Available"),
+    ("BOOKED", "Booked"),
+    ("CANCELLED", "Cancelled"),
+]
+
+
+class ParentMeetingSlot(models.Model):
+    from django.conf import settings
+
+    host = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Host",
+        related_name="hosted_meeting_slots",
+    )
+    date = models.DateField(verbose_name="Date")
+    start_time = models.TimeField(verbose_name="Start time")
+    end_time = models.TimeField(verbose_name="End time")
+    location = models.CharField(
+        verbose_name="Location", max_length=200, default="Sala da Coordenação"
+    )
+    booked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Booked by",
+        related_name="booked_meeting_slots",
+    )
+    student = models.ForeignKey(
+        "students.Student",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Student",
+        related_name="parent_meetings",
+    )
+    topic = models.TextField(verbose_name="Topic", blank=True, default="")
+    status = models.CharField(
+        verbose_name="Status",
+        max_length=20,
+        choices=MEETING_STATUS_CHOICES,
+        default="AVAILABLE",
+    )
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Parent Meeting Slot"
+        verbose_name_plural = "Parent Meeting Slots"
+        ordering = ["date", "start_time"]
+
+    def __str__(self):
+        return f"Meeting ({self.date} {self.start_time}) - {self.host.name}"
+
+
+TICKET_CATEGORY_CHOICES = [
+    ("DOCUMENT", "Document Request"),
+    ("FINANCIAL", "Financial"),
+    ("ACADEMIC", "Academic"),
+    ("OTHER", "Other"),
+]
+
+TICKET_STATUS_CHOICES = [
+    ("OPEN", "Open"),
+    ("IN_PROGRESS", "In Progress"),
+    ("RESOLVED", "Resolved"),
+    ("CLOSED", "Closed"),
+]
+
+
+class SupportTicket(models.Model):
+    from django.conf import settings
+
+    protocol = models.CharField(
+        verbose_name="Protocol", max_length=32, unique=True, blank=True
+    )
+    requester = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Requester",
+        related_name="support_tickets",
+    )
+    student = models.ForeignKey(
+        "students.Student",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Student",
+        related_name="support_tickets",
+    )
+    category = models.CharField(
+        verbose_name="Category",
+        max_length=20,
+        choices=TICKET_CATEGORY_CHOICES,
+        default="DOCUMENT",
+    )
+    subject = models.CharField(verbose_name="Subject", max_length=200)
+    status = models.CharField(
+        verbose_name="Status",
+        max_length=20,
+        choices=TICKET_STATUS_CHOICES,
+        default="OPEN",
+    )
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+    updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
+
+    class Meta:
+        verbose_name = "Support Ticket"
+        verbose_name_plural = "Support Tickets"
+        ordering = ["-updated_at"]
+
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+        super().save(*args, **kwargs)
+        if is_new and not self.protocol:
+            year = timezone.localdate().year
+            self.protocol = f"SEC-{year}-{self.pk:04d}"
+            SupportTicket.objects.filter(pk=self.pk).update(protocol=self.protocol)
+
+    def __str__(self):
+        return f"{self.protocol} - {self.subject}"
+
+
+class SupportTicketMessage(models.Model):
+    from django.conf import settings
+
+    ticket = models.ForeignKey(
+        SupportTicket,
+        on_delete=models.CASCADE,
+        verbose_name="Ticket",
+        related_name="messages",
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Sender",
+    )
+    body = models.TextField(verbose_name="Message")
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Support Ticket Message"
+        verbose_name_plural = "Support Ticket Messages"
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"Message on {self.ticket.protocol} by {self.sender.name}"

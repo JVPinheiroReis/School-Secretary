@@ -20,13 +20,19 @@ export interface UserProps {
     is_staff: boolean
     is_superuser: boolean
     is_active: boolean
+    two_factor_enabled?: boolean
     profile_details?: StudentProps | GuardianProps | ProfessorProps
 }
 
 export type UserPostProps = Omit<
     UserProps,
-    'id' | 'is_staff' | 'is_active' | 'profile_details'
+    | 'id'
+    | 'is_staff'
+    | 'is_superuser'
+    | 'two_factor_enabled'
+    | 'profile_details'
 > & {
     password?: string
+    is_active?: boolean
     profile?: StudentProps | GuardianProps | ProfessorProps
 }

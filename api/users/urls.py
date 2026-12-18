@@ -1,9 +1,15 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from .views import CustomTokenObtainPairView, CustomTokenRefreshView, UserViewSet
+from .views import (
+    AuditLogViewSet,
+    CustomTokenObtainPairView,
+    CustomTokenRefreshView,
+    UserViewSet,
+)
 
 router = DefaultRouter()
+router.register(r"audit-logs", AuditLogViewSet, basename="audit-logs")
 router.register(r"", UserViewSet, basename="users")
 
 urlpatterns = [

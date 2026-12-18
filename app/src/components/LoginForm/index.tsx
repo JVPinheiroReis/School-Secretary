@@ -1,7 +1,8 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import { AlertCircle, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
+import Link from 'next/link'
 import type React from 'react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -16,11 +17,13 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NAVIGATION } from '@/config'
 import { cn } from '@/lib/utils'
 
 const loginSchema = z.object({
     email: z.string().email('Informe um endereço de e-mail válido.'),
     password: z.string().min(1, 'Informe sua senha para continuar.'),
+    totpCode: z.string().optional(),
 })
 
 export type LoginFormValues = z.infer<typeof loginSchema>
@@ -29,6 +32,7 @@ interface LoginFormProps
     extends Omit<React.ComponentProps<'form'>, 'onSubmit'> {
     error?: string
     loading?: boolean
+    requiresTwoFactor?: boolean
     onSubmit?: (event: React.FormEvent<HTMLFormElement>) => void | Promise<void>
     onValidSubmit?: (values: LoginFormValues) => void | Promise<void>
 }
@@ -37,6 +41,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     className,
     error,
     loading = false,
+    requiresTwoFactor = false,
     onSubmit,
     onValidSubmit,
     ...props
@@ -122,7 +127,15 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="password">Senha</Label>
+                        <div className="flex items-center justify-between">
+                            <Label htmlFor="password">Senha</Label>
+                            <Link
+                                href={NAVIGATION.FORGOT_PASSWORD}
+                                className="text-xs font-medium text-primary hover:underline"
+                            >
+                                Esqueci minha senha
+                            </Link>
+                        </div>
                         <div className="relative">
                             <Lock
                                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -161,6 +174,30 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                             </p>
                         )}
                     </div>
+
+                    {requiresTwoFactor && (
+                        <div className="grid gap-2">
+                            <Label htmlFor="totpCode">
+                                Código de Verificação (2FA)
+                            </Label>
+                            <div className="relative">
+                                <KeyRound
+                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    strokeWidth={1.75}
+                                />
+                                <Input
+                                    id="totpCode"
+                                    type="text"
+                                    inputMode="numeric"
+                                    maxLength={6}
+                                    autoComplete="one-time-code"
+                                    placeholder="000000"
+                                    className="pl-9 font-mono tracking-widest tabular-nums"
+                                    {...register('totpCode')}
+                                />
+                            </div>
+                        </div>
+                    )}
 
                     <Button
                         type="submit"

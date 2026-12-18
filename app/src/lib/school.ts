@@ -57,6 +57,13 @@ export const ROUTE_CATALOG: Record<string, RouteMeta> = {
         description: 'Dados cadastrais, vínculos escolares e documentos',
         href: NAVIGATION.PROFILE,
     },
+    [NAVIGATION.USERS]: {
+        title: 'Gestão de Usuários',
+        section: 'Administração',
+        description: 'Cadastro, papéis e controle de contas do portal',
+        href: NAVIGATION.USERS,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN, UserRole.PROFESSOR],
+    },
     [NAVIGATION.INBOX]: {
         title: 'Notificações',
         section: 'Comunicação',
@@ -83,6 +90,28 @@ export const ROUTE_CATALOG: Record<string, RouteMeta> = {
         href: NAVIGATION.LESSONS,
         blockedRoles: [UserRole.STAFF],
     },
+    [NAVIGATION.ACADEMIC_RECORD]: {
+        title: 'Histórico Acadêmico',
+        section: 'Acadêmico',
+        description:
+            'Boletim consolidado, frequência, advertências, suspensões e PDFs oficiais',
+        href: NAVIGATION.ACADEMIC_RECORD,
+    },
+    [NAVIGATION.DIARY]: {
+        title: 'Diário de Classe',
+        section: 'Docência',
+        description: 'Lançamento de notas bimestrais e registro de chamada',
+        href: NAVIGATION.DIARY,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
+    },
+    [NAVIGATION.PERFORMANCE]: {
+        title: 'Desempenho e Alertas',
+        section: 'Docência',
+        description:
+            'Indicadores por turma, impacto da frequência nas notas e alertas pedagógicos',
+        href: NAVIGATION.PERFORMANCE,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
+    },
     [NAVIGATION.WEEK_PLANNING]: {
         title: 'Planejamento Semanal',
         section: 'Docência',
@@ -91,11 +120,58 @@ export const ROUTE_CATALOG: Record<string, RouteMeta> = {
         blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
     },
     [NAVIGATION.RESOURCES]: {
-        title: 'Recursos da Escola',
+        title: 'Recursos e Acervo',
         section: 'Institucional',
-        description: 'Acervo, equipamentos e disponibilidade de recursos',
+        description: 'Patrimônio, empréstimos e acervo de livros da escola',
         href: NAVIGATION.RESOURCES,
         blockedRoles: [UserRole.GUARDIAN],
+    },
+    [NAVIGATION.ROOMS]: {
+        title: 'Salas e Laboratórios',
+        section: 'Institucional',
+        description:
+            'Catálogo de espaços físicos e reservas com detecção de conflitos',
+        href: NAVIGATION.ROOMS,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
+    },
+    [NAVIGATION.FINANCE]: {
+        title: 'Financeiro',
+        section: 'Secretaria',
+        description:
+            'Controle de mensalidades, pagamentos Pix/Boleto, recibos e relatório financeiro em PDF',
+        href: NAVIGATION.FINANCE,
+        blockedRoles: [UserRole.PROFESSOR],
+    },
+    [NAVIGATION.ENROLLMENTS]: {
+        title: 'Matrículas e Contratos',
+        section: 'Secretaria',
+        description:
+            'Matrícula e rematrícula online com envio de documentos e contratos educacionais em PDF',
+        href: NAVIGATION.ENROLLMENTS,
+        blockedRoles: [UserRole.PROFESSOR],
+    },
+    [NAVIGATION.MEETINGS]: {
+        title: 'Reuniões de Pais',
+        section: 'Comunicação',
+        description:
+            'Agendamento de atendimento individual com professores e coordenação',
+        href: NAVIGATION.MEETINGS,
+        blockedRoles: [UserRole.STUDENT],
+    },
+    [NAVIGATION.TICKETS]: {
+        title: 'Chamados à Secretaria',
+        section: 'Comunicação',
+        description:
+            'Protocolo interno para solicitações de documentos e dúvidas',
+        href: NAVIGATION.TICKETS,
+    },
+    [NAVIGATION.AUDIT]: {
+        title: 'Trilha de Auditoria',
+        section: 'Administração',
+        description:
+            'Histórico de criação, alteração e exclusão de notas, contratos e mensalidades',
+        href: NAVIGATION.AUDIT,
+        blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN, UserRole.PROFESSOR],
     },
     [NAVIGATION.ABOUT]: {
         title: 'Sobre a Instituição',

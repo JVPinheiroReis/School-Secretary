@@ -1,18 +1,28 @@
 'use client'
 
 import {
+    BarChart3,
     BookOpen,
+    Building2,
     Calendar,
+    CalendarCheck,
+    ClipboardEdit,
     ClipboardList,
     Clock,
+    CreditCard,
+    FileCheck2,
+    GraduationCap,
     Home,
     Inbox,
     Info,
     LogOut,
     type LucideIcon,
+    MessageSquare,
     Package,
+    Shield,
     ShieldCheck,
     User,
+    UserCog,
 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -97,6 +107,11 @@ const data = {
                     icon: Clock,
                     blockedRoles: [UserRole.STAFF],
                 },
+                {
+                    title: 'Histórico Escolar',
+                    url: NAVIGATION.ACADEMIC_RECORD,
+                    icon: GraduationCap,
+                },
             ],
         },
         {
@@ -104,6 +119,16 @@ const data = {
             url: '#',
             blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
             items: [
+                {
+                    title: 'Diário de Classe',
+                    url: NAVIGATION.DIARY,
+                    icon: ClipboardEdit,
+                },
+                {
+                    title: 'Desempenho e Alertas',
+                    url: NAVIGATION.PERFORMANCE,
+                    icon: BarChart3,
+                },
                 {
                     title: 'Planejamento Semanal',
                     url: NAVIGATION.WEEK_PLANNING,
@@ -125,6 +150,55 @@ const data = {
                     url: NAVIGATION.RESOURCES,
                     icon: Package,
                     blockedRoles: [UserRole.GUARDIAN],
+                },
+                {
+                    title: 'Salas e Laboratórios',
+                    url: NAVIGATION.ROOMS,
+                    icon: Building2,
+                    blockedRoles: [UserRole.STUDENT, UserRole.GUARDIAN],
+                },
+                {
+                    title: 'Financeiro',
+                    url: NAVIGATION.FINANCE,
+                    icon: CreditCard,
+                    blockedRoles: [UserRole.PROFESSOR],
+                },
+                {
+                    title: 'Matrículas e Contratos',
+                    url: NAVIGATION.ENROLLMENTS,
+                    icon: FileCheck2,
+                    blockedRoles: [UserRole.PROFESSOR],
+                },
+                {
+                    title: 'Reuniões de Pais',
+                    url: NAVIGATION.MEETINGS,
+                    icon: CalendarCheck,
+                    blockedRoles: [UserRole.STUDENT],
+                },
+                {
+                    title: 'Chamados',
+                    url: NAVIGATION.TICKETS,
+                    icon: MessageSquare,
+                },
+                {
+                    title: 'Usuários',
+                    url: NAVIGATION.USERS,
+                    icon: UserCog,
+                    blockedRoles: [
+                        UserRole.STUDENT,
+                        UserRole.GUARDIAN,
+                        UserRole.PROFESSOR,
+                    ],
+                },
+                {
+                    title: 'Auditoria',
+                    url: NAVIGATION.AUDIT,
+                    icon: Shield,
+                    blockedRoles: [
+                        UserRole.STUDENT,
+                        UserRole.GUARDIAN,
+                        UserRole.PROFESSOR,
+                    ],
                 },
                 {
                     title: 'Painel administrativo',

@@ -8,12 +8,11 @@ import { openPdfInline } from '@/utils/download-file'
 import { RolePanelCardLayout } from './RolePanelCardLayout'
 
 const guardianActions: DashboardLink[] = [
-    { title: 'Crianças Matriculadas', url: NAVIGATION.PROFILE },
+    { title: 'Histórico Acadêmico', url: NAVIGATION.ACADEMIC_RECORD },
     { title: 'Boletim de Notas', url: ROUTES.MY_GRADES },
     { title: 'Relatório de Frequência', url: ROUTES.MY_PRESENCE },
-    { title: 'Aulas das Crianças', url: NAVIGATION.LESSONS },
+    { title: 'Aulas do Estudante', url: NAVIGATION.LESSONS },
     { title: 'Comunicados', url: NAVIGATION.INBOX },
-    { title: 'Recursos de Aprendizagem', url: NAVIGATION.RESOURCES },
     { title: 'Agenda Escolar', url: NAVIGATION.AGENDA },
 ]
 

@@ -1,22 +1,60 @@
 import axios from 'axios'
 import { NAVIGATION } from '@/config'
 
-export async function login(email: string, password: string): Promise<void> {
-    try {
-        await axios.post(NAVIGATION.AUTH_LOGIN, { email, password })
+export class AuthLoginError extends Error {
+    twoFactorRequired: boolean
 
-        // Dispatch a custom event to notify the app about login
+    constructor(message: string, twoFactorRequired = false) {
+        super(message)
+        this.name = 'AuthLoginError'
+        this.twoFactorRequired = twoFactorRequired
+    }
+}
+
+export async function login(
+    email: string,
+    password: string,
+    totpCode?: string,
+): Promise<void> {
+    try {
+        const payload: Record<string, string> = { email, password }
+        if (totpCode?.trim()) {
+            payload.totp_code = totpCode.trim()
+        }
+
+        await axios.post(NAVIGATION.AUTH_LOGIN, payload)
+
         if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('loginCompleted'))
         }
 
-        // Reload the page to ensure a fresh state after login
-        // The middleware will handle redirecting to the appropriate page based on 'from' parameter
         if (typeof window !== 'undefined') {
             window.location.reload()
         }
-    } catch (_error) {
-        throw new Error('Login falhou. Verifique email e senha.')
+    } catch (error: unknown) {
+        if (
+            axios.isAxiosError(error) &&
+            error.response?.data &&
+            typeof error.response.data === 'object'
+        ) {
+            const data = error.response.data as {
+                error?: string
+                two_factor_required?: boolean
+            }
+            if (data.two_factor_required) {
+                throw new AuthLoginError(
+                    'Informe o código de verificação em duas etapas (2FA) do seu aplicativo autenticador.',
+                    true,
+                )
+            }
+            if (data.error && totpCode) {
+                throw new AuthLoginError(
+                    'Código de verificação 2FA inválido. Tente novamente.',
+                    true,
+                )
+            }
+        }
+        throw new AuthLoginError('Login falhou. Verifique email e senha.')
     }
 }
 
@@ -24,7 +62,6 @@ export async function logout(): Promise<void> {
     try {
         await axios.post(NAVIGATION.AUTH_LOGOUT)
 
-        // Dispatch a custom event to notify the app about logout
         if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('logoutCompleted'))
         }

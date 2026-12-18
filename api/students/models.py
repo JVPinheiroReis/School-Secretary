@@ -281,6 +281,13 @@ PAYMENT_STATUS_CHOICES = [
     ("CANCELLED", "Cancelled"),
 ]
 
+PAYMENT_METHOD_CHOICES = [
+    ("PIX", "Pix"),
+    ("BOLETO", "Boleto"),
+    ("CARD", "Card"),
+    ("CASH", "Cash"),
+]
+
 
 class Tuition(models.Model):
     student = models.ForeignKey(
@@ -305,6 +312,25 @@ class Tuition(models.Model):
         max_length=20,
         choices=PAYMENT_STATUS_CHOICES,
         default="PENDING",
+    )
+    payment_method = models.CharField(
+        verbose_name="Payment method",
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES,
+        blank=True,
+        default="",
+    )
+    transaction_code = models.CharField(
+        verbose_name="Transaction code",
+        max_length=120,
+        blank=True,
+        default="",
+    )
+    receipt_code = models.CharField(
+        verbose_name="Receipt code",
+        max_length=64,
+        blank=True,
+        default="",
     )
     reference_month = models.DateField(verbose_name="Reference month")
     created_at = models.DateTimeField(
@@ -370,3 +396,134 @@ class Enrollment(models.Model):
     class Meta:
         verbose_name = "Enrollment"
         verbose_name_plural = "Enrollments"
+
+
+ENROLLMENT_DOCUMENT_TYPE_CHOICES = [
+    ("RG", "ID Document (RG)"),
+    ("RESIDENCE_PROOF", "Proof of Residence"),
+    ("ACADEMIC_HISTORY", "Academic History"),
+    ("OTHER", "Other"),
+]
+
+
+class EnrollmentDocument(models.Model):
+    enrollment = models.ForeignKey(
+        Enrollment,
+        on_delete=models.CASCADE,
+        verbose_name="Enrollment",
+        related_name="documents",
+    )
+    document_type = models.CharField(
+        verbose_name="Document type",
+        max_length=30,
+        choices=ENROLLMENT_DOCUMENT_TYPE_CHOICES,
+    )
+    file = models.FileField(
+        verbose_name="Document file",
+        upload_to="enrollments/",
+    )
+    uploaded_at = models.DateTimeField(
+        verbose_name="Uploaded at",
+        auto_now_add=True,
+    )
+
+    class Meta:
+        verbose_name = "Enrollment Document"
+        verbose_name_plural = "Enrollment Documents"
+        ordering = ["-uploaded_at"]
+
+    def __str__(self):
+        return f"{self.get_document_type_display()} - Enrollment #{self.enrollment_id}"
+
+
+JUSTIFICATION_STATUS_CHOICES = [
+    ("PENDING", "Pending"),
+    ("APPROVED", "Approved"),
+    ("REJECTED", "Rejected"),
+]
+
+
+class AbsenceJustification(models.Model):
+    student = models.ForeignKey(
+        Student,
+        on_delete=models.CASCADE,
+        verbose_name="Student",
+        related_name="absence_justifications",
+    )
+    date = models.DateField(verbose_name="Absence date")
+    reason = models.TextField(verbose_name="Reason")
+    attachment = models.FileField(
+        verbose_name="Medical note or attachment",
+        upload_to="justifications/",
+        blank=True,
+        null=True,
+    )
+    status = models.CharField(
+        verbose_name="Status",
+        max_length=20,
+        choices=JUSTIFICATION_STATUS_CHOICES,
+        default="PENDING",
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Reviewed by",
+        related_name="reviewed_justifications",
+    )
+    review_notes = models.TextField(
+        verbose_name="Review notes", blank=True, default=""
+    )
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Absence Justification"
+        verbose_name_plural = "Absence Justifications"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Justification - {self.student.full_name} - {self.date}"
+
+
+DECLARATION_TYPE_CHOICES = [
+    ("ENROLLMENT", "Enrollment Certificate"),
+    ("ATTENDANCE", "Attendance Certificate"),
+    ("ANNUAL_CLEARANCE", "Annual Financial Clearance"),
+]
+
+
+class IssuedDeclaration(models.Model):
+    student = models.ForeignKey(
+        Student,
+        on_delete=models.CASCADE,
+        verbose_name="Student",
+        related_name="declarations",
+    )
+    declaration_type = models.CharField(
+        verbose_name="Declaration type",
+        max_length=30,
+        choices=DECLARATION_TYPE_CHOICES,
+    )
+    verification_hash = models.CharField(
+        verbose_name="Verification hash",
+        max_length=64,
+        unique=True,
+    )
+    issued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Issued by",
+    )
+    issued_at = models.DateTimeField(verbose_name="Issued at", auto_now_add=True)
+    metadata = models.JSONField(verbose_name="Snapshot metadata", default=dict, blank=True)
+
+    class Meta:
+        verbose_name = "Issued Declaration"
+        verbose_name_plural = "Issued Declarations"
+        ordering = ["-issued_at"]
+
+    def __str__(self):
+        return f"{self.declaration_type} - {self.student.full_name} ({self.verification_hash[:8]})"

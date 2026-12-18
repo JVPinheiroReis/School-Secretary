@@ -1,7 +1,30 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from school.serializers import ProfessorSerializer
 from students.serializers import GuardianSerializer, StudentSerializer
+from utils.totp import verify_totp_code
+
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    totp_code = serializers.CharField(required=False, allow_blank=True, write_only=True)
+
+    def validate(self, attrs):
+        totp_code = attrs.pop("totp_code", "")
+        data = super().validate(attrs)
+        if getattr(self.user, "two_factor_enabled", False):
+            if not totp_code:
+                raise serializers.ValidationError(
+                    {
+                        "totp_code": "Two-factor authentication code is required.",
+                        "two_factor_required": True,
+                    }
+                )
+            if not verify_totp_code(self.user.two_factor_secret, totp_code):
+                raise serializers.ValidationError(
+                    {"totp_code": "Invalid two-factor authentication code."}
+                )
+        return data
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -9,8 +32,27 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = get_user_model()
-        fields = ["id", "email", "name", "password", "role", "profile"]
-        extra_kwargs = {"password": {"write_only": True}}
+        fields = [
+            "id",
+            "email",
+            "name",
+            "password",
+            "role",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "two_factor_enabled",
+            "profile",
+        ]
+        read_only_fields = ["is_staff", "is_superuser", "two_factor_enabled"]
+        extra_kwargs = {"password": {"write_only": True, "required": False}}
+
+    def validate(self, attrs):
+        if self.instance is None and not attrs.get("password"):
+            raise serializers.ValidationError(
+                {"password": "Password is required when creating a user."}
+            )
+        return super().validate(attrs)
 
     def validate_role(self, value):
         request = self.context.get("request")
@@ -66,6 +108,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "is_staff",
             "is_superuser",
             "is_active",
+            "two_factor_enabled",
             "profile_details",
         ]
 
@@ -85,3 +128,23 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
                 return ProfessorSerializer(profile, context=self.context).data
         return None
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    actor_email = serializers.CharField(source="actor.email", read_only=True)
+
+    class Meta:
+        from .models import AuditLog
+
+        model = AuditLog
+        fields = [
+            "id",
+            "actor",
+            "actor_name",
+            "actor_email",
+            "action",
+            "model_name",
+            "object_id",
+            "summary",
+            "created_at",
+        ]

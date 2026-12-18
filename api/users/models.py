@@ -47,6 +47,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     is_staff = models.BooleanField(verbose_name="Staff member", default=False)
     is_active = models.BooleanField(verbose_name="Active", default=True)
+    two_factor_enabled = models.BooleanField(
+        verbose_name="Two-factor authentication enabled", default=False
+    )
+    two_factor_secret = models.CharField(
+        verbose_name="Two-factor secret", max_length=64, blank=True, default=""
+    )
 
     objects = UserManager()
 
@@ -81,3 +87,38 @@ class User(AbstractBaseUser, PermissionsMixin):
     class Meta:
         verbose_name = "User"
         verbose_name_plural = "Users"
+
+
+class AuditLog(models.Model):
+    ACTION_CHOICES = [
+        ("CREATE", "Create"),
+        ("UPDATE", "Update"),
+        ("DELETE", "Delete"),
+    ]
+
+    actor = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Actor",
+        related_name="audit_logs",
+    )
+    actor_name = models.CharField(
+        verbose_name="Actor name", max_length=255, default="System"
+    )
+    action = models.CharField(
+        verbose_name="Action", max_length=16, choices=ACTION_CHOICES
+    )
+    model_name = models.CharField(verbose_name="Model name", max_length=64)
+    object_id = models.CharField(verbose_name="Object ID", max_length=64, blank=True)
+    summary = models.TextField(verbose_name="Summary", blank=True, default="")
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Audit Log"
+        verbose_name_plural = "Audit Logs"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"[{self.action}] {self.model_name} #{self.object_id} by {self.actor_name}"

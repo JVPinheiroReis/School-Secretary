@@ -16,13 +16,23 @@ describe('proxy', () => {
     it.each([
         '/dashboard',
         '/profile',
+        '/users',
         '/inbox',
         '/agenda',
         '/events',
         '/lessons',
         '/groups',
+        '/diary',
+        '/performance',
+        '/academic-record',
         '/week-planning',
         '/resources',
+        '/rooms',
+        '/finance',
+        '/enrollments',
+        '/meetings',
+        '/tickets',
+        '/audit',
     ])(
         'redirects unauthenticated requests to %s to login with "from" param',
         (path) => {

@@ -6,19 +6,14 @@ import type { DashboardLink } from '@/types/dashboardLink'
 import { RolePanelCardLayout } from './RolePanelCardLayout'
 
 const staffActions: DashboardLink[] = [
+    { title: 'Diário de Classe', url: NAVIGATION.DIARY },
+    { title: 'Desempenho e Alertas', url: NAVIGATION.PERFORMANCE },
+    { title: 'Histórico e Ocorrências', url: NAVIGATION.ACADEMIC_RECORD },
     { title: 'Gerenciar Usuários', url: NAVIGATION.ADMIN_USERS },
-    { title: 'Configurações do Sistema', url: NAVIGATION.ADMIN },
-    { title: 'Controle de Acesso', url: NAVIGATION.ADMIN_AUTH_GROUP },
     { title: 'Gestão de Alunos', url: NAVIGATION.ADMIN_STUDENTS_STUDENT },
     { title: 'Gestão de Professores', url: NAVIGATION.ADMIN_SCHOOL_PROFESSOR },
     { title: 'Gestão de Turmas', url: NAVIGATION.ADMIN_SCHOOL_GROUP },
-    { title: 'Gestão de Aulas', url: NAVIGATION.ADMIN_SCHOOL_LESSON },
-    { title: 'Notas de Alunos', url: NAVIGATION.ADMIN_STUDENTS_GRADE },
-    {
-        title: 'Frequência de Alunos',
-        url: NAVIGATION.ADMIN_STUDENTS_PRESENCE,
-    },
-    { title: 'Relatórios', url: NAVIGATION.ADMIN },
+    { title: 'Configurações do Sistema', url: NAVIGATION.ADMIN },
 ]
 
 export function StaffPanelCard() {

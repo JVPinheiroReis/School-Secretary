@@ -7,6 +7,10 @@ import { FullScreenError } from '@/components/FullScreenError'
 import { FullScreenLoading } from '@/components/FullScreenLoading'
 import { Header1 } from '@/components/Header1'
 import { Paragraph } from '@/components/Paragraph'
+import {
+    LibraryBooksPanel,
+    ResourceLoansPanel,
+} from '@/components/resources/LoansAndBooksPanels'
 import { KpiCard } from '@/components/school/KpiCard'
 import {
     SchoolDataTable,
@@ -27,6 +31,7 @@ export default function ResourcesPage() {
         resources,
         loading: resourcesLoading,
         error: resourcesError,
+        refetchResources,
     } = useResources()
 
     const counts = useMemo(() => {
@@ -174,6 +179,10 @@ export default function ResourcesPage() {
                         <TabsTrigger value="table">
                             Tabela Analítica
                         </TabsTrigger>
+                        <TabsTrigger value="loans">Empréstimos</TabsTrigger>
+                        <TabsTrigger value="books">
+                            Acervo de Livros
+                        </TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="categories" className="space-y-5">
@@ -295,6 +304,17 @@ export default function ResourcesPage() {
                                 />
                             </CardContent>
                         </Card>
+                    </TabsContent>
+
+                    <TabsContent value="loans">
+                        <ResourceLoansPanel
+                            resources={resources}
+                            onMutated={() => void refetchResources?.()}
+                        />
+                    </TabsContent>
+
+                    <TabsContent value="books">
+                        <LibraryBooksPanel />
                     </TabsContent>
                 </Tabs>
             )}

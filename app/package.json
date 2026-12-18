@@ -14,7 +14,8 @@
         "check": "biome check ./src",
         "check:write": "biome check --write ./src",
         "test": "pnpm run typecheck && pnpm run check:write && vitest run",
-        "test:coverage": "pnpm run typecheck && pnpm run check:write && vitest run --coverage"
+        "test:coverage": "pnpm run typecheck && pnpm run check:write && vitest run --coverage",
+        "test:e2e": "playwright test"
     },
     "dependencies": {
         "@hookform/resolvers": "^7.0.22",
@@ -59,6 +60,7 @@
     "devDependencies": {
         "@biomejs/biome": "2.6.11",
         "@faker-js/faker": "^10.0.0",
+        "@playwright/test": "^1.66.0",
         "@tailwindcss/postcss": "^4.3.5",
         "@testing-library/dom": "^10.4.1",
         "@testing-library/jest-dom": "^6.8.0",

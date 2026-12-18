@@ -3,13 +3,23 @@ import { type NextRequest, NextResponse } from 'next/server'
 const protectedRoutes = [
     '/dashboard',
     '/profile',
+    '/users',
     '/inbox',
     '/agenda',
     '/events',
     '/lessons',
     '/groups',
+    '/diary',
+    '/performance',
+    '/academic-record',
     '/week-planning',
     '/resources',
+    '/rooms',
+    '/finance',
+    '/enrollments',
+    '/meetings',
+    '/tickets',
+    '/audit',
 ]
 const loginRoute = '/'
 
