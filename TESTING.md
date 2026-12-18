@@ -43,6 +43,9 @@ uv run coverage report
 
 # Executar testes de um app ou módulo específico (users, school, students, resources ou utils)
 uv run python manage.py test school --settings=School-Secretary.test_settings
+
+# Validar que todas as migrações estão geradas e commitadas (mesmo check do CI)
+uv run python manage.py makemigrations --check --dry-run --settings=School-Secretary.test_settings
 ```
 
 #### Frontend (`app/`)
@@ -79,7 +82,8 @@ Os testes ficam dentro da pasta `tests/` de cada app Django e de `utils/`, divid
 - `api/{app}/tests/test_models.py` — Regras de negócio, validações e métodos dos models.
 - `api/{app}/tests/test_serializers.py` — Validação de payloads e serialização de dados.
 - `api/{app}/tests/test_views.py` — Testes de integração dos endpoints REST, matriz de permissões por papel (RBAC), isolamento de queryset e ações customizadas (`@action`).
-- `api/utils/tests/test_utils.py` — Testes parametrizados (`subTest`) de validadores (CPF, CEP, telefone) e utilitários de data.
+- `api/utils/tests/test_utils.py` — Testes parametrizados (`subTest`) de validadores (CPF, CEP, telefone), utilitários de data, QR Code SVG (Versões 1–9 até 230 bytes) e cabeçalho sanitizado de `pdfgen`.
+- `api/users/tests/test_audit_hardening.py` — Regressão de segurança/RBAC, buscas por e-mail (`user__email`), escopo estrito docente, empréstimo/exclusão de recursos, justificativas aprovadas, `?compact=true` e filtros server-side.
 - `api/users/test_commands.py` e `api/school/tests/test_seed_command.py` — Testes de idempotência e proteção de ambiente (`DEBUG=False`) dos comandos `ensure_dev_root` e `seed_dev_data`.
 
 > **Convenção:** Todo arquivo de teste deve começar com o prefixo `test_` (ex.: `test_views.py`) para ser descoberto automaticamente pelo `manage.py test`.
