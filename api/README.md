@@ -31,9 +31,14 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 
 | Endpoint | Método(s) | Permissão | Descrição |
 | :--- | :--- | :--- | :--- |
-| `/api/users/token/` | `POST` | Público | Autentica com `email` e `password`, retornando os tokens `access` e `refresh`. |
+| `/api/users/token/` | `POST` | Público | Autentica com `email`, `password` e `totp_code` (quando 2FA estiver ativo), retornando `access` e `refresh`. |
 | `/api/users/token/refresh/` | `POST` | Público | Renova o token `access` a partir de um `refresh` válido. |
 | `/api/users/me/` | `GET` | Autenticado | Retorna os dados completos e o perfil do usuário autenticado. |
+| `/api/users/change-password/` | `POST` | Autenticado | Altera a senha do próprio usuário autenticado. |
+| `/api/users/password-reset/` | `POST` | Público | Envia e-mail com link assinado para redefinição de senha. |
+| `/api/users/password-reset/confirm/` | `POST` | Público | Confirma a redefinição de senha usando `uid`, `token` e `new_password`. |
+| `/api/users/2fa/setup/`, `/verify/`, `/disable/` | `POST` | `STAFF` | Configuração, ativação e desativação de 2FA TOTP (RFC 6238) com QR Code. |
+| `/api/users/audit-logs/` | `GET` | `STAFF` | Trilha de auditoria persistida (filtrável por `action`, `model_name`, `search` e paginável via `?page=`). |
 | `/api/users/` | CRUD | `STAFF` (próprio usuário em `GET`/`PUT`/`PATCH /{id}/`) | Gerenciamento geral de contas de usuários. |
 
 ---
@@ -55,7 +60,10 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 | **Inscrições em Eventos** | `/api/school/event-registrations/` | Autenticado | `STAFF` | Registro de participação de alunos em eventos (alunos se inscrevem via `/events/{id}/register/`). |
 | **Salas** | `/api/school/rooms/` | Autenticado | `STAFF` | Salas de aula e laboratórios. |
 | **Reservas de Sala** | `/api/school/room-reservations/` | Autenticado | `PROFESSOR` | Agendamento de uso de salas por professores. |
-| **Notificações** | `/api/school/notifications/` | Autenticado (próprias) | Autenticado (próprias) | Alertas e mensagens direcionadas aos usuários (`STAFF` visualiza todas). |
+| **Notificações** | `/api/school/notifications/` | Autenticado (próprias) | Autenticado (próprias) | Alertas e mensagens com confirmação de leitura (`read_at`) e canais configuráveis. |
+| **Entregas de Trabalhos** | `/api/school/submissions/` | Autenticado (isolado) | `STUDENT` (envio) / `PROFESSOR` (avaliação) | Entregas de arquivos/links em atividades da agenda com nota e feedback. |
+| **Reuniões de Pais** | `/api/school/meeting-slots/` | Autenticado | `PROFESSOR` (slots) / `GUARDIAN` (reserva) | Horários de atendimento individual (`book` e `cancel`). |
+| **Chamados à Secretaria** | `/api/school/tickets/` | Autenticado (próprios; `STAFF` vê todos) | Autenticado | Protocolos `SEC-YYYY-NNNN` com mensagens (`reply`) e status (`update-status`). |
 | **Livros** | `/api/school/books/` | Autenticado | `STAFF` | Catálogo de livros didáticos e acervo. |
 | **Registros Escolares** | `/api/school/schoolrecords/` | `STAFF` | `STAFF` | Histórico e registros administrativos escolares. |
 
@@ -68,9 +76,14 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 | `/api/school/groups/{id}/efficiency-analysis/?year=YYYY` | `GET` | Análise de eficiência (taxas de aprovação e evasão) da turma no ano informado. |
 | `/api/school/agenda/pendents/` | `GET` | Lista apenas os itens futuros/pendentes da agenda. |
 | `/api/school/events/pendents/` | `GET` | Lista apenas os próximos eventos escolares. |
-| `/api/school/events/{id}/register/` | `POST` | Inscreve um aluno no evento especificado. |
-| `/api/school/notifications/{id}/mark-read/` | `POST` | Marca uma notificação específica como lida. |
+| `/api/school/events/{id}/register/` e `/unregister/` | `POST` | Inscreve ou cancela a inscrição do aluno no evento. |
+| `/api/school/events/{id}/participants/` | `GET` | Lista estudantes inscritos no evento (`PROFESSOR`/`STAFF`). |
+| `/api/school/notifications/{id}/mark-read/` | `POST` | Marca uma notificação específica como lida registrando `read_at`. |
 | `/api/school/notifications/mark-all-read/` | `POST` | Marca todas as notificações do usuário logado como lidas. |
+| `/api/school/notifications/send/` e `/read-receipts/` | `POST`/`GET` | Envio manual de comunicados em massa e acompanhamento de confirmação de leitura. |
+| `/api/school/notifications/preferences/` | `GET`/`PATCH` | Preferências multicanal (E-mail, Web Push, WhatsApp) por tipo de alerta. |
+| `/api/school/notifications/dispatch-alerts/` | `POST` | Dispara sob demanda os alertas automáticos de faltas/notas/mensalidades (`STAFF`). |
+| `/api/school/global-search/?q=<termo>` | `GET` | Busca global unificada com isolamento RBAC (alimenta o `Ctrl+K`). |
 
 ---
 
@@ -104,6 +117,13 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 | `/api/students/contracts/{id}/download-contract/` | `GET` | Gera e baixa o contrato educacional em **PDF**. |
 | `/api/students/tuitions/payment-history/?student_id={id}` | `GET` | Histórico de pagamentos de mensalidades do aluno. |
 | `/api/students/tuitions/financial-report/?student_id={id}` | `GET` | Relatório financeiro do aluno em **JSON**. |
+| `/api/students/{id}/student-card/` | `GET` | Dados e QR Code da carteirinha estudantil digital. |
+| `/api/students/import-csv/` | `POST` | Importação em massa de alunos via CSV (`STAFF`). |
+| `/api/students/export/?dataset=...&export_format=csv\|xlsx` | `GET` | Exportação em massa (CSV ou Excel `.xlsx`) de alunos, boletins, frequência e financeiro (`STAFF`). |
+| `/api/students/tuitions/{id}/checkout/`, `/pay/`, `/download-receipt/` | `POST`/`GET` | Checkout simulado Pix/Boleto, liquidação automática e recibo oficial em PDF. |
+| `/api/students/enrollments/{id}/approve/`, `/reject/` e `/enrollment-documents/` | `POST`/CRUD | Rematrícula online com upload de documentos e aprovação pela secretaria. |
+| `/api/students/absence-justifications/` (`approve`/`reject`) | CRUD/`POST` | Envio de justificativas/atestados médicos e abono de faltas pela secretaria. |
+| `/api/students/declarations/` (`download` e `verify/{hash}/`) | CRUD/`GET` | Emissão de declarações oficiais em PDF com QR Code e validação pública sem login. |
 | `/api/students/tuitions/download-financial-report/?student_id={id}` | `GET` | Gera e baixa o relatório financeiro do aluno em **PDF**. |
 
 ---
@@ -121,8 +141,11 @@ Todos os recursos listados abaixo utilizam o `ModelViewSet` do DRF e oferecem su
 
 - **Serializers Compactos**: Para evitar importações circulares e payloads excessivos em relacionamentos aninhados, cada `models.py` possui serializers completos (ex.: `GroupSerializer`) e versões compactas (ex.: `GroupCompactSerializer`) em `serializers.py`.
 - **Geração de PDFs**: Centralizada em [`api/utils/pdfgen.py`](./utils/pdfgen.py), renderizando templates HTML localizados em [`api/templates/`](./templates/).
-- **Parâmetro de Busca Comum**:
+- **Parâmetros Comuns**:
   - `?search=<termo>` — Filtra resultados nos campos configurados em `search_fields` de cada ViewSet.
+  - `?page=<n>&page_size=<m>` — Paginação opt-in em qualquer endpoint de listagem (`OptionalPageNumberPagination`), mantendo retrocompatibilidade quando omitido.
+  - `?year=<YYYY>` — Filtro por ano letivo em notas e análises de eficiência.
+- **Isolamento Estrito Docente**: Professores (`PROFESSOR`) visualizam e editam apenas turmas, disciplinas, alunos, notas e presenças vinculados às suas aulas (`api/school/scope.py`).
 
 ---
 
@@ -134,3 +157,4 @@ Comandos idempotentes voltados ao ambiente de desenvolvimento (bloqueados automa
 | :--- | :--- |
 | `uv run python manage.py ensure_dev_root` | Garante a criação do superusuário `root` local (`DEV_ROOT_EMAIL` / `DEV_ROOT_PASSWORD`, padrão `root@colegioexemplo.edu.br` / `root123`). Executado automaticamente por `./controller.sh setup`, `start` e `api`. |
 | `uv run python manage.py seed_dev_data` | Popula o banco local com turmas, disciplinas, grade de aulas, múltiplos alunos (incluindo cenário de alerta de faltas > 25% e advertência), notas, presenças, eventos, agenda, salas, recursos, notificações, planejamentos e contas demo (`secretaria`, `professor`, `aluno` e `responsavel` `@colegioexemplo.edu.br`, senha `dev123`). Atalho: `./controller.sh seed`. |
+| `uv run python manage.py run_alert_scheduler` | Executa periodicamente (`--interval`, `--once`, `--max-runs`) o comando `send_notifications` para alertas contínuos de faltas > 25%, notas baixas e mensalidades vencidas. |

@@ -17,8 +17,8 @@ test.describe('Jornada Acadêmica Crítica — School Secretary', () => {
     }) => {
         // 1. Login como Direção/Secretaria (root)
         await page.goto('/')
-        await page.getByLabel('Email').fill('root@colegioexemplo.edu.br')
-        await page.getByLabel('Senha').fill('root123')
+        await page.getByLabel('Email', { exact: true }).fill('root@colegioexemplo.edu.br')
+        await page.getByLabel('Senha', { exact: true }).fill('root123')
         await page.getByRole('button', { name: /Entrar no Portal/i }).click()
 
         await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 })
@@ -52,8 +52,8 @@ test.describe('Jornada Acadêmica Crítica — School Secretary', () => {
         await page.getByRole('button', { name: /Sair/i }).click()
         await expect(page).toHaveURL(/\/$/, { timeout: 10_000 })
 
-        await page.getByLabel('Email').fill('aluno@colegioexemplo.edu.br')
-        await page.getByLabel('Senha').fill('dev123')
+        await page.getByLabel('Email', { exact: true }).fill('aluno@colegioexemplo.edu.br')
+        await page.getByLabel('Senha', { exact: true }).fill('dev123')
         await page.getByRole('button', { name: /Entrar no Portal/i }).click()
 
         await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 })
